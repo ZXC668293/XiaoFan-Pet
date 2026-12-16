@@ -2,6 +2,8 @@
 
 还记得那个从屏幕上方掉下来、站在任务栏上的小梵吗？现在你可以把她接到自己的桌面上了。
 
+**[夸克网盘下载（永久有效）](https://pan.quark.cn/s/66fb6f051b28)**　含 Windows 静音版、动画素材库、介绍图、演示视频和校验清单。
+
 **[下载 Windows x64 桌宠](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.5/XiaoFan-0.2.5-Silent-Win64.zip)　·　[37 秒无声演示](Preview.mp4)　·　[下载素材库](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.5/XiaoFan-0.2.5-Assets.zip)**
 
 **v0.2.5**　静音版保留全部桌面互动，支持 Windows x64 主屏工作区。解压后可以离线使用。
