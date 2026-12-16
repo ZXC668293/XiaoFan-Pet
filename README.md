@@ -2,17 +2,21 @@
 
 还记得那个从屏幕上方掉下来、站在任务栏上的小梵吗？现在你可以把她接到自己的桌面上了。
 
-**[夸克网盘下载（永久有效）](https://pan.quark.cn/s/66fb6f051b28)**　含 Windows 静音版、动画素材库、介绍图、演示视频和校验清单。
+**[夸克网盘下载（永久有效）](https://pan.quark.cn/s/66fb6f051b28)**　含 Windows 文字气泡版、介绍图、动作演示和校验清单。
 
-**[下载 Windows x64 桌宠](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.5/XiaoFan-0.2.5-Silent-Win64.zip)　·　[37 秒无声演示](Preview.mp4)　·　[下载素材库](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.5/XiaoFan-0.2.5-Assets.zip)**
+**[下载 Windows x64 桌宠](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.6/XiaoFan-0.2.6-Win64.zip)　·　[37 秒动作演示（上一版）](Preview.mp4)**
 
-**v0.2.5**　静音版保留全部桌面互动，支持 Windows x64 主屏工作区。解压后可以离线使用。
+**v0.2.6**　文字气泡版 · Windows x64 · 主屏工作区 · 解压后离线运行 · 无语音
 
-![小梵桌宠介绍图，展示摸头、提起、微醺、斜向行走、歪头、打哈欠和爱心邀请](XiaoFan.png)
+小梵会在 18 种互动情境里用 46 句中文短句回应你。轻点头顶，再摸一次，她可能会说「不许停，换这边。」把她拎起来，她又会担心杯子里的酒洒了。
+
+气泡会跟着小梵移动，几秒后自动消失，不挡鼠标。靠近屏幕顶部时，气泡会挪到脚下。想让她安静陪着你，右键取消「显示对话气泡」即可，重新打开也会记住。
+
+![小梵桌宠介绍图，展示对话气泡、摸头、提起、微醺、斜向行走、歪头、打哈欠和爱心邀请](XiaoFan.png)
 
 ## 第一次见面
 
-1. 在 [Releases](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.5) 下载 `XiaoFan-0.2.5-Silent-Win64.zip`（约 237 MiB）。GitHub 自动生成的 Source code 压缩包只含仓库页面文件。
+1. 先退出正在运行的旧版。在 [Releases](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.6) 下载 `XiaoFan-0.2.6-Win64.zip`（约 237 MiB）。GitHub 自动生成的 Source code 压缩包只含仓库页面文件。
 2. **完整解压**，保留所有文件，双击 `小梵桌宠.exe`。本版未签名，下载后可用 [SHA-256 清单](SHA256SUMS.txt) 核对文件。
 3. 轻点胸前的铃铛，等她送出一颗心，再点那颗心。把鼠标移向「不需要」，看看会发生什么。按 Esc、点右键或点 × 均可取消。
 
@@ -26,12 +30,5 @@
 | 她才没醉 | 点裙子，30 秒内完成两次小酌。 |
 | 叫她起床 | 空闲三分钟后她会睡着，轻点就能叫醒。右键可关闭自动入睡。 |
 | 找回或退出 | 左键点托盘头像找回小梵，右键点头像可以退出。 |
-
-## 动画素材库
-
-`XiaoFan-0.2.5-Assets.zip`（约 185 MiB）可独立下载。完整解压后，用新版 Edge 或 Chrome 打开 **index.html**，切换动作和背景色即可离线预览。
-
-- `motion/` 包含 24 段带透明通道的 VP9 WebM 动画，尺寸为 1440 × 1440 或 768 × 768，均无声。
-- `views/` 包含一张四视图总览和正面、右侧、背面、左侧四张 PNG。
 
 本作品为《酒鬼女神的酒诡》的非官方二次创作，与原作开发商及发行商无隶属关系。部分动画由 Gemini 和可灵 AI 生成。素材使用请遵守[原作二创指南](https://alliance-arts.co.jp/zh-CN/news-detail/2795/)，本页不授予原作相关权利。
