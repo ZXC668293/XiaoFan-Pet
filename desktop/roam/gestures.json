@@ -1,0 +1,8 @@
+{
+  "smile": {"stem":"36-Smile", "start":480, "x":631, "foot":686, "in":28, "out":194, "cue":66, "label":"被夸后偷笑"},
+  "point": {"stem":"37-Point", "start":240, "x":631, "foot":686, "in":12, "out":184, "cue":41, "label":"看那边"},
+  "wave":  {"stem":"38-Wave",  "start":0,   "x":631, "foot":686, "in":0,  "out":212, "cue":15, "label":"明天见"},
+  "shush": {"stem":"39-Shush", "start":720, "x":631, "foot":686, "in":9,  "out":184, "cue":37, "label":"嘘，替我保密"},
+  "toast": {"stem":"44-Toast", "start":0, "x":635, "foot":695, "in":10, "out":190, "cue":28, "impact":120, "open":24, "until":126, "label":"和你碰杯"},
+  "poke":  {"stem":"41-Poke",  "start":696, "x":631, "foot":686, "in":78, "out":234, "cue":12, "label":"戳戳脸颊"}
+}

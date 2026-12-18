@@ -6,9 +6,13 @@
 
 **v0.2.7**　Windows x64 · 主屏工作区 · 免安装 · 离线运行 · 中文气泡，无语音
 
+**[程序源码 · GNU GPLv3](LICENSE)　·　[从零构建](docs/development.md)　·　[项目架构](docs/architecture.md)　·　[参与开发](CONTRIBUTING.md)**
+
+这个仓库同时提供 Windows 正式版和完整可构建的桌宠源码。下载游玩请用上面的 Windows 压缩包。开发者直接克隆本仓库即可取得代码、测试、打包工具和运行资源，无须从旧安装包提取文件。
+
 ## 二创请注明出处
 
-如果你使用本项目的桌宠、动画、图片或演示视频进行二次创作，发布时请在作品简介、视频片尾或项目 README 中**注明项目名称并附上仓库链接**。可以直接复制下面这行。
+欢迎在作品简介、视频片尾或项目 README 中附上项目名称和链接，方便大家找到原项目。这是对创作者的邀请，不额外限制 GPLv3 授予的权利。
 
 > 本作品使用了「小梵桌宠」的内容 · <https://github.com/ZXC668293/XiaoFan-Pet>
 
@@ -48,6 +52,37 @@
 这版减少了切换动作时保留的视频和行走图集，修复了部分 Windows 缩放设置下反复移动会让透明窗口越变越大的问题。
 
 在同一台 Windows 11 电脑、150% 显示缩放、标准大小下，连续六轮混合动作的进程组独占内存采样峰值从 317.6 MiB 降到 101.5 MiB，约下降 68%。打开爱心邀请等额外窗口时占用会更高。不同电脑和任务管理器显示的数值会有差异。
+
+## 从源码运行
+
+需要 Git、Node.js 22.12 或更高版本，推荐 Node.js 24 LTS 和 npm 11。请在新的目录操作。
+
+```sh
+git clone https://github.com/ZXC668293/XiaoFan-Pet.git
+cd XiaoFan-Pet
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npm run build:web
+```
+
+打开 `.build/web/index.html` 可以体验离线交互预览。在 Windows x64 上要启动桌面开发版，继续执行以下命令。
+
+```sh
+node node_modules/electron/install.js
+npm start
+```
+
+开发版的设置和正式版分开保存。`npm run pack:win` 生成 Windows 开发包。完整命令、故障排查和回归清单见[开发指南](docs/development.md)。
+
+## 参与开发
+
+- [项目架构](docs/architecture.md)介绍了 Electron 窗口、Canvas 2D 绘制、透明动画和点击判定。
+- [协作规范](CONTRIBUTING.md)列出开发分支和合入流程。[跨平台计划](docs/platforms.md)先做 [Android 应用内原型](platforms/android/README.md)，之后适配 Linux。目前正式版仅提供 Windows x64。
+- [版本记录](CHANGELOG.md)和[发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases)列明版本范围。历史发行标签保持不变，要查阅最新源码请选择 `main`。
+
+## 许可
+
+本项目原创程序采用 [GNU General Public License v3.0 only](LICENSE)（`GPL-3.0-only`）。你可以使用、修改、再发布和商用，无须事先向维护者申请。分发程序及其修改版时须遵守 GPLv3，提供相应的完整源码或符合协议的获取方式。角色和非代码素材、第三方组件的权利见[版权与素材说明](COPYRIGHT.md)。
 
 ---
 

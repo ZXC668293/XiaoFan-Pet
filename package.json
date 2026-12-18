@@ -1,0 +1,35 @@
+{
+  "name": "xiaofan-pet-dev",
+  "version": "0.2.7",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node tools/verify.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node tools/build.mjs",
+    "start": "npm run build && electron .build/app",
+    "test": "npm run verify && npm run typecheck && node tools/fan/stride-check.mjs && node tools/fan/corner-check.mjs && node tools/smoke.mjs",
+    "test:desktop": "npm run build && electron .build/app --roam-check",
+    "pack:win": "node tools/package-win.mjs",
+    "roam": "npm start",
+    "roam:build": "npm run build",
+    "roam:pack": "npm run pack:win",
+    "roam:test": "npm test && npm run test:desktop",
+    "build:web": "node tools/build.mjs --web"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "electron": "45.7.0",
+    "esbuild": "0.28.1",
+    "pe-library": "2.0.1",
+    "playwright-core": "1.59.1",
+    "prettier": "3.9.9",
+    "resedit": "3.0.2",
+    "typescript": "5.9.3",
+    "yazl": "3.3.1"
+  },
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
