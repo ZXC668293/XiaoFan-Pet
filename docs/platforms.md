@@ -6,6 +6,8 @@
 
 先完成[应用内原型](../platforms/android/README.md)，验证本地资源、透明绘制、触控、缩放以及暂停恢复。记录真机结果后再设计跨应用窗口。Linux 不阻塞这一步。
 
+> 实施现状：Android 开发分支已在应用内原型之外加入悬浮窗实验实现。用户开启无障碍服务时使用可信悬浮窗，拒绝时回退普通悬浮窗；透明区域逐帧穿透依赖 API 33 的公开触摸区域接口。权限、限制和当前验证记录见 [Android 开发版说明](../platforms/android/README.md)。
+
 ## 第二阶段 · Linux
 
 Electron 可以在 Linux 上运行，当前 Windows 打包器会处理 PE 资源，必须单独准备 Linux 打包方式。先在一个明确版本的 X11 桌面验证，再记录 Wayland 的能力差异。预留 `platforms/linux/`，共享资源与路径不重复存储。
