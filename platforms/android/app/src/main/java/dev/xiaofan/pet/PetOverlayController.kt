@@ -1,5 +1,6 @@
 package dev.xiaofan.pet
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -258,8 +259,34 @@ class PetOverlayController(
     override fun requestAccessibility() {
         mainHandler.post {
             prefs.useAccessibility = true
-            if (!PermissionUtils.isAccessibilityEnabled(service)) {
+            prefs.alwaysOnTop = true
+            if (!PetAccessibilityService.connected) {
                 PermissionUtils.openAccessibilitySettings(service)
+            }
+        }
+    }
+
+    override fun useOverlayMode() {
+        mainHandler.post {
+            if (!PermissionUtils.canDrawOverlays(service)) {
+                PermissionUtils.openOverlaySettings(service)
+                return@post
+            }
+            val before = PetMode.resolve(service, prefs)
+            val oldUseAccessibility = prefs.useAccessibility
+            val oldAlwaysOnTop = prefs.alwaysOnTop
+            prefs.useAccessibility = false
+            prefs.alwaysOnTop = true
+            if (before != PetMode.OVERLAY) {
+                val started = runCatching { OverlayService.start(service) }.isSuccess
+                if (!started) {
+                    prefs.useAccessibility = oldUseAccessibility
+                    prefs.alwaysOnTop = oldAlwaysOnTop
+                    val intent = Intent(service, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    runCatching { service.startActivity(intent) }
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ interface PetHost {
     fun setDialogues(enabled: Boolean)
     fun setMenuY(value: Float)
     fun requestAccessibility()
+    fun useOverlayMode()
     fun openOverlaySettings()
     fun stopPet()
     fun onPetTouch(maskFrame: String, originX: Float, originY: Float, size: Float)
@@ -45,6 +46,9 @@ class PetBridge(private val host: PetHost) {
 
     @JavascriptInterface
     fun requestAccessibility() = host.requestAccessibility()
+
+    @JavascriptInterface
+    fun useOverlayMode() = host.useOverlayMode()
 
     @JavascriptInterface
     fun openOverlaySettings() = host.openOverlaySettings()

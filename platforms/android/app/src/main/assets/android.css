@@ -350,6 +350,14 @@ body.menu-open #menuHandle {
 .permission-actions button:active {
   background: #e490a92e;
 }
+.permission-actions button[aria-pressed='true'] {
+  border-color: #e9a8c2;
+  background: #e490a930;
+  color: #fff0f7;
+}
+.mode-hint {
+  margin-top: 8px;
+}
 .toggle {
   flex: 0 0 auto;
   min-width: 68px;

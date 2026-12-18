@@ -114,11 +114,11 @@ class MainActivity : Activity(), PetHost {
     private fun handleReturningFromSettings() {
         if (!prefs.awaitingAccessibility) return
         prefs.awaitingAccessibility = false
-        if (PermissionUtils.isAccessibilityEnabled(this)) {
+        if (PetAccessibilityService.connected) {
             prefs.useAccessibility = true
             Toast.makeText(this, "无障碍悬浮已就绪", Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(this, "无障碍服务尚未开启，当前会使用普通悬浮或应用内模式", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "无障碍服务尚未连接，当前会使用普通悬浮或应用内模式", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -191,13 +191,27 @@ class MainActivity : Activity(), PetHost {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
             prefs.useAccessibility = true
-            if (!PermissionUtils.isAccessibilityEnabled(this)) {
+            prefs.alwaysOnTop = true
+            if (!PetAccessibilityService.connected) {
                 prefs.awaitingAccessibility = true
                 PermissionUtils.openAccessibilitySettings(this)
             } else {
                 syncMode()
                 syncPage()
             }
+        }
+    }
+
+    override fun useOverlayMode() {
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            prefs.useAccessibility = false
+            prefs.alwaysOnTop = true
+            if (!PermissionUtils.canDrawOverlays(this)) {
+                PermissionUtils.openOverlaySettings(this)
+            }
+            syncMode()
+            syncPage()
         }
     }
 

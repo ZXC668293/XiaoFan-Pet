@@ -18,6 +18,7 @@ class PetAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        connected = true
         if (!registered) {
             prefs = PetPrefs(this)
             prefs.register(prefListener)
@@ -60,11 +61,13 @@ class PetAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        connected = false
         controller?.hide()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        connected = false
         if (registered) {
             prefs.unregister(prefListener)
             AppVisibility.removeListener(visibilityListener)
@@ -73,5 +76,12 @@ class PetAccessibilityService : AccessibilityService() {
         controller?.destroy()
         controller = null
         super.onDestroy()
+    }
+
+    companion object {
+        // 只反映系统是否真的把无障碍服务连到了本进程；不能用系统允许列表来代替，
+        // 因为 One UI 在应用被回收/强制停止后会把服务标记为 crashed，允许列表仍保留。
+        @Volatile
+        var connected: Boolean = false
     }
 }

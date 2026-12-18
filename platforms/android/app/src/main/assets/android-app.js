@@ -144,21 +144,19 @@
           '普通悬浮已就绪：离开本应用后，桌宠会显示在其他应用之上。角色会略微透明，以便通过系统触摸检查。'
       } else if (nativeState.alwaysOnTop) {
         modeNote.textContent =
-          '当前只在应用内显示。开启无障碍增强，或授予上层显示权限后，离开本应用也能保留桌宠。'
+          '当前只在应用内显示。请在下方选择悬浮方式，或检查所需权限。'
       } else {
         modeNote.textContent = '当前只在应用内显示。'
       }
     }
 
     if (requestAccessibility) {
-      const visible = !nativeState.accessibilityEnabled || !nativeState.useAccessibility
-      requestAccessibility.hidden = !visible
-      requestAccessibility.textContent = nativeState.accessibilityEnabled
-        ? '启用无障碍悬浮'
-        : '开启无障碍增强'
+      requestAccessibility.hidden = false
+      requestAccessibility.setAttribute('aria-pressed', String(nativeState.mode === 'accessibility'))
     }
     if (requestOverlay) {
-      requestOverlay.hidden = !!nativeState.overlayAllowed || nativeState.mode === 'accessibility'
+      requestOverlay.hidden = false
+      requestOverlay.setAttribute('aria-pressed', String(nativeState.mode === 'overlay'))
     }
   }
 
@@ -436,7 +434,7 @@
   }
   if (requestOverlay) {
     requestOverlay.addEventListener('click', () => {
-      call('openOverlaySettings')
+      call('useOverlayMode')
     })
   }
   if (exitPet) {
