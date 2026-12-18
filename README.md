@@ -6,6 +6,12 @@
 
 **v0.2.7**　Windows x64 · 主屏工作区 · 免安装 · 离线运行 · 中文气泡，无语音
 
+## 二创请注明出处
+
+如果你使用本项目的桌宠、动画、图片或演示视频进行二次创作，发布时请在作品简介、视频片尾或项目 README 中**注明项目名称并附上仓库链接**。可以直接复制下面这行。
+
+> 本作品使用了「小梵桌宠」的内容 · <https://github.com/ZXC668293/XiaoFan-Pet>
+
 ## 第一次见面
 
 1. 从上面任选一个入口，下载 **`XiaoFan-0.2.7-Win64.zip`**（约 262 MiB）。在 [GitHub 版本页](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 选择这个文件，跳过自动生成的 Source code 压缩包。
