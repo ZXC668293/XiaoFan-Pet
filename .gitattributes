@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.webm binary
+*.webp binary
+*.png binary
+*.jar binary
+*.bat text eol=crlf
+
+*.mp4 binary

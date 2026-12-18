@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>小梵 · 碰杯与回应</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #161525;
+      color: #f8eef6;
+      font-family: 'Microsoft YaHei UI', sans-serif;
+    }
+    main {
+      max-width: 1320px;
+      margin: auto;
+      padding: 3vh 4vw;
+    }
+    header,
+    section,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 3px;
+    }
+    h1 span {
+      font-weight: 400;
+      font-size: 15px;
+      letter-spacing: 2px;
+      color: #f0b0ca;
+      margin-left: 14px;
+    }
+    #state {
+      font-size: 13px;
+      color: #fff1e8;
+      border-radius: 24px;
+      padding: 7px 15px;
+      background: #373147;
+    }
+    #state:before {
+      content: '';
+      display: inline-block;
+      vertical-align: 2px;
+      margin-right: 8px;
+      background: #f6b5ca;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    #stage {
+      overflow: hidden;
+      position: relative;
+      height: clamp(330px, 59vh, 760px);
+      cursor: crosshair;
+      border-radius: 22px;
+      box-shadow: 0 10px 48px #08061966;
+      isolation: isolate;
+    }
+    #sky,
+    #fan {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #sky {
+      width: 100%;
+      height: 100%;
+    }
+    #fan {
+      cursor: grab;
+      touch-action: none;
+    }
+    #fan:active {
+      cursor: grabbing;
+    }
+    body #invitation::backdrop {
+      background: #120d24b8;
+      backdrop-filter: blur(6px);
+    }
+    #marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 32px;
+      height: 13px;
+      border: 2px solid #ffe4a3;
+      box-shadow: 0 0 14px #fff1cc;
+      border-radius: 50%;
+      animation: pulse 1.25s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      50% {
+        opacity: 0.4;
+      }
+    }
+    section {
+      margin-top: 14px;
+      justify-content: space-between;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #494359;
+      background: #2b293e;
+      color: #fcefff;
+      font: inherit;
+      font-size: 14px;
+      padding: 11px 16px;
+      border-radius: 14px;
+    }
+    button:hover {
+      background: #514361;
+    }
+    button[aria-pressed='true'] {
+      background: #593956;
+      border-color: #d58aaa;
+    }
+    button.primary {
+      background: #ffbcd2;
+      color: #2f1428;
+      font-weight: bold;
+      border-color: transparent;
+    }
+    button.primary:hover {
+      background: #ffd3e0;
+    }
+    #pad {
+      display: grid;
+      grid-template-columns: repeat(3, 34px);
+      gap: 3px;
+    }
+    #pad button {
+      height: 29px;
+      padding: 0;
+      border-radius: 8px;
+      font-size: 18px;
+    }
+    p {
+      color: #c0b7cd;
+      font-size: 13px;
+      line-height: 1.7;
+      margin: 10px 0 0;
+    }
+    nav {
+      gap: 8px;
+    }
+    .lower {
+      flex: 1;
+    }
+    @media (max-width: 825px) {
+      main {
+        padding: 16px;
+      }
+      button {
+        font-size: 12px;
+        padding: 9px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      #stage {
+        height: 53vh;
+      }
+      section {
+        align-items: flex-start;
+      }
+      nav {
+        gap: 6px;
+      }
+      .lower {
+        min-width: 220px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>小梵<span>碰杯与回应</span></h1>
+      <div id="state">准备中</div>
+    </header>
+    <div id="stage"><canvas id="sky"></canvas><i hidden id="marker"></i><canvas id="fan"></canvas></div>
+    <section>
+      <div class="lower">
+        <nav>
+          <button class="primary" data-act="toast">和我碰杯</button
+          ><button data-act="point">看那边</button><button data-act="smile">夸夸她</button
+          ><button data-act="poke">戳戳脸颊</button><button data-act="shush">替我保密</button
+          ><button data-act="bye">挥手鞠躬</button
+          ><button data-act="invite">爱心邀请</button
+          ><button data-act="heart">送你一颗心</button><button data-act="tour">斜向连续改道</button
+          ><button data-act="yawn">打哈欠</button><button data-act="nap">打个盹</button
+          ><button data-act="sleep">睡觉</button><button data-act="wake">叫醒</button
+          ><button data-act="entry">落地问候</button><button data-act="lift">提起演示</button
+          ><button data-act="look">叫小梵</button><button data-act="tipsy">我才没醉</button
+          ><button data-act="jealous">吃醋</button><button data-act="call">撒娇招呼</button
+          ><button data-act="demo">左右往返</button
+          ><button data-act="turn">可灵漫步</button><button id="reverse" hidden>现在回头</button
+          ><button data-act="sip">喝一口</button><button data-act="pat">摸摸头</button
+          ><button data-mode="free" aria-pressed="false">自由散步</button
+          ><button data-mode="rail" aria-pressed="false">沿任务栏走</button
+          ><button data-mode="off" aria-pressed="true">停下</button><button id="home">走回任务栏</button
+          ><button id="pause">暂停</button><button id="voice" hidden disabled aria-pressed="false">静音版</button>
+        </nav>
+        <p>
+          点杯子，等她举起来再点一下碰杯。长按提起，松手放下。点铃铛送心，再点爱心打开邀请。点裙子喝一口。睡着后点她一下就醒了。点夜景选落脚点，走动中点她回头。部分动画由 Gemini 与可灵 AI 生成，本开发版无语音。
+        </p>
+      </div>
+      <div id="pad" aria-label="选择试走方向"></div>
+    </section>
+  </main>
+  <script src="player.js"></script>
+</html>
