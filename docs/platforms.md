@@ -6,6 +6,8 @@
 
 [Android 工程和构建说明](https://github.com/ZXC668293/XiaoFan-Pet/tree/android-dev/platforms/android)在 android-dev 分支。早期的[应用内原型计划](../platforms/android/README.md)仅供回顾。[v0.2.7 发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7)已有 Android 13 及以上可用的安装包。开发分支单独验证服务交接、权限撤销和退出清理，发版时另行核对 APK。
 
+> 实施现状：Android 开发分支已在应用内原型之外加入悬浮窗实验实现。用户开启无障碍服务时使用可信悬浮窗，拒绝时回退普通悬浮窗；透明区域逐帧穿透依赖 API 33 的公开触摸区域接口。权限、限制和当前验证记录见 [Android 开发版说明](../platforms/android/README.md)。
+
 ## 第二阶段 · Linux
 
 Electron 可以在 Linux 上运行，当前 Windows 打包器会处理 PE 资源，必须单独准备 Linux 打包方式。先在一个明确版本的 X11 桌面验证，再记录 Wayland 的能力差异。预留 `platforms/linux/`，共享资源与路径不重复存储。

@@ -1,24 +1,122 @@
-# Android 首个里程碑
+# Android 版
 
-目标是让用户在手机应用内看到透明的小梵，点击她的酒杯，在正确时机点中杯沿，并看到星光和中文回应。首轮先验证这一条完整交互。当前目录仅提供接入说明，尚未实现 Android 工程。
+这是小梵桌宠的 Android 工程，最低支持 Android 13（API 33）。[v0.2.7 已发布的 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 最新为 android.2。以下为 android.3 候选版，服务交接修复和引导文案尚未发布。
 
-## 开始位置
+工程在现有网页播放器上增加了 Android 原生外壳：
 
-1. 在 `android-dev` 执行 `npm test` 和 `npm run build:web`。`.build/web/` 包含可用的 `index.html`、`player.js`、图标和动作资源。这是网页预览，不包含 Electron 原生进程。
-2. 建议先在此目录新建 Kotlin 应用，测试 Android WebView 播放和 Canvas 2D 动画。可参考 Android 的 [WebViewAssetLoader 文档](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content)。让构建任务从网页输出目录取文件，保持相对路径，不要把生成文件再提交一次。
-3. 在应用内验证透明视频、触摸落点、点击和拖动区分、屏幕旋转、前台与后台切换。先确认设备支持的透明解码。若黑底或丢透明，比较 WebP 图集等替代方案，汇报包体和内存差异后再选。
-4. 说明系统版本、WebView 版本、机型范围、实测帧率、包体、峰值内存和已知问题。不要提交可识别个人的日志、系统通知、设备编号或签名信息。
+- 应用内模式：打开应用时在自带背景上显示桌宠和菜单。
+- 无障碍悬浮模式：用户开启无障碍服务后，桌宠可以显示在其他应用和桌面之上。无障碍窗口被系统视为可信窗口，角色保持不透明。
+- 普通悬浮模式需要“显示在其他应用上层”权限，角色略微透明。选定普通悬浮后，即使无障碍服务重新连接，仍由同一个普通窗口显示小梵。
+- 偏好无障碍悬浮时，如果也允许普通悬浮，应用会在前台启动普通服务待命，可能显示常驻通知。无障碍断开时，已待命的普通服务接手。无障碍恢复后再交还窗口。
+- 关闭“始终悬浮在最上层”后，只保留应用内显示。选择“退出桌宠”后，悬浮窗口和普通服务都会停止。系统无障碍授权由用户管理。
+- 桌宠大小可调。默认按屏幕安全区域取较小尺寸，可连续调节到 60%–180%，并受屏幕安全区域的硬上限约束。
+- 菜单改为侧边菜单栏：右侧“菜单”标签可以上下拖动，点击后打开分类菜单。分类包括互动、动作、走动和设置；动作列表可以上下滚动；底部保留待机、转身、回原位和设置快捷入口。点“设置”可以调整大小、始终置顶、对话气泡和退出。
 
-## 权限和退出
+- 设置页可以手动选择“无障碍悬浮”或“普通悬浮”，也可以随时切换。普通悬浮只需要一次“显示在其他应用上层”授权，不依赖系统辅助功能；角色会略透明，便于 Android 12+ 的触摸穿透检查。
 
-首个里程碑不要求悬浮窗、联网、无障碍、通知读取、开机启动或常驻后台。默认只加载内置资源，禁止随意导航和通用原生桥。
+## 触摸穿透
 
-后续如需跨应用显示，先提交权限清单、用途、用户拒绝后的应用内模式及一键退出方式，取得负责人确认后再实施。单独核对 [应用叠加窗口](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY)、[悬浮窗授权](https://developer.android.com/reference/android/provider/Settings#canDrawOverlays(android.content.Context)) 和 [前台服务后台启动限制](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)。实测撤销权限、锁屏、旋转、系统回收、耗电及不遮挡用户操作。
+透明区域的点击穿透使用 Android 13 起公开的 `AttachedSurfaceControl.setTouchableRegion(Region)`，不再依赖系统隐藏接口。桌面播放器会把当前帧的 64×64 命中位图作为触摸区域发送给原生层；原生层将其换算到屏幕坐标，再把“当前帧轮廓 + 菜单标签”合并成窗口触摸区域。
 
-## 阶段验收
+效果是：
 
-- [ ] 无网络冷启动，角色正常显示且透明。
-- [ ] 点杯子后举杯，点中和错过有不同反馈。
-- [ ] 拖动不会误触，屏幕旋转后目标位置合理，离开应用暂停。
-- [ ] 有明确退出入口，不需要额外敏感权限。
-- [ ] 写清从新克隆到启动的步骤，交付提交哈希和验证结果。
+- 点在角色轮廓和菜单标签上，由桌宠接收。
+- 点在其余透明区域时，系统不会把这次触摸交给桌宠窗口，而是交给下方应用。
+- 打开菜单时菜单是模态的，会暂时接管全屏触摸；关闭菜单后恢复逐帧轮廓穿透。
+- “看那边”等待落脚点时也需要临时接管全屏触摸，点击后会恢复。
+- 邀请弹窗打开时会临时接管全屏触摸，避免弹窗按钮点不到。
+
+这个实现依赖 API 33 的公开接口；Android 12 及以下没有对应的公开接口，因此本工程要求 Android 13 及以上。
+
+## 首次运行与权限
+
+首次启动时，没有开启无障碍服务的用户可选“去设置”或“其他方式”。后者会使用已授权的普通悬浮。没有普通悬浮权限时，可选“去设置”或“仅在应用内”。两种权限都不开也可以在应用里互动。
+
+本应用声明的权限：
+
+- `BIND_ACCESSIBILITY_SERVICE`（通过无障碍服务组件声明，不是普通运行时权限）：创建可信悬浮窗。服务配置关闭了 `canRetrieveWindowContent`，不读取屏幕内容。
+- `SYSTEM_ALERT_WINDOW`：普通悬浮模式的回退；无障碍悬浮模式不需要它。
+- `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`：普通悬浮模式维持前台服务。
+
+没有声明网络、存储、开机启动、麦克风、摄像头、读取通知等权限。悬浮窗只加载 APK 内置资源，WebView 禁止文件访问、内容访问、外部导航和新窗口，也不提供通用原生桥；只暴露固定的状态读取、大小/置顶/气泡设置、权限跳转和退出方法。
+
+如果系统限制无障碍服务，可以使用普通悬浮或应用内模式。普通服务没有待命、权限被撤销或整个进程被系统停止时，不能保证后台接手。请重新打开应用并检查权限及置顶开关。
+
+## 构建
+
+前置条件：
+
+- Node.js 22.12 或更高版本，先按根目录说明执行 `npm ci --ignore-scripts`。
+- Android SDK Platform 35（标准 Gradle 构建），JDK 17 或更高版本。
+- 先在仓库根目录执行 `npm run build:web`，生成 `.build/web/`。Android 构建会把该目录作为只读运行资源使用，不提交生成物。
+
+### Android Studio / Gradle
+
+用 Android Studio 打开本目录，或者在已安装 Gradle 和 Android SDK 的环境执行：
+
+```sh
+cd platforms/android
+gradle :app:assembleDebug
+```
+
+`app/build.gradle.kts` 会把仓库根目录的 `.build/web` 加入 assets，并在构建前检查 `player.js` 和 `clips/` 是否存在。WebM、WebP、PNG 使用 `noCompress`，以支持本地视频的 Range 请求。
+
+### Termux 本地构建
+
+在 aarch64 Termux 环境里，如果不使用 Gradle，可以运行：
+
+```sh
+ANDROID_JAR=/path/to/android-35/android.jar \
+KOTLINC=/path/to/kotlinc/bin/kotlinc \
+SKIP_WEB_BUILD=1 \
+bash platforms/android/tools/build-local.sh
+```
+
+脚本需要 `aapt`、`d8`、`zipalign`、`apksigner`、`keytool`、`java`。不设置 `SKIP_WEB_BUILD=1` 时会先执行 `npm run build:web`。debug 签名密钥保存在 `platforms/android/build/debug.keystore`，不会提交；输出为 `platforms/android/build/local/xiaofan-pet-debug.apk`。
+
+开发脚本首次运行会生成本机调试密钥。要覆盖安装原发布版，必须核对签名证书与原包一致。请保留原密钥，勿提交到仓库。
+
+## 开发分支的交接测试
+
+用 Kotlin 2.0.21 在本目录运行以下检查。它直接调用交接逻辑，用模拟窗口记录可见性和移除顺序，不需要手机。
+
+```sh
+mkdir -p build
+kotlinc app/src/main/java/dev/xiaofan/pet/OverlayHandoff.kt tools/OverlayHandoffCheck.kt -include-runtime -d build/handoff-check.jar
+java -jar build/handoff-check.jar
+```
+
+本次修复仍待 Android 13 及以上真机验收。
+
+1. 两种权限都开，明确选择普通悬浮，切到桌面，再断开和重连无障碍服务。小梵应保持显示，不重建普通窗口。
+2. 选择无障碍悬浮，回到应用一次让普通服务待命，再切到桌面。仅断开无障碍服务，保留普通悬浮权限。应切为略透明的普通窗口。重连后恢复无障碍窗口，全程至多一只小梵。
+3. 在两种模式下分别关闭置顶、选择退出，再切换应用和重连服务。悬浮窗口、触摸拦截和普通前台服务应消失，直至用户重新开启。
+
+## 历史验证记录（不含本次交接修复）
+
+环境和模拟器不可替代真机，以下是实际执行过的检查：
+
+- `npm test`、`npm run build:web`：通过；共享播放器的动作、类型、命中区域和网页构建正常。
+- `platforms/android/tools/build-local.sh`：在 Termux / Android 15 环境构建成功，APK 通过 `apksigner verify`。
+- 真机 Android 15：应用内页面可以启动，无崩溃；首次运行的无障碍引导和跳转可以触发。
+- 真机 Android 15：开启无障碍服务后，桌宠悬浮在其他应用和桌面之上。`dumpsys` 中该窗口的输入配置为 `TRUSTED_OVERLAY`，触摸区域包含角色轮廓和菜单标签。
+- 真机 Android 15：打开一个独立的触摸测试应用，点击透明区域能被测试应用接收；点击角色区域会出现桌宠动作和中文气泡。说明触摸区域和穿透按预期工作。
+- 真机 Android 15：应用内页面在前台时，悬浮窗口不会重复显示；返回其他应用后重新显示。
+- 真机 Android 15：侧边菜单可以打开，设置页显示大小、置顶、气泡、当前模式和退出入口。
+- 真机 Android 15：菜单按钮上下拖动后的位置会保存，角色大小调整后的比例也会保存。
+- 真机 Android 15：修复了应用内/悬浮切换后菜单按钮不再响应的问题；切换后菜单可以重新打开，菜单打开时触摸区域临时改为全屏，关闭后恢复轮廓加按钮。
+
+尚未完成或需要继续确认：
+
+- 普通悬浮回退路径（拒绝无障碍后）和“始终悬浮在最上层”关闭后的覆盖行为。
+- 旋转、锁屏、系统回收、长时间运行、耗电、帧率和内存占用。
+- Android 13 和 Android 14 实机兼容性、不同厂商的省电和自启动策略。
+
+## 已知限制
+
+- 无障碍悬浮模式依赖用户主动开启无障碍服务；应用商店可能对将无障碍服务用于非无障碍用途有审核限制，侧载分发需要用户理解并授权。
+- 普通悬浮模式为了让 Android 12+ 允许触摸穿透，会把整个悬浮窗透明度限制到系统阈值以下，角色因此略微透明。
+- 首次运行选择“去设置”但未真正开启无障碍时，系统会按可用权限回退到普通悬浮或应用内；需要在设置里重新打开。
+- 应用没有实现开机自启。打开其他应用时默认悬浮，前提是用户已授权且服务没有被系统或厂商停止。
+- 应用内页面和悬浮页面各有一个 WebView。前台应用内页面会隐藏悬浮窗口，避免同一只桌宠重复显示。
+- 本工程没有网络权限，不提供远程更新、遥测、语音或外部素材下载。
