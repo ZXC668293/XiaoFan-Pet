@@ -3,18 +3,20 @@ package dev.xiaofan.pet
 import android.content.Context
 
 object PetMode {
-    const val IN_APP = "inapp"
-    const val ACCESSIBILITY = "accessibility"
-    const val OVERLAY = "overlay"
+    internal val windows = OverlayHandoff()
 
-    fun resolve(context: Context, prefs: PetPrefs = PetPrefs(context)): String {
-        if (!prefs.petEnabled || !prefs.alwaysOnTop) return IN_APP
-        // 只有等系统真的连上了无障碍服务才用无障碍悬浮。允许列表里仍然有条目，
-        // 不代表服务还能用；此时自动回退到只需要一次授权、可跨重开使用的普通悬浮。
-        if (prefs.useAccessibility && PetAccessibilityService.connected) {
-            return ACCESSIBILITY
-        }
-        if (PermissionUtils.canDrawOverlays(context)) return OVERLAY
-        return IN_APP
+    private fun plan(context: Context, prefs: PetPrefs) = windows.plan(
+        prefs.firstRunDone && prefs.petEnabled && prefs.alwaysOnTop,
+        prefs.useAccessibility,
+        PermissionUtils.canDrawOverlays(context),
+    )
+
+    fun resolve(context: Context, prefs: PetPrefs = PetPrefs(context)): String =
+        plan(context, prefs).mode.id
+
+    internal fun refresh(context: Context, prefs: PetPrefs = PetPrefs(context)): Boolean {
+        val next = plan(context, prefs)
+        windows.refresh(next, AppVisibility.isForeground)
+        return next.keepOrdinary
     }
 }

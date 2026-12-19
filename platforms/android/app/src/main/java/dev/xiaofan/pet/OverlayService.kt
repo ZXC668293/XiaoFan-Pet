@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.os.Build
@@ -15,44 +14,23 @@ import android.os.IBinder
 import android.view.WindowManager
 
 class OverlayService : Service() {
-    private lateinit var prefs: PetPrefs
     private var controller: PetOverlayController? = null
-    private var registered = false
-    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        updateVisibility()
+    private val host = OverlayHandoff.Host(::showOverlay, { controller?.hide() }, ::clearOverlay) { stopSelf() }
+
+    private fun clearOverlay() {
+        controller?.destroy()
+        controller = null
     }
-    private val visibilityListener: () -> Unit = { updateVisibility() }
 
     override fun onCreate() {
         super.onCreate()
-        prefs = PetPrefs(this)
         createChannel()
         startForegroundCompat(buildNotification())
-        prefs.register(prefListener)
-        AppVisibility.addListener(visibilityListener)
-        registered = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!prefs.petEnabled || !prefs.alwaysOnTop || PetMode.resolve(this, prefs) != PetMode.OVERLAY) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        updateVisibility()
-        return START_STICKY
-    }
-
-    private fun updateVisibility() {
-        if (!prefs.petEnabled || !prefs.alwaysOnTop || PetMode.resolve(this, prefs) != PetMode.OVERLAY) {
-            controller?.hide()
-            stopSelf()
-            return
-        }
-        if (AppVisibility.isForeground) {
-            controller?.hide()
-        } else {
-            showOverlay()
-        }
+        PetMode.windows.attachOrdinary(host)
+        return if (PetMode.refresh(this)) START_STICKY else START_NOT_STICKY
     }
 
     private fun showOverlay() {
@@ -94,7 +72,7 @@ class OverlayService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle("小梵桌宠")
-            .setContentText("桌宠悬浮服务运行中")
+            .setContentText("普通悬浮服务已开启")
             .setContentIntent(pending)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -119,13 +97,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
-        if (registered) {
-            prefs.unregister(prefListener)
-            AppVisibility.removeListener(visibilityListener)
-            registered = false
-        }
-        controller?.destroy()
-        controller = null
+        PetMode.windows.detach(host)
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

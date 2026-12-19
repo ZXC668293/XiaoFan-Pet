@@ -2,6 +2,7 @@ package dev.xiaofan.pet
 
 import android.app.Activity
 import android.app.Application
+import android.content.SharedPreferences
 import android.os.Bundle
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -39,8 +40,20 @@ object AppVisibility {
 }
 
 class PetApplication : Application(), Application.ActivityLifecycleCallbacks {
+    // SharedPreferences 只弱引用监听器，由 Application 持有，避免两个服务分别抢占窗口。
+    private lateinit var prefs: PetPrefs
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            PetPrefs.KEY_PET_ENABLED, PetPrefs.KEY_ALWAYS_ON_TOP, PetPrefs.KEY_USE_ACCESSIBILITY,
+            PetPrefs.KEY_FIRST_RUN_DONE, null -> PetMode.refresh(this, prefs)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        prefs = PetPrefs(this)
+        prefs.register(prefListener)
+        AppVisibility.addListener { PetMode.refresh(this, prefs) }
         registerActivityLifecycleCallbacks(this)
     }
 

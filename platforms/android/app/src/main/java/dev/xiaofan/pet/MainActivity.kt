@@ -14,13 +14,13 @@ import android.widget.Toast
 class MainActivity : Activity(), PetHost {
     private lateinit var prefs: PetPrefs
     private lateinit var webView: WebView
+    private var firstResume = true
     @Volatile
     private var safe = PetSafeArea()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = PetPrefs(this)
-        prefs.petEnabled = true
         setupWindow()
 
         safe = WindowInsetsUtils.fromWindowMetrics(this, maximum = false)
@@ -78,15 +78,16 @@ class MainActivity : Activity(), PetHost {
         }
         AlertDialog.Builder(this)
             .setTitle("小梵桌宠")
-            .setMessage("为了优化着桌宠体验，需要开启无障碍服务，是否设置？")
-            .setPositiveButton("是") { _, _ ->
+            .setMessage("要让小梵悬浮在其他应用上吗？无障碍悬浮可保持角色不透明，不读取屏幕内容。也可以选普通悬浮或只在应用内使用。")
+            .setPositiveButton("去设置") { _, _ ->
                 prefs.firstRunDone = true
                 prefs.useAccessibility = true
                 prefs.awaitingAccessibility = true
+                syncMode()
                 Toast.makeText(this, "请在无障碍设置中开启“小梵桌宠悬浮服务”", Toast.LENGTH_LONG).show()
                 PermissionUtils.openAccessibilitySettings(this)
             }
-            .setNegativeButton("否") { _, _ ->
+            .setNegativeButton("其他方式") { _, _ ->
                 prefs.firstRunDone = true
                 prefs.useAccessibility = false
                 prefs.awaitingAccessibility = false
@@ -103,11 +104,14 @@ class MainActivity : Activity(), PetHost {
         prefs.overlayPrompted = true
         AlertDialog.Builder(this)
             .setTitle("小梵桌宠")
-            .setMessage("为了优化着桌宠体验，需要开启“显示在其他应用上层”权限，是否设置？")
-            .setPositiveButton("是") { _, _ ->
+            .setMessage("普通悬浮需要“显示在其他应用上层”权限，小梵会略微透明。也可以只在应用内使用。")
+            .setPositiveButton("去设置") { _, _ ->
                 PermissionUtils.openOverlaySettings(this)
             }
-            .setNegativeButton("否", null)
+            .setNegativeButton("仅在应用内") { _, _ ->
+                prefs.alwaysOnTop = false
+                syncPage()
+            }
             .show()
     }
 
@@ -123,15 +127,13 @@ class MainActivity : Activity(), PetHost {
     }
 
     private fun syncMode() {
-        if (!prefs.firstRunDone) {
-            OverlayService.stop(this)
-            return
-        }
-        val mode = PetMode.resolve(this, prefs)
-        if (mode == PetMode.OVERLAY) {
+        // 趁应用可见时准备普通服务。无障碍断开时只切换窗口，不从后台启动服务。
+        if (PetMode.refresh(this, prefs)) {
+            if (PetMode.windows.ordinaryReady) return
             try {
                 OverlayService.start(this)
             } catch (_: RuntimeException) {
+                Toast.makeText(this, "普通悬浮服务未能启动，请重新打开应用后再试", Toast.LENGTH_LONG).show()
             }
         } else {
             OverlayService.stop(this)
@@ -145,6 +147,11 @@ class MainActivity : Activity(), PetHost {
 
     override fun onResume() {
         super.onResume()
+        // Activity 已进入前台后再恢复，避免退出后重新打开时短暂弹出悬浮窗。
+        if (firstResume) {
+            firstResume = false
+            prefs.petEnabled = true
+        }
         webView.onResume()
         handleReturningFromSettings()
         syncMode()
@@ -193,6 +200,7 @@ class MainActivity : Activity(), PetHost {
             prefs.useAccessibility = true
             prefs.alwaysOnTop = true
             if (!PetAccessibilityService.connected) {
+                syncMode()
                 prefs.awaitingAccessibility = true
                 PermissionUtils.openAccessibilitySettings(this)
             } else {
@@ -205,6 +213,7 @@ class MainActivity : Activity(), PetHost {
     override fun useOverlayMode() {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
+            prefs.awaitingAccessibility = false
             prefs.useAccessibility = false
             prefs.alwaysOnTop = true
             if (!PermissionUtils.canDrawOverlays(this)) {

@@ -136,12 +136,12 @@
     if (modeLabel) modeLabel.textContent = labels[nativeState.mode] || '应用内'
     if (modeNote) {
       if (!nativeState.alwaysOnTop) {
-        modeNote.textContent = '已允许其他应用盖住桌宠：切到其他应用后，桌宠会留在本应用窗口内。'
+        modeNote.textContent = '已关闭置顶，离开应用后小梵会隐藏。'
       } else if (nativeState.mode === 'accessibility') {
-        modeNote.textContent = '无障碍悬浮已就绪：离开本应用后，桌宠会显示在其他应用之上。'
+        modeNote.textContent = '已连接无障碍服务，离开应用后小梵会悬浮显示。'
       } else if (nativeState.mode === 'overlay') {
         modeNote.textContent =
-          '普通悬浮已就绪：离开本应用后，桌宠会显示在其他应用之上。角色会略微透明，以便通过系统触摸检查。'
+          '普通悬浮已获授权，离开应用后小梵会略微透明。'
       } else if (nativeState.alwaysOnTop) {
         modeNote.textContent =
           '当前只在应用内显示。请在下方选择悬浮方式，或检查所需权限。'

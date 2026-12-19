@@ -45,7 +45,8 @@ class PetOverlayController(
         if (!attached) {
             val layout = params ?: return
             try {
-                windowManager?.addView(view, layout)
+                val manager = windowManager ?: return
+                manager.addView(view, layout)
                 attached = true
             } catch (_: RuntimeException) {
                 return
@@ -76,11 +77,11 @@ class PetOverlayController(
             }
             view.visibility = View.GONE
             runCatching { view.removeJavascriptInterface("xiaofan") }
+            if (attached) {
+                runCatching { windowManager?.removeViewImmediate(view) }
+                attached = false
+            }
             runCatching { view.destroy() }
-        }
-        if (attached) {
-            runCatching { windowManager?.removeView(view) }
-            attached = false
         }
         webView = null
         params = null
@@ -141,7 +142,7 @@ class PetOverlayController(
 
     private fun syncPage() {
         val view = webView ?: return
-        mainHandler.post { PetWebViewFactory.syncPage(view) }
+        mainHandler.post { if (webView === view) PetWebViewFactory.syncPage(view) }
     }
 
     private fun clearTouchRegion() {
@@ -258,6 +259,7 @@ class PetOverlayController(
 
     override fun requestAccessibility() {
         mainHandler.post {
+            if (!visible) return@post
             prefs.useAccessibility = true
             prefs.alwaysOnTop = true
             if (!PetAccessibilityService.connected) {
@@ -268,16 +270,16 @@ class PetOverlayController(
 
     override fun useOverlayMode() {
         mainHandler.post {
+            if (!visible) return@post
             if (!PermissionUtils.canDrawOverlays(service)) {
                 PermissionUtils.openOverlaySettings(service)
                 return@post
             }
-            val before = PetMode.resolve(service, prefs)
             val oldUseAccessibility = prefs.useAccessibility
             val oldAlwaysOnTop = prefs.alwaysOnTop
             prefs.useAccessibility = false
             prefs.alwaysOnTop = true
-            if (before != PetMode.OVERLAY) {
+            if (!PetMode.windows.ordinaryReady) {
                 val started = runCatching { OverlayService.start(service) }.isSuccess
                 if (!started) {
                     prefs.useAccessibility = oldUseAccessibility
