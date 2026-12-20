@@ -11,10 +11,10 @@ const selftest = process.argv.includes('--roam-check')
 // surfaces cost more memory and CPU than painting this one small sprite.
 // Leave an opt-in fallback for machines with different display drivers.
 if (process.platform === 'win32' && !process.argv.includes('--fan-gpu')) app.disableHardwareAcceleration()
-app.setName('小梵桌宠 · 开发版')
+app.setName(__PRODUCT__)
 app.setPath(
   'userData',
-  join(app.getPath('appData'), selftest ? 'xiaofan-pet-dev-check' : 'xiaofan-pet-dev'),
+  join(app.getPath('appData'), selftest ? __APP_NAME__ + '-check' : __APP_NAME__),
 )
 if (!app.requestSingleInstanceLock()) app.exit(0)
 let w = 254,
@@ -370,7 +370,7 @@ app.whenReady().then(async () => {
   win.setIgnoreMouseEvents(true, { forward: true })
   const icon = nativeImage.createFromPath(join(base, 'icon.png'))
   tray = new Tray(icon.resize({ width: 32, height: 32 }))
-  tray.setToolTip('小梵桌宠 · 碰杯　右键菜单')
+  tray.setToolTip('小梵桌宠 · 小梵剧场　右键菜单')
   tray.on('right-click', () => tray.popUpContextMenu(menu()))
   tray.on('click', recall)
   ipcMain.on('init', () => configure(!intro))
