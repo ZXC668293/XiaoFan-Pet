@@ -6,7 +6,11 @@ import masks from '../assets/hit-masks.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 
 const web = process.argv.includes('--web')
-export const output = web ? '.build/web' : '.build/app'
+export const release = process.argv.includes('--release')
+if (release && web) throw Error('Release packaging requires the desktop build')
+export const product = release ? '小梵桌宠' : '小梵桌宠 · 开发版'
+export const appName = release ? 'xiaofan-nocturne' : pkg.name
+export const output = release ? '.build/release' : web ? '.build/web' : '.build/app'
 const src = 'desktop/roam/'
 function createDirectory(dir) {
   if (dir.includes('/')) createDirectory(dirname(dir).replaceAll('\\', '/'))
@@ -33,7 +37,12 @@ async function bundle(entry, dest, node = false) {
     format: node ? 'cjs' : 'iife',
     minify: !node,
     external: node ? ['electron'] : [],
-    define: { __VOICED__: 'false', ...(!node ? { __MASKS__: JSON.stringify(masks) } : {}) },
+    define: {
+      __VOICED__: 'false',
+      __APP_NAME__: JSON.stringify(appName),
+      __PRODUCT__: JSON.stringify(product),
+      ...(!node ? { __MASKS__: JSON.stringify(masks) } : {}),
+    },
   })
   emit(dest, result.outputFiles[0].contents)
 }
@@ -48,8 +57,8 @@ if (web) {
   emit(
     'package.json',
     JSON.stringify({
-      name: pkg.name,
-      productName: '小梵桌宠 · 开发版',
+      name: appName,
+      productName: product,
       version: pkg.version,
       main: 'main.cjs',
     }),
