@@ -1,6 +1,6 @@
 # Android 版
 
-这是小梵桌宠的 Android 工程，最低支持 Android 13（API 33）。[v0.2.7 已发布的 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 最新为 android.2。以下为 android.3 候选版，服务交接修复和引导文案尚未发布。
+这是小梵桌宠的 Android 工程，最低支持 Android 13（API 33）。[v0.2.7 已发布的 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 最新为 android.2。当前源码为 0.2.8-android.4 开发版，沿用 android.3 的服务逻辑。打开菜单中的「动作」，前 13 项为新动画。应用仍然静音。新版本尚未发布。
 
 工程在现有网页播放器上增加了 Android 原生外壳：
 

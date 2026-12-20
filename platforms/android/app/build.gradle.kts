@@ -13,8 +13,8 @@ android {
         applicationId = "dev.xiaofan.pet"
         minSdk = 33
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.7-android.3"
+        versionCode = 4
+        versionName = "0.2.8-android.4"
     }
 
     sourceSets {

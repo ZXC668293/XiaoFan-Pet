@@ -1,5 +1,5 @@
 {
-  "version": "0.2.7",
+  "version": "0.2.8",
   "sourceSha256": "faa854595e4ef8f597a6bd8446e6ab89bd5428daf603c5d5d67e195a7673c26d",
   "fps": 24,
   "files": {
@@ -17,7 +17,20 @@
     "assets/clips/38-Wave.webm": "dd0a8ba191db3a5afbb8a4cc34afbb107004a2ed0d1a6ba9d54ad501186221b4",
     "assets/clips/39-Shush.webm": "cb9e90fa658b59e41c63c12e91024203a379b7b9ba2c87bfaa9d267a35e3430f",
     "assets/clips/41-Poke.webm": "d0f07a9adc5205a65441945497e4cb6d681282f944b520ad9988f08e7730626b",
+    "assets/clips/42-Offer.webm": "9894abf26e72736df001b58dd96d42204f4fe8967b317fc74052bb9b2624515a",
     "assets/clips/44-Toast.webm": "8ad6e4c7076a60fdd98e3d78745cc4c291874dcfe984064f99c5bf5c91505c8c",
+    "assets/clips/45-Savor.webm": "35300bbbd25fee7aa9c5a219aef2fd1ac27a0901de614a702332d08d64683436",
+    "assets/clips/46-Startle.webm": "cf308c5d94f20ec76ed5fb4f7c5d71da076ae8fcf2536584a1eb58576953eefd",
+    "assets/clips/47-Balance.webm": "e5a12b3d1027fffe02eb9a7c65da42e82ee04262418348985bce9cb7a944cdd0",
+    "assets/clips/48-Sober.webm": "9e81d9adfa4508d4fa868b5ecf6c6cc8ac0d277307f07d3973c97b6345751c5c",
+    "assets/clips/49-Piano.webm": "227a56522460d6a0f2549a24f75328d80d7ad806ff8c1308504dca3ed7cc60fa",
+    "assets/clips/50-Greet.webm": "bdeea296e90f1052804ef3837c7b3c33f19571b00f2fb98192756458d0c52415",
+    "assets/clips/51-Paint.webm": "0fb101756915c0311ea244622af548311ff80be8d20e77f59a817231ee597d5f",
+    "assets/clips/52-Glare.webm": "cfd8cf47493b3c3695e55b5441ddf70b149ecad1c52001f05c4e3eb3a2b4dfbb",
+    "assets/clips/53-Wink.webm": "89eda4d2069e844d0308bc0da282712640a99ca41ff7bfe34f35b5384858eab7",
+    "assets/clips/54-Snuggle.webm": "92b3ab7a4405d38908ee0dfe9142f9705819bf8005b2fc88a43f674cf1dbd937",
+    "assets/clips/55-Dash.webm": "fd731e6cd49ec9656152fe0f9fd3f1cd41a8b441e9d9ee25c1c7fab56351fc0e",
+    "assets/clips/56-Catch.webm": "ea6cace02834f5c4cb34a4c1bc3333e260bce192c06d3055c4bd9d3e24ce41a3",
     "assets/clips/call.webm": "f3c070095c922685ca71375ce105174193fd02c93ded01c1ef299ac179b387ff",
     "assets/clips/frames/down-0.webp": "ae24366a333b582685c1c60846d788ce010c2de56d8d6dad745ce94f144e66f8",
     "assets/clips/frames/down-1.webp": "98ab80cbcc53e5068fc66daf3472e219f7b7d211435564d932298db35a1043a0",
@@ -167,7 +180,7 @@
     "assets/clips/idle.webm": "dd2a4962fd831eeb53b864ebf03398326825eb2dbddea0e7dcd699af36658c9d",
     "assets/clips/jealous.webm": "2bb1c594e29dc4251eae688238582caf698cb070685806c3c259e09d7191896f",
     "assets/clips/pat.webm": "2e7fcd6adff371a17ed903c5195cc95cacb3bfa8a166325581e34520994f6238",
-    "assets/hit-masks.json": "397fa12c2b8ebea2738cad263d14b7d14014250943729ae586095f89a6f3ef39",
+    "assets/hit-masks.json": "561c9b9afdd3ef37cbb96928b6f8b3857565628f9aac820bf43b81d0fb302705",
     "assets/icon.png": "7ac03463a1af9b185b9b87d2ab78f72442201b9da84bb92d8b20e58e07ea01c9"
   }
 }

@@ -33,12 +33,12 @@ npm start
 
 | 命令 | 预期结果 |
 | --- | --- |
-| `npm run verify` | 校验 SHA-256、文件名单、19 个视频、145 张图集和 30 组点击区域。防止夹带多余文件 |
+| `npm run verify` | 校验 SHA-256、文件名单、32 个视频、145 张图集和 43 组点击区域。防止夹带多余文件 |
 | `npm test` | 执行资源、类型、八方向行走、中途改道、斜向连续转弯、提起和回应数据验证 |
 | `npm run build:web` | 生成 `.build/web/index.html`，可在本地查看互动预览。网页中的夜景仅作演示 |
 | `npm run build` | 生成 `.build/app/`，包含 175 个运行文件。这里只编译桌面应用，不开窗 |
 | `npm run test:desktop` | 在本机运行隐藏的 Electron 测试窗口，最后应出现 `ROAM PASS`。需要可用的桌面环境 |
-| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.2.7-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
+| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.2.8-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
 | `npm run roam:test` | 串行执行基础测试和桌面测试 |
 
 开发包由本地 Electron 运行时、重新编译的源码和经过校验的资源生成。应用图标、版本标识、输出时间戳和设置路径与公开发布包存在差异，请勿将自行编译的包标成项目维护者发布的正式版。参见[代码许可及素材说明](../COPYRIGHT.md)。
