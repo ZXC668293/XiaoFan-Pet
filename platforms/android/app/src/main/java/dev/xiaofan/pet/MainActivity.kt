@@ -77,14 +77,14 @@ class MainActivity : Activity(), PetHost {
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("小梵桌宠")
+            .setTitle("小梵桌宠·剧场")
             .setMessage("要让小梵悬浮在其他应用上吗？无障碍悬浮可保持角色不透明，不读取屏幕内容。也可以选普通悬浮或只在应用内使用。")
             .setPositiveButton("去设置") { _, _ ->
                 prefs.firstRunDone = true
                 prefs.useAccessibility = true
                 prefs.awaitingAccessibility = true
                 syncMode()
-                Toast.makeText(this, "请在无障碍设置中开启“小梵桌宠悬浮服务”", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "请在无障碍设置中开启“小梵桌宠·剧场悬浮服务”", Toast.LENGTH_LONG).show()
                 PermissionUtils.openAccessibilitySettings(this)
             }
             .setNegativeButton("其他方式") { _, _ ->
@@ -103,7 +103,7 @@ class MainActivity : Activity(), PetHost {
         if (PermissionUtils.canDrawOverlays(this) || prefs.overlayPrompted) return
         prefs.overlayPrompted = true
         AlertDialog.Builder(this)
-            .setTitle("小梵桌宠")
+            .setTitle("小梵桌宠·剧场")
             .setMessage("普通悬浮需要“显示在其他应用上层”权限，小梵会略微透明。也可以只在应用内使用。")
             .setPositiveButton("去设置") { _, _ ->
                 PermissionUtils.openOverlaySettings(this)

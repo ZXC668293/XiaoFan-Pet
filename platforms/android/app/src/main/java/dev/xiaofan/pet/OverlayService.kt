@@ -71,7 +71,7 @@ class OverlayService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle("小梵桌宠")
+            .setContentTitle("小梵桌宠·剧场")
             .setContentText("普通悬浮服务已开启")
             .setContentIntent(pending)
             .setOngoing(true)

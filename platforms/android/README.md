@@ -1,6 +1,8 @@
 # Android 版
 
-这是小梵桌宠的 Android 工程，最低支持 Android 13（API 33）。[v0.2.7 已发布的 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 最新为 android.2。当前源码为 0.2.8-android.4 开发版，沿用 android.3 的服务逻辑。打开菜单中的「动作」，前 13 项为新动画。应用仍然静音。新版本尚未发布。
+[小梵桌宠·剧场 0.2.8](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.8) 支持 Android 13 及以上。打开「菜单 → 动作」，前 13 项为新动画。沿用 android.3 的悬浮服务逻辑，无语音。
+
+剧场版使用独立应用 ID dev.xiaofan.pet.theatre，可与 [v0.2.7 的 android.2](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 同时安装，设置和权限各自独立。只在应用内玩无需悬浮权限。建议先退出旧版再开启新版悬浮，避免同时显示两只。Kotlin 命名空间仍为 dev.xiaofan.pet，清单中组件使用完整类名。
 
 工程在现有网页播放器上增加了 Android 原生外壳：
 
@@ -74,7 +76,7 @@ bash platforms/android/tools/build-local.sh
 
 脚本需要 `aapt`、`d8`、`zipalign`、`apksigner`、`keytool`、`java`。不设置 `SKIP_WEB_BUILD=1` 时会先执行 `npm run build:web`。debug 签名密钥保存在 `platforms/android/build/debug.keystore`，不会提交；输出为 `platforms/android/build/local/xiaofan-pet-debug.apk`。
 
-开发脚本首次运行会生成本机调试密钥。要覆盖安装原发布版，必须核对签名证书与原包一致。请保留原密钥，勿提交到仓库。
+开发脚本首次运行会生成本机调试密钥。本地调试包不能覆盖正式剧场版。后续正式更新应沿用剧场版的应用 ID 和发布证书。请勿提交密钥。
 
 ## 开发分支的交接测试
 

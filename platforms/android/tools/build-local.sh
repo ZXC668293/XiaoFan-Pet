@@ -48,7 +48,7 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$STAGE_DIR/clips" "$BUILD_DIR/gen" "$BUILD_DIR/dex" "$BUILD_DIR/manifest"
 
 # aapt v1 需要 manifest 的 package 属性；Gradle 工程使用 namespace，不把该属性写进源文件。
-sed 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android"#<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.xiaofan.pet"#' \
+sed 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android"#<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.xiaofan.pet.theatre"#' \
   "$MANIFEST" > "$MANIFEST_LOCAL"
 
 # 只放入真正需要的页面、播放器、图标和素材；预览页与校验文件不进入 APK。

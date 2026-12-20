@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">小梵桌宠</string>
-    <string name="accessibility_service_label">小梵桌宠悬浮服务</string>
+    <string name="app_name">小梵桌宠·剧场</string>
+    <string name="accessibility_service_label">小梵桌宠·剧场悬浮服务</string>
     <string name="accessibility_service_summary">用于显示可互动的悬浮桌宠</string>
     <string name="accessibility_description">开启后，小梵可以在其他应用上方显示，并让透明区域的触摸落到下方应用。本服务仅创建悬浮窗，不读取屏幕内容。</string>
 </resources>

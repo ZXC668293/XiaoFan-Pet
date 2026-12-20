@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.xiaofan.pet"
+        applicationId = "dev.xiaofan.pet.theatre"
         minSdk = 33
         targetSdk = 35
         versionCode = 4
