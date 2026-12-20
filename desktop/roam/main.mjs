@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { bound, ground, size } from '../../tools/fan/directions.mjs'
 import { margin } from './dialogue.mjs'
+import gestures from './gestures.json' with { type: 'json' }
 const base = __dirname
 
 const selftest = process.argv.includes('--roam-check')
@@ -86,6 +87,12 @@ function menu() {
   return Menu.buildFromTemplate([
     { label: napping() ? '轻声叫醒' : '叫小梵 · 歪头回应', click: () => send('act', 'look') },
     { label: '和小梵碰杯', click: () => send('act', 'toast') },
+    {
+      label: '小梵剧场',
+      submenu: Object.entries(gestures)
+        .filter(([, item]) => item.album)
+        .map(([key, item]) => ({ label: item.label, click: () => send('act', key) })),
+    },
     { label: '爱心邀请', click: invite },
     {
       label: '打盹与睡觉',
