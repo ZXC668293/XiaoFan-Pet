@@ -10,11 +10,15 @@
 
 ## 第二阶段 · Linux
 
-Electron 可以在 Linux 上运行，当前 Windows 打包器会处理 PE 资源，必须单独准备 Linux 打包方式。先在一个明确版本的 X11 桌面验证，再记录 Wayland 的能力差异。预留 `platforms/linux/`，共享资源与路径不重复存储。
+Linux x64 适配已放在 `platforms/linux/`，工程说明、构建方法和验证记录见 [Linux 版说明](../platforms/linux/README.md)。提供三种分发形式：
 
-- 验证桌面透明、置顶、托盘、窗口定位、鼠标穿透、无托盘时找回和退出。当前主进程按主屏和光标位置切换穿透。Electron 的[屏幕 API](https://www.electronjs.org/docs/latest/api/screen)说明 Wayland 对全局光标位置有约束，需要能力检测。
-- 无法获取全局位置时，优先给出应用内或可拖动窗口的降级方式。不可通过提权、全局按键记录或关闭沙箱来模拟系统能力。
-- 分别记录 X11、Wayland、桌面环境、缩放和运行时版本。测试包和发版规则另行确定。
+- **AppImage**：Electron 桌面版免安装包，内置 Electron 45.7.0 运行时与固定版本 AppImage type2 runtime。
+- **.deb**：Debian/Ubuntu 安装包，安装启动脚本、desktop 入口、图标与许可文档，`postinst` 修正 `chrome-sandbox` 权限。
+- **.plasmoid**：KDE Plasma 6 组件，内嵌同一播放器页面；Wayland 下用 `wlr-layer-shell` 全屏透明窗口 + 逐帧输入区域蒙版，X11 下用置顶透明窗口；缺少 Layer Shell/蒙版插件时退回桌面小组件模式。
+
+主进程按平台检测能力：Linux 在存在 `DISPLAY` 的 Wayland 会话中由启动脚本/命令附加 `--ozone-platform=x11` 走 XWayland，保持窗口定位、全局光标轮询和逐帧点击穿透；纯 Wayland 或 `--fan-wayland` 无法定位顶层窗口，打开普通可缩放窗口加载离线互动页面作为降级。不会提权、记录全局按键或关闭沙箱。Linux 托盘改用 `setContextMenu` 并在状态变化后重挂菜单。
+
+已验证 Debian 13 x86_64、KDE Plasma 6.3.6、Wayland + XWayland、Electron 45.7.0、Qt 6.8.2 下的构建、资源校验与包结构检查；完整 GUI 手工回归（特别是 plasmoid 的 Layer Shell 输入蒙版与菜单）仍待在有桌面的环境逐项确认，Windows 共享播放器改动也需 Windows 桌面回归。
 
 ## Windows 回归要求
 

@@ -39,6 +39,10 @@ npm start
 | `npm run build` | 生成 `.build/app/`，包含 175 个运行文件。这里只编译桌面应用，不开窗 |
 | `npm run test:desktop` | 在本机运行隐藏的 Electron 测试窗口，最后应出现 `ROAM PASS`。需要可用的桌面环境 |
 | `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.2.8-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
+| `npm run start:linux` | 在 Linux X11/XWayland 启动 Electron 开发版（附加 `--ozone-platform=x11`） |
+| `npm run test:desktop:linux` | 在 Linux X11/XWayland 运行隐藏的 Electron 桌面测试，成功输出 `ROAM PASS` |
+| `npm run pack:linux` | 在 Linux x64 生成开发版 AppImage 和 deb，输出到 `dist/` |
+| `npm run pack:linux:plasmoid` | 在 Linux 生成开发版 `.plasmoid`，包含播放器资源与输入蒙版/Layer Shell 插件 |
 | `npm run roam:test` | 串行执行基础测试和桌面测试 |
 
 维护者发布 Windows 时，在已核对的提交上执行 `npm run pack:win -- --release`。正式产物使用独立的 `.build/release` 目录和固定文件名 `dist/XiaoFan-0.2.8-Win64.zip`，保留 v0.2.7 的 `xiaofan-nocturne` 设置。已有同名文件时打包会停止。解压后用 `小梵桌宠.exe --roam-check` 复核实包，再核对清单。构建本身不会上传文件或创建标签。
@@ -51,7 +55,7 @@ npm start
 - **系统无法加载二进制依赖**　确认是对应平台的 Node.js，避免在不同系统间复制 `node_modules`。核实代理与官方源可用性，保留安装脚本的校验。
 - **测试没有窗口**　这是桌面自测的预期行为。以测试退出码和 `ROAM PASS` 为准，运行中不要再开第二个测试实例。
 - **Android 预览异常**　先看本地文件是否齐全、WebView 版本、透明视频能否解码和页面资源是否同源。禁止为了绕过加载失败而放宽任意本地文件或远程脚本权限。
-- **Linux**　可先运行基础测试和网页编译。原生窗口定位、托盘、透明穿透仍需独立验证。
+- **Linux**　先运行基础测试和网页编译；桌面自测使用 `npm run test:desktop:linux`（需要 X11/XWayland 显示服务，纯 Wayland 用普通窗口降级）。三种格式的构建、打包依赖和手动回归项见 [Linux 版说明](../platforms/linux/README.md)。`pack:linux:plasmoid` 需要 Qt6 开发文件（`qt6-base-dev`、`qt6-declarative-dev`）编译输入蒙版插件；缺少 Layer Shell QML 插件时会退回桌面组件模式。
 
 ## Windows 回归清单
 

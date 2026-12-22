@@ -88,6 +88,9 @@ local.env*
 *.aab
 *.apks
 *.zip
+*.AppImage
+*.deb
+*.plasmoid
 *.tar*
 *.7z
 *.rar

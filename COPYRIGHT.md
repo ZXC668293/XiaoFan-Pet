@@ -22,3 +22,8 @@ Copyright (C) 2026 ZXC668293 and XiaoFan-Pet contributors
 ## 第三方组件
 
 依赖项及随运行时提供的第三方组件遵循各自许可证。开发包根目录的 `LICENSE` 和 `LICENSES.chromium.html` 分别保留 Electron 和 Chromium 相关声明，`COPYING` 为小梵桌宠的程序许可。重新打包时请保留适用的第三方声明。
+
+Linux 分发包还包含：
+
+- AppImage type2 runtime（https://github.com/AppImage/type2-runtime ，MIT License，Copyright probonopd），仅作为 AppImage 可执行文件的运行器，构建时固定版本并校验 SHA-256。
+- Plasma 组件随附的 layer-shell-qt QML 插件副本（LGPL-3.0-only OR LGPL-3.0-or-later OR KDE Accepted LGPL）与许可文本，详见 `platforms/linux/plasmoid/THIRD_PARTY_NOTICES.md`。输入蒙版插件 `libpetmask.so` 由本仓库源码构建，采用 GPL-3.0-only。

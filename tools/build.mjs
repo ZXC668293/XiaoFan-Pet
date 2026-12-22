@@ -6,11 +6,12 @@ import masks from '../assets/hit-masks.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 
 const web = process.argv.includes('--web')
+const plasmoid = process.argv.includes('--plasmoid')
 export const release = process.argv.includes('--release')
-if (release && web) throw Error('Release packaging requires the desktop build')
+if (release && (web || plasmoid)) throw Error('Release packaging requires the desktop build')
 export const product = release ? '小梵桌宠' : '小梵桌宠 · 开发版'
 export const appName = release ? 'xiaofan-nocturne' : pkg.name
-export const output = release ? '.build/release' : web ? '.build/web' : '.build/app'
+export const output = release ? '.build/release' : web ? '.build/web' : plasmoid ? '.build/plasmoid' : '.build/app'
 const src = 'desktop/roam/'
 function createDirectory(dir) {
   if (dir.includes('/')) createDirectory(dirname(dir).replaceAll('\\', '/'))
@@ -49,10 +50,13 @@ async function bundle(entry, dest, node = false) {
 await bundle('player.mjs', 'player.js')
 if (web) {
   emit('index.html', null, src + 'preview.html')
+} else if (plasmoid) {
+  await bundle('plasmoid-bridge.mjs', 'plasmoid-bridge.js')
+  emit('index.html', null, src + 'plasma.html')
 } else {
   await bundle('main.mjs', 'main.cjs', true)
   await bundle('invite-window.mjs', 'invite.js')
-  for (const f of ['choose.cjs', 'choose.html', 'invite.cjs', 'invite.html', 'preload.cjs', 'pet.html'])
+  for (const f of ['choose.cjs', 'choose.html', 'invite.cjs', 'invite.html', 'preload.cjs', 'pet.html', 'preview.html'])
     emit(f, null, src + f)
   emit(
     'package.json',

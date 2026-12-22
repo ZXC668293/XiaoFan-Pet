@@ -640,7 +640,8 @@ function candy(x, y) {
   return !!p && Math.hypot(x / w - p[0] / 768, y / w - p[1] / 768) < 0.091
 }
 function fingertip(x, y) {
-  if (!native || current?.dataset.action !== 'point' || silhouette !== masks.point) return false
+  if (!(native || window.__FAN_PICK__) || current?.dataset.action !== 'point' || silhouette !== masks.point)
+    return false
   const i = offset / 512
   if (i < 39 || i > 139) return false
   const raising = Math.min(1, (i - 39) / 15)
@@ -754,7 +755,7 @@ pet.onpointerdown = (e) => {
   clearTimeout(hoverTimer)
   consumed = true
   pointer = {
-    pick: (e.shiftKey && !!native) || fingertip(e.offsetX, e.offsetY),
+    pick: (e.shiftKey && !!(native || window.__FAN_PICK__)) || fingertip(e.offsetX, e.offsetY),
     gift: candy(e.offsetX, e.offsetY),
     cup: cupAction(e.offsetX, e.offsetY),
     generation,
@@ -792,7 +793,7 @@ function up(e) {
     if (current?.dataset.action === 'idle') next()
     return
   }
-  if (pick) return native.pick()
+  if (pick) return native ? native.pick() : window.__FAN_PICK__()
   if (asleep()) return wake()
   if (gift || candy(e.offsetX, e.offsetY)) return invite(true)
   if (drink === 'toast') return play('toast')
@@ -984,6 +985,17 @@ if (native) {
   window.__FAN_APP__ = {
     configure: (d) => configure(d),
     setDialogues: (v) => bubble.enable(!!v),
+    act: (k) => act(k),
+    go: (p) => walk(p),
+    home: () => home(),
+    turnNow: () => turnNow(),
+    setMode: (m) => setMode(m),
+    setReact: (v) => {
+      react = !!v
+      clearTimeout(hoverTimer)
+      unanswered = -Infinity
+    },
+    invite: () => invite(),
     review: window.review,
   }
 }

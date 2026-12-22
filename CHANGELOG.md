@@ -1,5 +1,12 @@
 # 版本记录
 
+## 2026-12-22 · Linux 跨平台适配
+
+- 新增 `platforms/linux/`：Linux x64 可构建 AppImage、Debian `.deb` 和 KDE Plasma 6 `.plasmoid` 三种分发形式。
+- Electron 桌面版在 Wayland 会话中通过 XWayland 运行，保留透明置顶、窗口定位和点击穿透；纯 Wayland 自动降级为应用内窗口并说明原因。Linux 托盘菜单随状态刷新。
+- Plasma 组件复用同一离线播放器，Wayland 下通过 `wlr-layer-shell` 与逐帧输入区域蒙版实现桌面悬浮和透明区穿透，右键角色打开动作菜单；缺失插件时退回桌面小组件。
+- 共享播放器新增可选的 `__FAN_APP__` 接口和 `window.__FAN_PICK__` 钩子，不影响 Windows/Android 现有行为。
+
 ## 2026-12-20 · [v0.2.8 小梵剧场](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.8)
 
 - Windows 右键菜单选「小梵剧场」，Android 打开「菜单 → 动作」。也可在网页预览里点同名按钮。每段播放一次后回到待机，新增 26 句气泡，保持静音。

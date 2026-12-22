@@ -10,7 +10,7 @@ Windows x64 免安装版 v0.2.8 · Android 13 及以上 v0.2.8（独立安装）
 
 **[程序源码 · GNU GPLv3](LICENSE)　·　[从零构建](docs/development.md)　·　[项目架构](docs/architecture.md)　·　[参与开发](CONTRIBUTING.md)**
 
-电脑请选择 Windows 压缩包，手机请选择 Android APK。Windows 源码在 `main`，Android 工程在 `android-dev`。开发分支可能包含尚未打包的改动。
+电脑请选择 Windows 压缩包，手机请选择 Android APK。Linux 提供 AppImage、deb 与 KDE Plasma 6 组件（`.plasmoid`），构建与使用说明见 [Linux 版说明](platforms/linux/README.md)。Windows 源码在 `main`，Android 工程在 `android-dev`，Linux 适配在 `linux-dev` 的 `platforms/linux/`。开发分支可能包含尚未打包的改动。
 
 ## 二创请注明出处
 
@@ -94,7 +94,7 @@ npm start
 ## 参与开发
 
 - [项目架构](docs/architecture.md)介绍了 Electron 窗口、Canvas 2D 绘制、透明动画和点击判定。
-- [协作规范](CONTRIBUTING.md)列出开发分支和合入流程。参与手机端开发请阅读 [Android 开发指南](https://github.com/ZXC668293/XiaoFan-Pet/tree/android-dev/platforms/android)。Linux 适配见[跨平台计划](docs/platforms.md)。
+- [协作规范](CONTRIBUTING.md)列出开发分支和合入流程。参与手机端开发请阅读 [Android 开发指南](https://github.com/ZXC668293/XiaoFan-Pet/tree/android-dev/platforms/android)。Linux 三种分发形式的构建说明见 [Linux 版](platforms/linux/README.md)，平台计划见[跨平台计划](docs/platforms.md)。
 - [版本记录](CHANGELOG.md)和[发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases)列明版本范围。历史发行标签保持不变，请根据平台选择源码分支。
 
 ## 许可

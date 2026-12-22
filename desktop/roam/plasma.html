@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self' qrc:; style-src 'unsafe-inline'; script-src 'self' qrc:; media-src 'self'; img-src 'self' data:"
+  />
+  <title>小梵 · Plasma 桌宠</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: transparent;
+      isolation: isolate;
+    }
+    #sky {
+      display: none;
+    }
+    #fan {
+      position: absolute;
+      left: 0;
+      top: 0;
+      cursor: grab;
+      touch-action: none;
+      display: block;
+    }
+    #fan:active {
+      cursor: grabbing;
+    }
+    #marker,
+    #controls,
+    #state {
+      display: none;
+    }
+  </style>
+  <body>
+    <div id="stage">
+      <canvas id="sky" hidden></canvas>
+      <i id="marker" hidden></i>
+      <canvas id="fan"></canvas>
+    </div>
+    <div id="controls" hidden>
+      <button id="pause"></button>
+      <button id="reverse" hidden></button>
+      <button id="home"></button>
+      <button id="voice" hidden></button>
+      <div id="pad"></div>
+    </div>
+    <div id="state" hidden></div>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <script src="player.js"></script>
+    <script src="plasmoid-bridge.js"></script>
+  </body>
+</html>

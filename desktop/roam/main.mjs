@@ -7,6 +7,29 @@ import gestures from './gestures.json' with { type: 'json' }
 const base = __dirname
 
 const selftest = process.argv.includes('--roam-check')
+// Linux desktop integration (window placement, global cursor polling and
+// click-through) relies on X11. Under Wayland sessions Electron is pointed at
+// the XWayland server when DISPLAY is available; pure Wayland cannot position
+// a top-level window or read the global pointer, so it gets an in-app window.
+const linux = process.platform === 'linux'
+const wantsWayland =
+  process.argv.includes('--fan-wayland') ||
+  process.argv.some(
+    (a) =>
+      a === '--ozone-platform=wayland' ||
+      a === '--ozone-platform=wayland-egl' ||
+      (a === '--ozone-platform' && process.argv[process.argv.indexOf(a) + 1] === 'wayland'),
+  )
+// Electron cannot switch ozone platforms after launch. Launchers pass
+// `--ozone-platform=x11` under Wayland sessions with XWayland; without it the
+// renderer runs on native Wayland where positioning and global cursor polling
+// are unavailable, so fall back to the in-app window instead of a stuck overlay.
+const sessionWayland = !!process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === 'wayland'
+const x11Flag = process.argv.some(
+  (a, i) => a === '--ozone-platform=x11' || (a === '--ozone-platform' && process.argv[i + 1] === 'x11'),
+)
+const x11Available = linux && !!process.env.DISPLAY && !wantsWayland && (!sessionWayland || x11Flag)
+const waylandFallback = linux && !x11Available
 // Transparent VP9 + small 2D canvas. On Windows the extra compositor's
 // surfaces cost more memory and CPU than painting this one small sprite.
 // Leave an opt-in fallback for machines with different display drivers.
@@ -61,9 +84,20 @@ function remember() {
   } catch (err) {
     console.warn('无法保存设置', err.code)
   }
+  syncTray()
+}
+// On Linux the tray menu is owned by the desktop's StatusNotifier host, so
+// checkmarks and enabled items only update when a fresh menu is attached.
+function syncTray() {
+  if (tray && linux) tray.setContextMenu(menu())
 }
 function recall() {
   if (!win || win.isDestroyed()) return
+  if (waylandFallback) {
+    win.show()
+    win.focus()
+    return
+  }
   const box = screen.getPrimaryDisplay().workArea
   at = { x: box.x + box.width / 2, y: box.y + box.height }
   configure()
@@ -342,13 +376,57 @@ function configure(arrive = false) {
   at = bound(at.x, at.y, area, w)
   placeAtAnchor()
   send('config', { area, w, at, arrive, settings: { mode, react: react && !selftest, volume, dialogues } })
+  syncTray()
 }
 function lock(nav) {
   nav.setWindowOpenHandler(() => ({ action: 'deny' }))
   nav.on('will-navigate', (e) => e.preventDefault())
 }
 app.on('web-contents-created', (_, nav) => lock(nav))
+// Wayland without XWayland: keep the same offline player, but inside a
+// normal resizable window where the user can interact with every control.
+async function startWaylandFallback() {
+  win = new BrowserWindow({
+    width: 1120,
+    height: 760,
+    minWidth: 640,
+    minHeight: 480,
+    title: '小梵桌宠 · 应用内模式（Wayland）',
+    autoHideMenuBar: true,
+    webPreferences: {
+      sandbox: true,
+      nodeIntegration: false,
+      contextIsolation: true,
+      devTools: false,
+    },
+  })
+  const icon = nativeImage.createFromPath(join(base, 'icon.png'))
+  win.setIcon(icon)
+  const fallbackMenu = () =>
+    Menu.buildFromTemplate([
+      { label: '小梵桌宠 · 应用内模式（Wayland）', enabled: false },
+      { label: '显示窗口', click: recall },
+      { type: 'separator' },
+      { label: '退出小梵', click: () => app.quit() },
+    ])
+  tray = new Tray(icon.resize({ width: 32, height: 32 }))
+  tray.setToolTip('小梵桌宠 · 应用内模式（Wayland）')
+  if (linux) tray.setContextMenu(fallbackMenu())
+  else tray.on('right-click', () => tray.popUpContextMenu(fallbackMenu()))
+  tray.on('click', recall)
+  win.on('close', () => app.quit())
+  await win.loadFile(join(base, 'preview.html'))
+}
+function setClickThrough(ignore) {
+  if (linux) win.setIgnoreMouseEvents(ignore)
+  else win.setIgnoreMouseEvents(ignore, ignore ? { forward: true } : undefined)
+}
 app.whenReady().then(async () => {
+  if (waylandFallback) {
+    if (selftest) throw Error('Wayland 原生环境无法定位桌面窗口，请通过 X11/XWayland 运行桌面自测')
+    await startWaylandFallback()
+    return
+  }
   win = new BrowserWindow({
     show: false,
     frame: false,
@@ -363,15 +441,18 @@ app.whenReady().then(async () => {
   })
   if (selftest) {
     win.webContents.setAudioMuted(true)
-    win.setOpacity(0)
+    // Opacity 0 lets some X11 compositors report the window as occluded and
+    // throttle requestAnimationFrame; keep the Linux test window mapped.
+    if (process.platform === 'win32') win.setOpacity(0)
     win.webContents.on('console-message', (event) => console.log('renderer', event.message))
   }
   win.once('ready-to-show', () => win.showInactive())
-  win.setIgnoreMouseEvents(true, { forward: true })
+  setClickThrough(true)
   const icon = nativeImage.createFromPath(join(base, 'icon.png'))
   tray = new Tray(icon.resize({ width: 32, height: 32 }))
   tray.setToolTip('小梵桌宠 · 小梵剧场　右键菜单')
-  tray.on('right-click', () => tray.popUpContextMenu(menu()))
+  if (linux) tray.setContextMenu(menu())
+  else tray.on('right-click', () => tray.popUpContextMenu(menu()))
   tray.on('click', recall)
   ipcMain.on('init', () => configure(!intro))
   ipcMain.on('pick', (e) => {
@@ -395,16 +476,21 @@ app.whenReady().then(async () => {
     placeAtAnchor()
   })
   ipcMain.on('status', (_, s) => {
+    const wasNapping = napping()
     label = s
     if (s === '待机') remember()
+    if (napping() !== wasNapping) syncTray()
     if (selftest && /失败/.test(s)) throw Error(s)
     if (selftest) console.log(s)
   })
   ipcMain.on('hit', (_, v) => {
     canHit = !!v
-    win.setIgnoreMouseEvents(!canHit, canHit ? undefined : { forward: true })
+    setClickThrough(!canHit)
   })
-  ipcMain.on('menu', () => tray.popUpContextMenu(menu()))
+  ipcMain.on('menu', () => {
+    if (linux) menu().popup({ window: win })
+    else tray.popUpContextMenu(menu())
+  })
   ipcMain.once('ready', () => {
     if (intro) invite()
     if (!selftest)
@@ -440,7 +526,7 @@ app.whenReady().then(async () => {
   await win.loadFile(join(base, 'pet.html'))
 })
 app.on('before-quit', () => {
-  if (label !== '落地问候') remember()
+  if (!waylandFallback && label !== '落地问候') remember()
   clearInterval(interval)
   clearInterval(idlePoll)
   clearTimeout(timer)
