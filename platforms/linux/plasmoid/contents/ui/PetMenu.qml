@@ -7,6 +7,30 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
+    // Pink themed menu button matching the XiaoFan palette, independent of
+    // the active Plasma colour scheme.
+    component PinkButton: QQC2.Button {
+        id: control
+        implicitHeight: 30
+        font.pixelSize: 12
+        padding: 4
+        background: Rectangle {
+            radius: 8
+            color: control.pressed ? "#f5a3bf" : control.hovered ? "#ffd4e2" : "#ffe8f0"
+            border.width: 1
+            border.color: control.pressed ? "#d95f8d" : "#e490a9"
+        }
+        contentItem: Text {
+            text: control.text
+            color: "#5a2a44"
+            font.pixelSize: control.font.pixelSize
+            font.bold: control.font.bold
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+    }
+
     property int petSize: 254
     property bool dialogues: true
     property bool react: true
@@ -88,7 +112,7 @@ Rectangle {
                 color: "#45273e"
             }
             Item { Layout.fillWidth: true }
-            QQC2.Button {
+            PinkButton {
                 text: "×"
                 implicitWidth: 28
                 implicitHeight: 26
@@ -115,33 +139,33 @@ Rectangle {
                     columns: 2
                     columnSpacing: 5
                     rowSpacing: 4
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: "叫小梵 · 歪头回应"
                         onClicked: root.actRequested("look")
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: "和小梵碰杯"
                         onClicked: root.actRequested("toast")
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: "爱心邀请"
                         onClicked: root.inviteRequested()
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         visible: root.allowPick
                         text: "选个落脚点…"
                         onClicked: root.pickRequested()
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: "走回面板"
                         onClicked: root.homeRequested()
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: "现在回头"
                         onClicked: root.turnRequested()
@@ -162,7 +186,7 @@ Rectangle {
                     rowSpacing: 4
                     Repeater {
                         model: root.theatreActions
-                        delegate: QQC2.Button {
+                        delegate: PinkButton {
                             Layout.fillWidth: true
                             text: modelData.label
                             font.pixelSize: 12
@@ -186,7 +210,7 @@ Rectangle {
                     rowSpacing: 4
                     Repeater {
                         model: root.sleepActions
-                        delegate: QQC2.Button {
+                        delegate: PinkButton {
                             Layout.fillWidth: true
                             text: modelData.label
                             font.pixelSize: 12
@@ -210,7 +234,7 @@ Rectangle {
                     rowSpacing: 4
                     Repeater {
                         model: root.moreActions
-                        delegate: QQC2.Button {
+                        delegate: PinkButton {
                             Layout.fillWidth: true
                             text: modelData.label
                             font.pixelSize: 12
@@ -231,21 +255,21 @@ Rectangle {
                     Layout.fillWidth: true
                     columns: 3
                     columnSpacing: 5
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.strollMode === 0 ? "● " : "○ ") + "停下"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.modeRequested("off")
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.strollMode === 1 ? "● " : "○ ") + "沿面板"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.modeRequested("rail")
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.strollMode === 2 ? "● " : "○ ") + "自由"
                         font.pixelSize: 12
@@ -266,42 +290,42 @@ Rectangle {
                     columns: 2
                     columnSpacing: 5
                     rowSpacing: 4
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.dialogues ? "✓ " : "  ") + "显示对话气泡"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.dialoguesToggleRequested(!root.dialogues)
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.react ? "✓ " : "  ") + "主动回应鼠标停留"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.reactToggleRequested(!root.react)
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.petSize === 192 ? "● " : "○ ") + "小号"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.sizeRequested(192)
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.petSize === 254 ? "● " : "○ ") + "标准"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.sizeRequested(254)
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: (root.petSize === 344 ? "● " : "○ ") + "大号"
                         font.pixelSize: 12
                         implicitHeight: 28
                         onClicked: root.sizeRequested(344)
                     }
-                    QQC2.Button {
+                    PinkButton {
                         Layout.fillWidth: true
                         text: "组件设置…"
                         font.pixelSize: 12
