@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>小梵桌宠·剧场</title>
+    <link rel="stylesheet" href="./android.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <canvas id="sky"></canvas>
+        <canvas id="fan"></canvas>
+        <i id="marker" hidden></i>
+      </div>
+
+      <div id="hiddenControls" hidden>
+        <div id="state"></div>
+        <button id="reverse" type="button"></button>
+        <button id="pause" type="button"></button>
+        <button id="home" type="button"></button>
+        <button id="voice" type="button" disabled></button>
+        <div id="pad"></div>
+      </div>
+
+      <button id="menuHandle" type="button" aria-label="打开操作菜单">
+        <span class="dots" aria-hidden="true">≡</span>
+        <span class="label">菜单</span>
+        <span class="drag" aria-hidden="true">↕</span>
+      </button>
+
+      <div id="menuScrim" hidden></div>
+
+      <section id="menuPanel" aria-label="桌宠操作菜单" hidden>
+        <header id="menuHeader">
+          <div class="title">小梵桌宠<small>操作菜单</small></div>
+          <button id="menuClose" type="button" aria-label="关闭菜单">×</button>
+        </header>
+
+        <nav id="categoryTabs" role="tablist" aria-label="菜单分类">
+          <button
+            type="button"
+            class="category-tab"
+            role="tab"
+            data-category="interact"
+            aria-selected="true"
+          >
+            互动
+          </button>
+          <button type="button" class="category-tab" role="tab" data-category="action" aria-selected="false">
+            动作
+          </button>
+          <button type="button" class="category-tab" role="tab" data-category="move" aria-selected="false">
+            走动
+          </button>
+          <button type="button" class="category-tab" role="tab" data-category="settings" aria-selected="false">
+            设置
+          </button>
+        </nav>
+
+        <div id="menuContent">
+          <div class="menu-page" data-page="interact">
+            <button type="button" class="menu-row primary" data-act="toast">和我碰杯</button>
+            <button type="button" class="menu-row" data-act="point">看那边</button>
+            <button type="button" class="menu-row" data-act="smile">夸夸她</button>
+            <button type="button" class="menu-row" data-act="poke">戳戳脸颊</button>
+            <button type="button" class="menu-row" data-act="shush">嘘，替我保密</button>
+            <button type="button" class="menu-row" data-act="bye">明天见</button>
+            <button type="button" class="menu-row" data-act="heart">送你一颗心</button>
+            <button type="button" class="menu-row" data-act="invite">爱心邀请</button>
+          </div>
+
+          <div class="menu-page" data-page="action" hidden>
+            <button type="button" class="menu-row" data-act="offer">歪头敬你一杯</button>
+            <button type="button" class="menu-row" data-act="savor">闭眼回味</button>
+            <button type="button" class="menu-row" data-act="startle">吓一跳</button>
+            <button type="button" class="menu-row" data-act="balance">单脚站稳</button>
+            <button type="button" class="menu-row" data-act="sober">突然回神</button>
+            <button type="button" class="menu-row" data-act="piano">钢琴独奏</button>
+            <button type="button" class="menu-row" data-act="greet">爱心招手</button>
+            <button type="button" class="menu-row" data-act="paint">画一片星空</button>
+            <button type="button" class="menu-row" data-act="glare">转身赌气</button>
+            <button type="button" class="menu-row" data-act="wink">眨眼暗号</button>
+            <button type="button" class="menu-row" data-act="snuggle">蹭蹭冒心</button>
+            <button type="button" class="menu-row" data-act="dash">小跳急刹</button>
+            <button type="button" class="menu-row" data-act="catch">抓住小箭头</button>
+            <button type="button" class="menu-row" data-act="entry">落地问候</button>
+            <button type="button" class="menu-row" data-act="sip">喝一口</button>
+            <button type="button" class="menu-row" data-act="pat">摸摸头</button>
+            <button type="button" class="menu-row" data-act="look">叫小梵</button>
+            <button type="button" class="menu-row" data-act="tipsy">我才没醉</button>
+            <button type="button" class="menu-row" data-act="jealous">吃醋</button>
+            <button type="button" class="menu-row" data-act="call">撒娇招呼</button>
+            <button type="button" class="menu-row" data-act="yawn">打哈欠</button>
+            <button type="button" class="menu-row" data-act="nap">打个盹</button>
+            <button type="button" class="menu-row" data-act="sleep">睡觉</button>
+            <button type="button" class="menu-row" data-act="wake">叫醒</button>
+            <button type="button" class="menu-row" data-act="lift">提起演示</button>
+            <button type="button" class="menu-row" data-act="demo">左右往返</button>
+            <button type="button" class="menu-row" data-act="turn">可灵漫步</button>
+            <button type="button" class="menu-row" data-act="tour">斜向连续改道</button>
+          </div>
+
+          <div class="menu-page" data-page="move" hidden>
+            <button type="button" class="menu-row" data-mode="free" aria-pressed="false">自由散步</button>
+            <button type="button" class="menu-row" data-mode="rail" aria-pressed="false">沿底边走</button>
+            <button type="button" class="menu-row" data-mode="off" aria-pressed="true">停下</button>
+            <button type="button" class="menu-row" data-special="home">回到原位</button>
+            <button type="button" class="menu-row" data-special="reverse">现在回头</button>
+          </div>
+
+          <div class="menu-page" data-page="settings" hidden>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div class="setting-label">桌宠大小<small id="sizeValue">100%</small></div>
+                <div class="size-controls">
+                  <button id="sizeDown" type="button" class="size-button" aria-label="缩小桌宠">−</button>
+                  <button id="sizeUp" type="button" class="size-button" aria-label="放大桌宠">＋</button>
+                </div>
+              </div>
+              <input
+                id="sizeRange"
+                type="range"
+                min="60"
+                max="180"
+                step="5"
+                value="100"
+                aria-label="桌宠大小"
+              />
+              <div class="setting-note">默认使用较小尺寸，最大不超过屏幕安全区域的 80%。</div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">始终悬浮在最上层</div>
+                  <div class="setting-note">关闭后，打开其他应用会盖住桌宠。</div>
+                </div>
+                <button id="alwaysTopToggle" type="button" class="toggle" role="switch" aria-checked="true">
+                  已开启
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">显示对话气泡</div>
+                  <div class="setting-note">关闭后只保留动作和星光。</div>
+                </div>
+                <button id="dialoguesToggle" type="button" class="toggle" role="switch" aria-checked="true">
+                  已开启
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-row">
+                <div class="setting-label">当前模式</div>
+                <span id="modeLabel" class="mode-badge">应用内</span>
+              </div>
+              <div id="modeNote" class="setting-note">正在读取状态…</div>
+              <div class="permission-actions">
+                <button id="requestAccessibility" type="button" aria-pressed="false">无障碍悬浮</button>
+                <button id="requestOverlay" type="button" aria-pressed="false">普通悬浮</button>
+              </div>
+              <div class="setting-note mode-hint">无障碍悬浮需要开启系统无障碍服务。普通悬浮需要允许“显示在其他应用上层”。</div>
+            </div>
+
+            <button id="exitPet" type="button" class="menu-row danger">退出桌宠</button>
+          </div>
+        </div>
+
+        <footer id="quickBar">
+          <button type="button" data-act="idle">待机</button>
+          <button type="button" data-act="turn">转身</button>
+          <button id="quickHome" type="button">回原位</button>
+          <button id="quickSettings" type="button">设置</button>
+        </footer>
+      </section>
+
+      <div id="pickHint" hidden>点屏幕任意位置，让小梵走过去</div>
+    </div>
+
+    <script src="player.js"></script>
+    <script src="android-app.js"></script>
+  </body>
+</html>

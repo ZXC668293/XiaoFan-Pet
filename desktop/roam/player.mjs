@@ -975,5 +975,15 @@ if (native) {
     heart: current?.dataset.action === 'heart' ? track.points[offset / 512 - track.start] : null,
     voice: speech.info(),
     active: lift ? 'lift' : stride ? (stride.shown || stride.seq[0]).side : current?.dataset.action,
+    maskFrame: btoa(silhouette.slice(offset, offset + 512)),
+    maskOriginX: at.x - w * 0.5,
+    maskOriginY: at.y - (w * ground) / size + (baseline * w) / pet.height,
+    maskSize: w,
   })
+  // Android 外壳复用预览播放器，只通过这组固定入口调整布局和对话显示。
+  window.__FAN_APP__ = {
+    configure: (d) => configure(d),
+    setDialogues: (v) => bubble.enable(!!v),
+    review: window.review,
+  }
 }
