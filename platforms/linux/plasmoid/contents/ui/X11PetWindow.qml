@@ -12,6 +12,8 @@ QW.Window {
     property int strollMode: 0
     readonly property bool overlayReady: maskLoader.status === Loader.Ready && maskLoader.item !== null
     property string pendingMask: ""
+    property bool maskReady: false
+    property bool suspended: false
 
     signal modeRequested(string mode)
     signal dialoguesToggleRequested(bool value)
@@ -21,7 +23,7 @@ QW.Window {
 
     x: 0
     y: 0
-    visible: overlayReady
+    visible: overlayReady && maskLoader.item !== null && maskLoader.item.safeReady && !suspended
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
     title: "小梵桌宠"
@@ -35,6 +37,7 @@ QW.Window {
         dialogues: win.dialogues
         react: win.react
         strollMode: win.strollMode
+        allowGroundClick: false
         areaWidth: Screen.desktopAvailableWidth > 0 ? Math.min(Screen.desktopAvailableWidth, Screen.width) : Screen.width
         areaHeight: {
             var avail = Screen.desktopAvailableHeight;
@@ -44,7 +47,8 @@ QW.Window {
         }
         onMaskUpdated: function (payload) {
             if (maskLoader.item) {
-                maskLoader.item.setMask(payload);
+                if (maskLoader.item.setMask(payload))
+                    win.maskReady = true;
             } else {
                 win.pendingMask = payload;
             }
@@ -57,9 +61,9 @@ QW.Window {
         id: maskLoader
         source: "MaskBinder.qml"
         onLoaded: {
-            item.targetWindow = win;
-            if (win.pendingMask.length > 0)
-                item.setMask(win.pendingMask);
+            item.attach(win);
+            if (win.pendingMask.length > 0 && item.setMask(win.pendingMask))
+                win.maskReady = true;
         }
     }
 

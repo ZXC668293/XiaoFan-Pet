@@ -1,13 +1,14 @@
 // Bridge between the shared web player and the Plasma applet.
-// QML owns the overlay window, input mask and right-click menu; the page
-// reports the current hit silhouette so transparent areas stay click-through.
+// QML polls `window.__FAN_PLASMA__.poll()` through WebEngineView.runJavaScript:
+// no QWebChannel script or qrc access is needed, so the mask reports work in
+// every QtWebEngine installation. The page also queues menu/picker requests.
 const app = () => window.__FAN_APP__
 
-let channel = null
 let desired = null
 let appliedTimer = 0
-let pollTimer = 0
-let lastMask = ''
+let pendingMenu = null
+let pendingPick = false
+let lastMaskJson = ''
 
 function buildRects(maskBase64, originX, originY, size) {
   if (!maskBase64 || !size) return []
@@ -93,67 +94,56 @@ function applyConfig() {
     },
   })
   app().setDialogues(desired.dialogues !== false)
+  if (desired.groundClick !== undefined)
+    window.__FAN_NO_GROUND_CLICK__ = !desired.groundClick
 }
 
-function scheduleApply() {
-  if (appliedTimer) return
-  appliedTimer = setTimeout(applyConfig, 40)
-}
-
-function reportMask() {
-  if (!channel || !app()) return
+function currentMask() {
   const dialog = document.querySelector('#invitation')
   if (dialog) {
-    const payload = JSON.stringify({
+    return {
       modal: true,
       width: window.innerWidth,
       height: window.innerHeight,
       rects: [],
-      active: '',
-    })
-    if (payload !== lastMask) {
-      lastMask = payload
-      channel.updateMask(payload)
     }
-    return
   }
+  if (!app() || typeof app().review !== 'function') return null
   const r = app().review()
-  if (!r || !r.ready) return
+  if (!r || !r.ready) return null
   const rects = buildRects(r.maskFrame, r.maskOriginX, r.maskOriginY, r.maskSize)
   hotspotRects(r, rects)
-  const payload = JSON.stringify({
+  if (!rects.length) return null
+  return {
     modal: false,
     width: window.innerWidth,
     height: window.innerHeight,
     rects,
     active: r.active || '',
-    sleeping: ['yawn', 'sleep'].includes(r.active),
-  })
-  if (payload !== lastMask) {
-    lastMask = payload
-    channel.updateMask(payload)
   }
 }
 
-function startPolling() {
-  if (pollTimer) return
-  pollTimer = setInterval(reportMask, 60)
-  reportMask()
-}
-
-function connect() {
-  if (!window.qt || !window.qt.webChannelTransport || typeof QWebChannel === 'undefined') {
-    setTimeout(connect, 120)
-    return
-  }
-  new QWebChannel(window.qt.webChannelTransport, (ch) => {
-    channel = ch.objects && ch.objects.xiaofan
-    if (!channel) {
-      setTimeout(connect, 120)
-      return
+function poll() {
+  var mask = null
+  try {
+    const m = currentMask()
+    if (m) {
+      const js = JSON.stringify(m)
+      if (js !== lastMaskJson) lastMaskJson = js
+      mask = m
     }
-    channel.ready()
-    startPolling()
+  } catch (e) {
+    mask = null
+  }
+  var menu = pendingMenu
+  var pick = pendingPick
+  pendingMenu = null
+  pendingPick = false
+  return JSON.stringify({
+    appReady: !!app(),
+    mask: mask,
+    menu: menu,
+    pick: pick,
   })
 }
 
@@ -183,23 +173,26 @@ window.__FAN_PLASMA__ = {
     if (desired) desired.dialogues = !!v
     app()?.setDialogues(!!v)
   },
-  reportMask,
+  setGroundClick: (v) => {
+    window.__FAN_NO_GROUND_CLICK__ = !v
+  },
+  poll,
 }
 
 window.__FAN_PICK__ = () => {
-  if (channel) channel.requestPick()
+  pendingPick = true
 }
 
-window.addEventListener('resize', scheduleApply)
+window.addEventListener('resize', () => {
+  if (appliedTimer) return
+  appliedTimer = setTimeout(applyConfig, 40)
+})
 window.addEventListener(
   'contextmenu',
   (e) => {
     e.preventDefault()
     e.stopPropagation()
-    if (channel) channel.menu(Math.round(e.clientX), Math.round(e.clientY))
+    pendingMenu = { x: Math.round(e.clientX), y: Math.round(e.clientY) }
   },
   true,
 )
-// The web preview's resize handler recomputes its default layout and pet
-// size; re-assert the Plasma configuration right after it runs.
-connect()

@@ -903,6 +903,7 @@ if (native) {
       consumed = false
       return
     }
+    if (window.__FAN_NO_GROUND_CLICK__) return
     walk({ x: e.clientX - r.left, y: e.clientY - r.top })
   }
   for (let b of document.querySelectorAll('[data-mode]')) b.onclick = () => setMode(b.dataset.mode)

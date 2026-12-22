@@ -26,6 +26,20 @@ PlasmoidItem {
         || overlayLoader.status === Loader.Error
         || (overlayLoader.status === Loader.Ready && !overlayReady)
 
+    // Safety net: if the page never reports a valid mask, never keep a hidden
+    // fullscreen overlay around; switch to the harmless desktop widget mode.
+    Timer {
+        id: overlayWatchdog
+        interval: 8000
+        repeat: false
+        onTriggered: {
+            if (overlayLoader.item && !overlayLoader.item.maskReady) {
+                overlayLoader.item.suspended = true;
+                root.overlayFailed = true;
+            }
+        }
+    }
+
     function modeToIndex(mode) {
         if (mode === "rail")
             return 1;
@@ -72,6 +86,7 @@ PlasmoidItem {
                     Plasmoid.configuration.petSize = size;
                 });
                 item.configureRequested.connect(root.requestConfigure);
+                overlayWatchdog.restart();
                 Qt.callLater(function () {
                     if (overlayLoader.item && !overlayLoader.item.overlayReady)
                         root.overlayFailed = true;

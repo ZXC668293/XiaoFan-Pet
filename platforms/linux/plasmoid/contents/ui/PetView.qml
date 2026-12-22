@@ -1,10 +1,11 @@
 import QtQuick
 import QtWebEngine
-import QtWebChannel
 
 // Shared offline player running inside QtWebEngine. All animation, hit
 // testing and Chinese dialogue come from the same player.js as the desktop
-// and Android shells; QML only supplies the window geometry and a menu.
+// and Android shells. QML talks to the page with runJavaScript polling, which
+// does not depend on QWebChannel/qrc script loading; the page reports its
+// per-frame hit mask back through the same poll.
 WebEngineView {
     id: web
 
@@ -12,9 +13,13 @@ WebEngineView {
     property bool dialogues: true
     property bool react: true
     property int strollMode: 0
+    property bool allowGroundClick: true
     property real areaWidth: Math.max(1, width)
     property real areaHeight: Math.max(1, height)
+    property bool pageLoaded: false
     property bool pageReady: false
+    property bool pollBusy: false
+    property string lastMaskPayload: ""
 
     property bool firstConfigure: true
     property int lastSize: 0
@@ -27,7 +32,6 @@ WebEngineView {
 
     backgroundColor: "transparent"
     url: Qt.resolvedUrl("../pet/index.html")
-    webChannel: channel
     settings.playbackRequiresUserGesture: false
     settings.localContentCanAccessFileUrls: true
     settings.localContentCanAccessRemoteUrls: false
@@ -39,34 +43,65 @@ WebEngineView {
         request.accepted = true;
     }
 
-    WebChannel {
-        id: channel
-        registeredObjects: [bridge]
+    onLoadingChanged: function (loadRequest) {
+        if (loadRequest.status === WebEngineView.LoadSucceededStatus) {
+            pageLoaded = true;
+            pollPage();
+        } else if (loadRequest.status === WebEngineView.LoadFailedStatus) {
+            pageLoaded = false;
+        }
     }
 
-    QtObject {
-        id: bridge
-        function ready() {
-            web.pageReady = true;
-            web.applyConfig();
-        }
-        function updateMask(payload) {
-            web.maskUpdated(payload);
-        }
-        function menu(x, y) {
-            web.menuRequested(x, y);
-        }
-        function requestPick() {
-            web.pickRequested();
-        }
+    Timer {
+        interval: 50
+        repeat: true
+        running: web.pageLoaded
+        onTriggered: web.pollPage()
     }
 
     onPetSizeChanged: applyConfig()
     onDialoguesChanged: applyConfig()
     onReactChanged: applyConfig()
     onStrollModeChanged: applyConfig()
+    onAllowGroundClickChanged: {
+        if (pageReady)
+            run("window.__FAN_PLASMA__ && window.__FAN_PLASMA__.setGroundClick(" + (allowGroundClick ? "true" : "false") + ")");
+    }
     onAreaWidthChanged: scheduleApply()
     onAreaHeightChanged: scheduleApply()
+
+    function pollPage() {
+        if (!pageLoaded || pollBusy)
+            return;
+        pollBusy = true;
+        runJavaScript("window.__FAN_PLASMA__ && window.__FAN_PLASMA__.poll ? window.__FAN_PLASMA__.poll() : ''", function (result) {
+            pollBusy = false;
+            if (!result)
+                return;
+            var d;
+            try {
+                d = JSON.parse(result);
+            } catch (e) {
+                return;
+            }
+            if (d.appReady && !pageReady) {
+                pageReady = true;
+                firstConfigure = true;
+                applyConfig();
+            }
+            if (d.mask) {
+                var payload = JSON.stringify(d.mask);
+                if (payload !== lastMaskPayload) {
+                    lastMaskPayload = payload;
+                    maskUpdated(payload);
+                }
+            }
+            if (d.menu)
+                menuRequested(Math.round(d.menu.x), Math.round(d.menu.y));
+            if (d.pick)
+                pickRequested();
+        });
+    }
 
     function scheduleApply() {
         Qt.callLater(applyConfig);
@@ -94,7 +129,8 @@ WebEngineView {
                 at: { x: areaWidth * 0.29, y: areaHeight },
                 mode: mode,
                 react: !!react,
-                dialogues: !!dialogues
+                dialogues: !!dialogues,
+                groundClick: !!allowGroundClick
             };
             firstConfigure = false;
             lastSize = w;
@@ -102,11 +138,14 @@ WebEngineView {
             lastAreaH = areaHeight;
             run("window.__FAN_PLASMA__ && window.__FAN_PLASMA__.configure("
                 + JSON.stringify(cfg) + ")");
+            run("window.__FAN_PLASMA__ && window.__FAN_PLASMA__.setGroundClick("
+                + (allowGroundClick ? "true" : "false") + ")");
         } else {
             run("window.__FAN_PLASMA__ && (window.__FAN_PLASMA__.setDialogues("
                 + (dialogues ? "true" : "false") + "), window.__FAN_PLASMA__.setReact("
                 + (react ? "true" : "false") + "), window.__FAN_PLASMA__.setMode("
-                + JSON.stringify(mode) + "))");
+                + JSON.stringify(mode) + "), window.__FAN_PLASMA__.setGroundClick("
+                + (allowGroundClick ? "true" : "false") + "))");
         }
     }
 
