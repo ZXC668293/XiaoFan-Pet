@@ -209,6 +209,38 @@ https://www.linxuhan.com/XiaoFan-Pet/
 dist/XiaoFan-0.2.8.plasmoid
 ```
 
+### Changelog / Release Notes
+
+KDE Store 的 Changelog 字段可直接粘贴：
+
+```text
+0.2.8 (2026-12-23)
+
+First KDE Plasma 6 release of the XiaoFan-Pet desktop widget.
+
+- Wayland: transparent always-on-top Layer Shell overlay with per-frame input
+  region masking, so clicks pass through transparent areas.
+- X11: transparent always-on-top overlay with input masking.
+- Falls back to a normal Plasma desktop widget when Layer Shell or mask plugins
+  are missing.
+- Right-click the pet to open the pink action menu with interactions, all 13
+  theatre actions, sleep, walking modes, dialogue bubbles, hover response and
+  pet size settings.
+- Reuses the same offline player and verified assets as the Windows/Android
+  XiaoFan-Pet app. Fully offline, no voice, no telemetry.
+- Mask bridge fix: replaced QWebChannel/qrc loading with runJavaScript polling,
+  added a 1x1 safe input region before the overlay is shown, never pushes an
+  empty mask, and hides the overlay with a desktop-widget fallback if no valid
+  mask arrives.
+- Requires KDE Plasma 6, Qt WebEngine/WebChannel QML modules and layer-shell-qt.
+  Bundled layer-shell-qt plugin and petmask plugin are included.
+
+小梵桌宠 Plasma 6 组件首个版本。右键桌宠打开粉色动作菜单，支持小梵剧场 13 个动作、
+日常互动、睡觉、散步、对话气泡与大小设置；Wayland 使用 Layer Shell 透明置顶与逐帧
+点击穿透，X11 使用置顶透明窗口，缺少插件时退回桌面小组件。修复了输入蒙版桥接问题，
+避免全屏透明窗口拦截桌面点击。完全离线，无语音，无遥测。
+```
+
 ## 3. 发布后检查
 
 - [ ] KDE Store 页面能正常打开
