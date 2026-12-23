@@ -8,6 +8,8 @@ Linux x64 提供三种分发形式，共用仓库中的同一套离线播放器�
 | Debian 包 | `XiaoFan-0.2.8-amd64.deb` | Debian 12/13、Ubuntu 等，集成桌面菜单与图标 |
 | Plasma 组件 | `XiaoFan-0.2.8.plasmoid` | KDE Plasma 6 桌面挂件（Wayland 下使用 Layer Shell） |
 
+KDE Store 发布字段、描述文案、图片准备和发布检查清单见 [STORE.md](plasmoid/STORE.md)。
+
 应用完全离线运行，无语音、无遥测。正式版设置目录为 `~/.config/xiaofan-nocturne`，开发版为
 `~/.config/xiaofan-pet-dev`，互不干扰。
 
