@@ -209,6 +209,21 @@ https://www.linxuhan.com/XiaoFan-Pet/
 dist/XiaoFan-0.2.8.plasmoid
 ```
 
+### File Description（如上传文件时单独要求填写）
+
+```text
+XiaoFan-Pet Plasma 6 widget package (小梵桌宠组件包).
+Install: kpackagetool6 -t Plasma/Applet -i XiaoFan-0.2.8.plasmoid
+Requires KDE Plasma 6, Qt WebEngine/WebChannel QML modules and layer-shell-qt.
+Includes bundled layer-shell-qt QML plugin, petmask input-region plugin,
+offline player assets, GPL-3.0-only and third-party license notices.
+
+小梵桌宠 KDE Plasma 6 桌面组件包。安装：
+kpackagetool6 -t Plasma/Applet -i XiaoFan-0.2.8.plasmoid
+需要 KDE Plasma 6、Qt WebEngine/WebChannel QML 模块与 layer-shell-qt。
+包内含 layer-shell-qt QML 插件、输入蒙版插件、离线播放器素材及许可说明。
+```
+
 ### Changelog / Release Notes
 
 KDE Store 的 Changelog 字段可直接粘贴：
