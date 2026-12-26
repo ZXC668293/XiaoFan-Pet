@@ -1,5 +1,5 @@
 {
-  "version": "0.2.8",
+  "version": "0.2.9",
   "sourceSha256": "faa854595e4ef8f597a6bd8446e6ab89bd5428daf603c5d5d67e195a7673c26d",
   "fps": 24,
   "files": {
@@ -31,7 +31,24 @@
     "assets/clips/54-Snuggle.webm": "92b3ab7a4405d38908ee0dfe9142f9705819bf8005b2fc88a43f674cf1dbd937",
     "assets/clips/55-Dash.webm": "fd731e6cd49ec9656152fe0f9fd3f1cd41a8b441e9d9ee25c1c7fab56351fc0e",
     "assets/clips/56-Catch.webm": "ea6cace02834f5c4cb34a4c1bc3333e260bce192c06d3055c4bd9d3e24ce41a3",
+    "assets/clips/57-Peek.webm": "8e2e2509ac1a02212f4d8d7b4da20e42615c714e5486b9c85dd9065ac6f09515",
+    "assets/clips/58-PointerHug.webm": "f408f6ea78760674b1447d4a631b4b9d42097c1cf26f29972b9923d07345cbb0",
+    "assets/clips/59-Stretch.webm": "db332361674501f5499763b9d5cd3f1100f1b70b727bf239153ddcc0569a58b1",
+    "assets/clips/60-PowerHug.webm": "b74f10b298d03baca1c91175eb685df2409a407554d3fea0037043086c4ed2da",
+    "assets/clips/61-PawPrint.webm": "87c92414ebc39d9c4ca7441670deb9d75a97dc1444fd9853583948792d32d814",
+    "assets/clips/62-MagicKey.webm": "c7f3eca95726aaee670e167192d992f4bc4acf6f235e5a1f8fe9e4138eec4dc1",
+    "assets/clips/63-GlassTrick.webm": "4e582779ecdc4f225d374364a81e7b5b8b2a1baa824025402a0f94ee96793ea0",
+    "assets/clips/64-Joystick.webm": "88c3122e9f1f2c908b79a14fab39181b60d44c5816cdb77f7da1fed03b71e761",
+    "assets/clips/65-CatEars.webm": "4e95ea8a3160f8c00b8f9fedc465a6559582c4508f0eba13fb3a9ffc489c19aa",
+    "assets/clips/66-Rabbit.webm": "88a9aedc41dc9300fe9b49e43500aba9a18ea1ec92094576f6fa5d8600aa7dbb",
+    "assets/clips/67-Popcorn.webm": "b67d82270ea772b60374dede247b1587d9b8bec6d8f1e9fbcfbe5a9f02d9e619",
+    "assets/clips/68-Diary.webm": "da3815b5fe12afe65b25e7a90b699fc230439c8849bd6e6555cfcd68a0562650",
+    "assets/clips/69-PopUp.webm": "bf0a9e6d9ad246ea3543ac2108e128ae43e8768bb8936f795723c23bc3c662b9",
+    "assets/clips/70-StarPick.webm": "a8504246377c215b4cc13b1d9c8cb858ff9a1f4c4c8785450ff17a2ce329dbc6",
+    "assets/clips/71-CheerJump.webm": "f6ed69dfbf61ccb72bf40507208b4b8cff64a3fe56121d7782636eeb84fc67b6",
+    "assets/clips/72-SnowWish.webm": "729b0c91754c091ed2be9f33c6f59f5f22d2b00a365320d91e3f2711f202a13b",
     "assets/clips/call.webm": "f3c070095c922685ca71375ce105174193fd02c93ded01c1ef299ac179b387ff",
+    "assets/clips/frames/ActionGallery.webp": "d47a8ab1b38cc05fe4e59cfb9a1648d510ff0ce24271583f36f5bb13b14d5996",
     "assets/clips/frames/down-0.webp": "ae24366a333b582685c1c60846d788ce010c2de56d8d6dad745ce94f144e66f8",
     "assets/clips/frames/down-1.webp": "98ab80cbcc53e5068fc66daf3472e219f7b7d211435564d932298db35a1043a0",
     "assets/clips/frames/down-10.webp": "119a60de9782fe207a4a11737b2a243208f5c55b8dcacc68428e83a933fae545",
@@ -180,7 +197,7 @@
     "assets/clips/idle.webm": "dd2a4962fd831eeb53b864ebf03398326825eb2dbddea0e7dcd699af36658c9d",
     "assets/clips/jealous.webm": "2bb1c594e29dc4251eae688238582caf698cb070685806c3c259e09d7191896f",
     "assets/clips/pat.webm": "2e7fcd6adff371a17ed903c5195cc95cacb3bfa8a166325581e34520994f6238",
-    "assets/hit-masks.json": "561c9b9afdd3ef37cbb96928b6f8b3857565628f9aac820bf43b81d0fb302705",
+    "assets/hit-masks.json": "a7a309dcdc4c7f09fe7cf5947385959a9878bfa1dc6f27550f34885407931ec9",
     "assets/icon.png": "7ac03463a1af9b185b9b87d2ab78f72442201b9da84bb92d8b20e58e07ea01c9"
   }
 }

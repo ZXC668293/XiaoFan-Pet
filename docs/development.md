@@ -29,23 +29,35 @@ npm start
 
 只有桌面运行和 Windows 打包需要 Electron 二进制文件。安装脚本按依赖固定的版本下载并校验。`npm start` 会在桌面显示测试版，右键托盘退出。该程序使用 `xiaofan-pet-dev` 用户目录，自测使用 `xiaofan-pet-dev-check`，与正式版分开。
 
+## 可选配音
+
+公开源码直接构建静音版，气泡和动作照常显示。个人非商业体验需复验声音时，从 [v0.2.9 正式版](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.9) 下载 Windows ZIP 与 SHA256SUMS.txt，核对 ZIP 摘要后解压到仓库外。Linux 下无需运行 Windows 程序。在新源码根目录执行以下命令，将第一个命令的参数替换为实际目录。
+
+```sh
+node tools/import-release-voices.mjs "解压目录/小梵桌宠/resources/app/voices"
+npm test
+npm run build:plasmoid
+```
+
+导入工具先校验全部 165 个 WAV 的 SHA-256，再写入已忽略的 `assets/voices/`。若该目录已存在将停止。切换静音和有声构建时请使用独立的干净目录。不要提交音频、账号或签名文件。见[声音与素材说明](../COPYRIGHT.md)。
+
 ## 常用命令
 
 | 命令 | 预期结果 |
 | --- | --- |
-| `npm run verify` | 校验 SHA-256、文件名单、32 个视频、145 张图集和 43 组点击区域。防止夹带多余文件 |
-| `npm test` | 执行资源、类型、八方向行走、中途改道、斜向连续转弯、提起和回应数据验证 |
+| `npm run verify` | 校验 SHA-256、文件名单、48 个视频、145 张图集和 59 组点击区域。防止夹带多余文件 |
+| `npm test` | 执行资源、类型、八方向行走、中途改道、斜向连续转弯、提起、气泡与配音配对、版本选择和下载校验 |
 | `npm run build:web` | 生成 `.build/web/index.html`，可在本地查看互动预览。网页中的夜景仅作演示 |
-| `npm run build` | 生成 `.build/app/`，包含 175 个运行文件。这里只编译桌面应用，不开窗 |
+| `npm run build` | 生成 `.build/app/`，静音版包含 206 个运行文件，有声版包含 371 个。这里只编译桌面应用，不开窗 |
 | `npm run test:desktop` | 在本机运行隐藏的 Electron 测试窗口，最后应出现 `ROAM PASS`。需要可用的桌面环境 |
-| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.2.8-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
+| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.2.9-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
 | `npm run start:linux` | 在 Linux X11/XWayland 启动 Electron 开发版（附加 `--ozone-platform=x11`） |
 | `npm run test:desktop:linux` | 在 Linux X11/XWayland 运行隐藏的 Electron 桌面测试，成功输出 `ROAM PASS` |
 | `npm run pack:linux` | 在 Linux x64 生成开发版 AppImage 和 deb，输出到 `dist/` |
 | `npm run pack:linux:plasmoid` | 在 Linux 生成开发版 `.plasmoid`，包含播放器资源与输入蒙版/Layer Shell 插件 |
 | `npm run roam:test` | 串行执行基础测试和桌面测试 |
 
-维护者发布 Windows 时，在已核对的提交上执行 `npm run pack:win -- --release`。正式产物使用独立的 `.build/release` 目录和固定文件名 `dist/XiaoFan-0.2.8-Win64.zip`，保留 v0.2.7 的 `xiaofan-nocturne` 设置。已有同名文件时打包会停止。解压后用 `小梵桌宠.exe --roam-check` 复核实包，再核对清单。构建本身不会上传文件或创建标签。
+维护者发布 Windows 时，在已核对的提交上执行 `npm run pack:win -- --release`。正式产物使用独立的 `.build/release` 目录和固定文件名 `dist/XiaoFan-0.2.9-Win64.zip`，保留 v0.2.7 的 `xiaofan-nocturne` 设置。已有同名文件时打包会停止。解压后用 `小梵桌宠.exe --roam-check` 复核实包，再核对清单。构建本身不会上传文件或创建标签。
 
 开发包由本地 Electron 运行时、重新编译的源码和经过校验的资源生成。应用图标、版本标识、输出时间戳和设置路径与公开发布包存在差异，请勿将自行编译的包标成项目维护者发布的正式版。参见[代码许可及素材说明](../COPYRIGHT.md)。
 

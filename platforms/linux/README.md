@@ -1,5 +1,24 @@
 # 小梵桌宠 Linux 版
 
+## 0.2.9 开发版
+
+本分支用于验证 Linux 桌面和 Plasma 6，尚未发布 Linux 0.2.9 安装包。Electron 与 Plasma 使用同一个播放器。「桌面把戏」和「奇遇时刻」各 8 个动作，加上原有「小梵剧场」13 项，共 29 项。行走、回头、回原位也有对应气泡。
+
+- 默认构建保留 60 种情境和 165 句中文气泡，源码不含配音。按[开发指南](../../docs/development.md#可选配音)恢复同版本音频后再构建，可逐句播放日语配音。首次启动静音。Electron 右键选择「日语配音 → 65%」。Plasma 在右键菜单「更多动作」里选择「日语配音」。无音频时隐藏该选项。
+- Electron 支持手动检查更新，也可自愿开启每日检查。只有检查时才访问 GitHub，确认下载后校验大小和 SHA-256。AppImage 与 deb 各自匹配同类正式包，下载后只定位文件，不会代为执行或安装。Plasma 继续通过 KDE 渠道更新。
+
+### Linux 复核步骤
+
+1. 在干净目录按下方「从源码构建」安装依赖。先运行 `npm test`、`npm run build:web`、`npm run build:plasmoid`，再在 X11 或 XWayland 下运行 `npm run test:desktop:linux`。
+2. 测试用 `npm run pack:linux` 和 `npm run pack:linux:plasmoid`，不加正式发布参数。分别检查 AppImage、deb 和 Plasma 组件，保留现有配置与旧安装包。
+3. 检查 8 + 8 + 13 个动作按钮、透明区穿透与拖动。试听「变出猫耳」「左右往返」「回原位」。关闭气泡后仍应能听到已开启的语音，关闭配音后气泡仍可显示。
+4. 在 KDE Wayland 下检查输入区域与菜单滚动，缺少 Layer Shell 时检查组件内回退。纯 Wayland 无 XWayland 时，Electron 退回普通窗口。
+5. 保持每日检查关闭时不应自行联网。手动检查时忽略预发布、其他平台及旧版本。验收前请勿将测试包上传至正式发行页。
+
+## 0.2.8 安装与运行示例
+
+以下示例和历史测试记录仅适用于旧版本。
+
 Linux x64 提供三种分发形式，共用仓库中的同一套离线播放器与资源：
 
 | 形式 | 文件 | 适合 |
@@ -10,7 +29,7 @@ Linux x64 提供三种分发形式，共用仓库中的同一套离线播放器�
 
 KDE Store 发布字段、描述文案、图片准备和发布检查清单见 [STORE.md](plasmoid/STORE.md)。
 
-应用完全离线运行，无语音、无遥测。正式版设置目录为 `~/.config/xiaofan-nocturne`，开发版为
+0.2.8 应用离线运行，无语音、无遥测。正式版设置目录为 `~/.config/xiaofan-nocturne`，开发版为
 `~/.config/xiaofan-pet-dev`，互不干扰。
 
 ## AppImage

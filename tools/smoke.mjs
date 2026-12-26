@@ -5,10 +5,10 @@ import { newLift, liftNext } from '../desktop/roam/perform.mjs'
 import { direction } from './fan/directions.mjs'
 import gestures from '../desktop/roam/gestures.json' with { type: 'json' }
 import masks from '../assets/hit-masks.json' with { type: 'json' }
-assert.equal(Object.keys(lines).length, 39)
-assert.equal(Object.values(lines).flat().length, 94)
+assert.equal(Object.keys(lines).length, 60)
+assert.equal(Object.values(lines).flat().length, 165)
 const album = Object.entries(gestures).filter(([, g]) => g.album)
-assert.equal(album.length, 13)
+assert.equal(album.length, 29)
 const preview = readFileSync(new URL('../desktop/roam/preview.html', import.meta.url), 'utf8')
 for (const [key, g] of album) {
   assert(g.label && Number.isInteger(g.cue) && g.cue >= 0 && g.cue < g.out - g.in, key)
@@ -43,4 +43,4 @@ for (const [name, b64] of Object.entries(masks)) {
   const m = Buffer.from(b64, 'base64')
   for (let i = 0; i < m.length; i += 512) assert(m.subarray(i, i + 512).some(Boolean), name)
 }
-console.log('UI data OK: 39 situations, 94 lines, 13 theatre actions, eight directions, lift, toast and masks')
+console.log('UI data OK: 60 situations, 165 lines, 29 theatre actions, eight directions, lift, toast and masks')

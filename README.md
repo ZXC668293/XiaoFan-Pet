@@ -1,5 +1,7 @@
 # 小梵桌宠 · 小梵剧场
 
+> **Linux 0.2.9 开发分支**　[构建与实机复核](platforms/linux/README.md) · [配音导入](docs/development.md#可选配音) · [各平台公开版本](https://github.com/ZXC668293/XiaoFan-Pet/releases)。下文保留 0.2.8 的使用说明。
+
 今晚，小梵把钢琴搬到了你的桌面。右键点她，打开「小梵剧场」，看她用气泡报幕，再让她画一片星空。
 
 **[下载 Windows 版 v0.2.8](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/XiaoFan-0.2.8-Win64.zip)　·　[61 秒看完 13 个新动作](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/XiaoFan-0.2.8-Preview.mp4)　·　[历史版本](https://github.com/ZXC668293/XiaoFan-Pet/releases)**

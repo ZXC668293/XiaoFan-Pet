@@ -7,6 +7,7 @@ import manifest from '../assets/manifest.json' with { type: 'json' }
 import masks from '../assets/hit-masks.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 
+import { voiceFiles } from '../desktop/roam/perform.mjs'
 export const assets = Object.keys(manifest.files)
 export const hash = (data) => createHash('sha256').update(data).digest('hex')
 function list(dir) {
@@ -18,17 +19,52 @@ function list(dir) {
   })
 }
 const names = list('assets').sort()
-assert.deepEqual(names, [...assets, 'assets/manifest.json'].sort())
+// Optional private pack is deliberately outside the public asset manifest.
+// Only exact cue filenames and an audited checksum list are accepted.
+const pack = 'assets/voices/manifest.json'
+export const voiced = names.includes(pack)
+const audioHashes = voiced ? JSON.parse(readFileSync(pack, 'utf8')) : {}
+export const voiceSet = {}
+export const voiceDurations = {}
+if (voiced) {
+  const tags = Object.keys(audioHashes)
+  assert(tags.length && tags.length <= 2)
+  for (const tag of tags) {
+    assert(['v2', 'v3'].includes(tag))
+    const keys = Object.keys(audioHashes[tag]).sort()
+    assert.deepEqual(keys, [...voiceFiles].sort(), 'Incomplete voice pack ' + tag)
+    voiceDurations[tag] = {}
+    if (Object.keys(voiceSet).length) assert.deepEqual(keys, voiceSet[tags[0]])
+    for (const k of keys) {
+      assert(voiceFiles.includes(k))
+      const file = 'assets/voices/' + tag + '_' + k + '.wav'
+      assert(names.includes(file))
+      const bytes = readFileSync(file)
+      assert.equal(hash(bytes), audioHashes[tag][k], file)
+      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF')
+      assert.equal(bytes.readUInt16LE(20), 1)
+      assert.equal(bytes.readUInt16LE(22), 1)
+      assert.equal(bytes.readUInt32LE(24), 24000)
+      assert.equal(bytes.readUInt16LE(34), 16)
+      assert.equal(bytes.readUInt32LE(4) + 8, bytes.length)
+      assert(bytes.length > 12000 && bytes.length < 480000)
+      voiceDurations[tag][k] = Math.ceil(bytes.length / 48)
+      assets.push(file)
+    }
+    voiceSet[tag] = keys
+  }
+}
+assert.deepEqual(names, [...assets, 'assets/manifest.json', ...(voiced ? [pack] : [])].sort())
 assert.equal(manifest.version, pkg.version)
 assert.equal(manifest.fps, 24)
 for (const p of assets) {
   assert(
-    /^assets\/(?:icon\.png|hit-masks\.json|clips\/(?:[a-zA-Z0-9_-]+\.webm|frames\/[a-zA-Z0-9_-]+\.webp))$/.test(
+    /^assets\/(?:icon\.png|voices\/[A-Za-z0-9_]+\.wav|hit-masks\.json|clips\/(?:[a-zA-Z0-9_-]+\.webm|frames\/[a-zA-Z0-9_-]+\.webp))$/.test(
       p,
     ),
     p,
   )
-  assert.equal(hash(readFileSync(p)), manifest.files[p], p)
+  if (!p.endsWith('.wav')) assert.equal(hash(readFileSync(p)), manifest.files[p], p)
 }
 const videos = [
   '31-Yawn',
@@ -53,7 +89,8 @@ assert.deepEqual(
 const frames = [...atlases, 'lift'].flatMap((s) =>
   Array.from({ length: s === 'lift' ? 15 : 13 }, (_, i) => 'assets/clips/frames/' + sheet(s, 8 * i)),
 )
-assert.deepEqual(assets.filter((f) => f.endsWith('.webp')).sort(), frames.sort())
+const gallery = 'assets/clips/frames/ActionGallery.webp'
+assert.deepEqual(assets.filter((f) => f.endsWith('.webp')).sort(), [...frames, gallery].sort())
 const durations = {
   idle: 120,
   pat: 120,

@@ -27,3 +27,9 @@ Linux 分发包还包含：
 
 - AppImage type2 runtime（https://github.com/AppImage/type2-runtime ，MIT License，Copyright probonopd），仅作为 AppImage 可执行文件的运行器，构建时固定版本并校验 SHA-256。
 - Plasma 组件随附的 layer-shell-qt QML 插件副本（LGPL-3.0-only OR LGPL-3.0-or-later OR KDE Accepted LGPL）与许可文本，详见 `platforms/linux/plasmoid/THIRD_PARTY_NOTICES.md`。输入蒙版插件 `libpetmask.so` 由本仓库源码构建，采用 GPL-3.0-only。
+
+## 可选的日语合成语音
+
+配音使用 Breeze Blue 通过原创文字设计的日语声线，未使用游戏录音或真人参考音频。该批输出由免费方案生成，按[服务条款第 5.d 条](https://breezeblue.ai/zh/legal/terms)仅用于个人、非商业用途。本项目为个人免费同人作品。请勿将这些音频用于广告、变现或付费内容。音频不适用程序的 GPLv3 许可，程序代码的使用权不受此限。
+
+公开源码可构建静音版。需要核对原版语音时，请参照[开发指南](docs/development.md)从对应发行包恢复已校验的音频文件。

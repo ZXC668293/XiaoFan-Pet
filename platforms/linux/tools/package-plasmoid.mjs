@@ -54,6 +54,13 @@ if (!existsSync('.build/plasmoid/index.html')) throw Error('Plasmoid build is mi
 rmSync(workRoot, { recursive: true, force: true })
 mkdirSync(staging, { recursive: true })
 copyTree(srcPkg, staging)
+const voiceDir = '.build/plasmoid/voices'
+const banks = existsSync(voiceDir) ? new Set(readdirSync(voiceDir).map((name) => name.split('_')[0])) : new Set()
+const menuFile = join(staging, 'contents/ui/PetMenu.qml')
+const menu = readFileSync(menuFile, 'utf8')
+const marker = 'readonly property int voiceBankCount: 0'
+if (!menu.includes(marker) || banks.size > 2) throw Error('Unexpected Plasma voice menu configuration')
+writeFileSync(menuFile, menu.replace(marker, 'readonly property int voiceBankCount: ' + banks.size))
 rmSync(join(staging, 'plugin'), { recursive: true, force: true })
 copyTree('.build/plasmoid', join(staging, 'contents', 'pet'))
 

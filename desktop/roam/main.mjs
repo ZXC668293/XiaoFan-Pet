@@ -1,4 +1,16 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, powerMonitor, screen, nativeImage } from 'electron'
+import { updateMenu } from './update.mjs'
+import {
+  app,
+  dialog,
+  shell,
+  BrowserWindow,
+  Tray,
+  Menu,
+  ipcMain,
+  powerMonitor,
+  screen,
+  nativeImage,
+} from 'electron'
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { bound, ground, size } from '../../tools/fan/directions.mjs'
@@ -35,10 +47,7 @@ const waylandFallback = linux && !x11Available
 // Leave an opt-in fallback for machines with different display drivers.
 if (process.platform === 'win32' && !process.argv.includes('--fan-gpu')) app.disableHardwareAcceleration()
 app.setName(__PRODUCT__)
-app.setPath(
-  'userData',
-  join(app.getPath('appData'), selftest ? __APP_NAME__ + '-check' : __APP_NAME__),
-)
+app.setPath('userData', join(app.getPath('appData'), selftest ? __APP_NAME__ + '-check' : __APP_NAME__))
 if (!app.requestSingleInstanceLock()) app.exit(0)
 let w = 254,
   win,
@@ -52,7 +61,11 @@ let w = 254,
   label = '',
   canHit = false
 const prefsFile = join(app.getPath('userData'), 'preferences.json')
-let volume = 65,
+const updates = { auto: false, last: 0 }
+let updateItems = () => []
+const banks = Object.keys(__VOICE_SET__)
+let bank = banks[0]
+let volume = 0,
   dialogues = true,
   react = true,
   autoSleep = true,
@@ -63,7 +76,10 @@ if (!selftest) {
     const saved = JSON.parse(readFileSync(prefsFile, 'utf8'))
     if ([192, 254, 344].includes(saved.w)) w = saved.w
     if (['off', 'free', 'rail'].includes(saved.mode)) mode = saved.mode
-    if ([0, 35, 65, 100].includes(saved.volume)) volume = saved.volume
+    if ([0, 35, 65, 100].includes(saved.voiceVolume)) volume = saved.voiceVolume
+    if (banks.includes(saved.bank)) bank = saved.bank
+    updates.auto = saved.autoCheck === true
+    if (Number.isFinite(saved.lastCheck) && saved.lastCheck <= Date.now()) updates.last = saved.lastCheck
     dialogues = saved.dialogues !== false
     autoSleep = saved.autoSleep !== false
     intro = saved.intro === true
@@ -73,12 +89,25 @@ if (!selftest) {
   } catch {}
 }
 function remember() {
-  if (selftest || !at || !win || win.isDestroyed()) return
+  if (selftest || (!at && !waylandFallback) || !win || win.isDestroyed()) return
   try {
     mkdirSync(app.getPath('userData'), { recursive: true })
     writeFileSync(
       prefsFile + '.tmp',
-      JSON.stringify({ w, volume, dialogues, react, autoSleep, intro, onTop, mode, at }),
+      JSON.stringify({
+        w,
+        bank,
+        voiceVolume: volume,
+        autoCheck: updates.auto,
+        lastCheck: updates.last,
+        dialogues,
+        react,
+        autoSleep,
+        intro,
+        onTop,
+        mode,
+        at,
+      }),
     )
     renameSync(prefsFile + '.tmp', prefsFile)
   } catch (err) {
@@ -88,8 +117,10 @@ function remember() {
 }
 // On Linux the tray menu is owned by the desktop's StatusNotifier host, so
 // checkmarks and enabled items only update when a fresh menu is attached.
+let fallbackMenu
 function syncTray() {
-  if (tray && linux) tray.setContextMenu(menu())
+  if (tray && waylandFallback && fallbackMenu) tray.setContextMenu(fallbackMenu())
+  if (tray && linux && !waylandFallback) tray.setContextMenu(menu())
 }
 function recall() {
   if (!win || win.isDestroyed()) return
@@ -119,14 +150,21 @@ function send(k, p) {
 const napping = () => label === '打哈欠' || label === '睡着了' || label === '打盹中'
 function menu() {
   return Menu.buildFromTemplate([
-    { label: napping() ? '轻声叫醒' : '叫小梵 · 歪头回应', click: () => send('act', 'look') },
-    { label: '和小梵碰杯', click: () => send('act', 'toast') },
     {
-      label: '小梵剧场',
-      submenu: Object.entries(gestures)
-        .filter(([, item]) => item.album)
-        .map(([key, item]) => ({ label: item.label, click: () => send('act', key) })),
+      label: napping() ? '轻声叫醒' : '叫小梵 · 歪头回应',
+      click: () => send('act', 'look'),
     },
+    { label: '和小梵碰杯', click: () => send('act', 'toast') },
+    ...[
+      ['tricks', '桌面把戏'],
+      ['moments', '奇遇时刻'],
+      ['theatre', '小梵剧场'],
+    ].map(([section, title]) => ({
+      label: title,
+      submenu: Object.entries(gestures)
+        .filter(([, item]) => item.album && (item.section ?? 'theatre') === section)
+        .map(([key, item]) => ({ label: item.label, click: () => send('act', key) })),
+    })),
     { label: '爱心邀请', click: invite },
     {
       label: '打盹与睡觉',
@@ -134,7 +172,11 @@ function menu() {
         { label: '只打个哈欠', click: () => send('act', 'yawn') },
         { label: '打个盹 · 过一会儿醒', click: () => send('act', 'nap') },
         { label: '让小梵睡觉', click: () => send('act', 'sleep') },
-        { label: '轻声叫醒', enabled: napping(), click: () => send('act', 'wake') },
+        {
+          label: '轻声叫醒',
+          enabled: napping(),
+          click: () => send('act', 'wake'),
+        },
         { type: 'separator' },
         {
           label: '电脑空闲 3 分钟后入睡',
@@ -171,17 +213,34 @@ function menu() {
     ...(__VOICED__
       ? [
           {
-            label: '语音音量',
-            submenu: [0, 35, 65, 100].map((v) => ({
-              label: v ? v + '%' : '静音',
-              type: 'radio',
-              checked: volume === v,
-              click: () => {
-                volume = v
-                send('level', volume)
-                remember()
-              },
-            })),
+            label: '日语配音',
+            submenu: [
+              ...(banks.length > 1 ? [...banks.map((id) => ({
+                label: '音色 ' + id.slice(1) + ' 号',
+                type: 'radio',
+                checked: bank === id,
+                click: () => {
+                  bank = id
+                  send('bank', id)
+                  if (volume === 0) {
+                    volume = 65
+                    send('level', volume)
+                  }
+                  remember()
+                },
+              })),
+              { type: 'separator' }] : []),
+              ...[0, 35, 65, 100].map((v) => ({
+                label: v ? v + '%' : '静音',
+                type: 'radio',
+                checked: volume === v,
+                click: () => {
+                  volume = v
+                  send('level', volume)
+                  remember()
+                },
+              })),
+            ],
           },
         ]
       : []),
@@ -267,6 +326,7 @@ function menu() {
       label: '回到主屏中央',
       click: recall,
     },
+    ...updateItems(),
     { label: '退出小梵', click: () => app.quit() },
   ])
 }
@@ -291,7 +351,7 @@ function invite() {
     webPreferences: prefs('invite'),
   })
   invitation = board
-  send('choose')
+  send('choose', 'invitation')
   let answer = 'cancel'
   const dismiss = () => {
     if (!board.isDestroyed()) board.close()
@@ -375,7 +435,13 @@ function configure(arrive = false) {
   }
   at = bound(at.x, at.y, area, w)
   placeAtAnchor()
-  send('config', { area, w, at, arrive, settings: { mode, react: react && !selftest, volume, dialogues } })
+  send('config', {
+    area,
+    w,
+    at,
+    arrive,
+    settings: { mode, react: react && !selftest, bank, volume, dialogues },
+  })
   syncTray()
 }
 function lock(nav) {
@@ -402,11 +468,12 @@ async function startWaylandFallback() {
   })
   const icon = nativeImage.createFromPath(join(base, 'icon.png'))
   win.setIcon(icon)
-  const fallbackMenu = () =>
+  fallbackMenu = () =>
     Menu.buildFromTemplate([
       { label: '小梵桌宠 · 应用内模式（Wayland）', enabled: false },
       { label: '显示窗口', click: recall },
       { type: 'separator' },
+      ...updateItems(),
       { label: '退出小梵', click: () => app.quit() },
     ])
   tray = new Tray(icon.resize({ width: 32, height: 32 }))
@@ -422,6 +489,16 @@ function setClickThrough(ignore) {
   else win.setIgnoreMouseEvents(ignore, ignore ? { forward: true } : undefined)
 }
 app.whenReady().then(async () => {
+  if (!selftest && process.arch === 'x64' && (linux || process.platform === 'win32'))
+    updateItems = updateMenu({
+      app,
+      shell,
+      dialog,
+      prefsFile,
+      remember,
+      settings: updates,
+      refresh: () => syncTray(),
+    })
   if (waylandFallback) {
     if (selftest) throw Error('Wayland 原生环境无法定位桌面窗口，请通过 X11/XWayland 运行桌面自测')
     await startWaylandFallback()
@@ -526,7 +603,7 @@ app.whenReady().then(async () => {
   await win.loadFile(join(base, 'pet.html'))
 })
 app.on('before-quit', () => {
-  if (!waylandFallback && label !== '落地问候') remember()
+  if (waylandFallback || label !== '落地问候') remember()
   clearInterval(interval)
   clearInterval(idlePoll)
   clearTimeout(timer)
