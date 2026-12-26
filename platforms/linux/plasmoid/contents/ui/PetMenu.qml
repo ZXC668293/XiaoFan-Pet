@@ -49,6 +49,26 @@ Rectangle {
     signal configureRequested()
     signal dismissRequested()
 
+    readonly property var tricksActions: [
+        { label: "捂脸偷看", key: "peek" },
+        { label: "抱住光标", key: "pointerHug" },
+        { label: "趴着伸懒腰", key: "stretch" },
+        { label: "抱紧关机键", key: "powerHug" },
+        { label: "盖个爪印", key: "pawPrint" },
+        { label: "变出金钥匙", key: "magicKey" },
+        { label: "倒扣玻璃杯", key: "glassTrick" },
+        { label: "摇杆夹娃娃", key: "joystick" }
+    ]
+    readonly property var momentsActions: [
+        { label: "变出猫耳", key: "catEars" },
+        { label: "长出兔耳", key: "rabbit" },
+        { label: "偷吃爆米花", key: "popcorn" },
+        { label: "偷翻日记", key: "diary" },
+        { label: "探头登场", key: "popUp" },
+        { label: "摘星送你", key: "starPick" },
+        { label: "跳起来欢呼", key: "cheerJump" },
+        { label: "圣诞星愿", key: "snowWish" }
+    ]
     readonly property var theatreActions: [
         { label: "歪头敬你一杯", key: "offer" },
         { label: "闭眼回味", key: "savor" },
@@ -63,6 +83,12 @@ Rectangle {
         { label: "蹭蹭冒心", key: "snuggle" },
         { label: "小跳急刹", key: "dash" },
         { label: "抓住小箭头", key: "catch" }
+    ]
+    // The packager sets this count from the validated, bundled voice tracks.
+    readonly property int voiceBankCount: 0
+    readonly property var voiceActions: [
+        { label: "日语配音", key: "toggleVoice" },
+        { label: "切换音色", key: "toggleBank" }
     ]
     readonly property var moreActions: [
         { label: "再来一次登场", key: "entry" },
@@ -173,6 +199,54 @@ Rectangle {
                 }
 
                 Text {
+                    text: "桌面把戏"
+                    font.bold: true
+                    font.pixelSize: 13
+                    color: "#8f3b65"
+                    topPadding: 4
+                }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: 5
+                    rowSpacing: 4
+                    Repeater {
+                        model: root.tricksActions
+                        delegate: PinkButton {
+                            Layout.fillWidth: true
+                            text: modelData.label
+                            font.pixelSize: 12
+                            implicitHeight: 28
+                            onClicked: root.actRequested(modelData.key)
+                        }
+                    }
+                }
+
+                Text {
+                    text: "奇遇时刻"
+                    font.bold: true
+                    font.pixelSize: 13
+                    color: "#8f3b65"
+                    topPadding: 4
+                }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: 5
+                    rowSpacing: 4
+                    Repeater {
+                        model: root.momentsActions
+                        delegate: PinkButton {
+                            Layout.fillWidth: true
+                            text: modelData.label
+                            font.pixelSize: 12
+                            implicitHeight: 28
+                            onClicked: root.actRequested(modelData.key)
+                        }
+                    }
+                }
+
+                Text {
                     text: "小梵剧场"
                     font.bold: true
                     font.pixelSize: 13
@@ -233,7 +307,7 @@ Rectangle {
                     columnSpacing: 5
                     rowSpacing: 4
                     Repeater {
-                        model: root.moreActions
+                        model: root.voiceActions.slice(0, root.voiceBankCount).concat(root.moreActions)
                         delegate: PinkButton {
                             Layout.fillWidth: true
                             text: modelData.label

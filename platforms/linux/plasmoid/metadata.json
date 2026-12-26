@@ -8,15 +8,15 @@
       }
     ],
     "Category": "Fun and Games",
-    "Description": "住在 KDE Plasma 桌面上的小梵桌宠：小梵剧场 13 个动作、日常互动、对话气泡与桌面漫步。",
-    "Description[zh_CN]": "住在 KDE Plasma 桌面上的小梵桌宠：小梵剧场 13 个动作、日常互动、对话气泡与桌面漫步。",
+    "Description": "小梵桌宠带来 29 个剧场与互动动作，支持对话气泡、桌面漫步和日常互动。",
+    "Description[zh_CN]": "小梵桌宠带来 29 个剧场与互动动作，支持对话气泡、桌面漫步和日常互动。",
     "EnabledByDefault": true,
     "Icon": "/icons/xiaofan.png",
     "Id": "org.xiaofan.pet",
     "License": "GPL-3.0-only",
     "Name": "小梵桌宠",
     "Name[zh_CN]": "小梵桌宠",
-    "Version": "0.2.8",
+    "Version": "0.2.9",
     "Website": "https://github.com/ZXC668293/XiaoFan-Pet"
   },
   "X-Plasma-API-Minimum-Version": "6.0"

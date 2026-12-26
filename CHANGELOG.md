@@ -1,5 +1,11 @@
 # 版本记录
 
+## Linux 0.2.9 · 待实机验收
+
+- 新增「桌面把戏」「奇遇时刻」两组共 16 个动作，保留原 13 个剧场动作。桌面与 Plasma 共用 165 句气泡与可选的对应配音，默认静音。
+- Electron 新增手动检查与可选每日检查。AppImage 与 deb 按格式分别选择，核验完成后交由用户安装。Plasma 仍使用 KDE 渠道。
+- [Linux 构建与复核](platforms/linux/README.md) · [可选配音](docs/development.md#可选配音)。
+
 ## 2026-12-22 · Linux 跨平台适配
 
 - 新增 `platforms/linux/`：Linux x64 可构建 AppImage、Debian `.deb` 和 KDE Plasma 6 `.plasmoid` 三种分发形式。

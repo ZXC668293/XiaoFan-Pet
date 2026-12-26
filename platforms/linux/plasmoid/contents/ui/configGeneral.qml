@@ -37,7 +37,7 @@ KCM.SimpleKCM {
         }
 
         QQC2.Label {
-            text: "右键点击小梵可以打开动作菜单，拖动她可以换个位置。桌宠始终离线运行，无语音，不收集任何数据。"
+            text: "右键小梵打开动作菜单，拖动她可以换个位置。含配音的版本可在「更多动作」里开关日语配音。组件离线运行。"
             font: Kirigami.Theme.smallFont
             opacity: 0.8
             wrapMode: Text.WordWrap

@@ -1,7 +1,7 @@
 import { build } from 'esbuild'
-import { mkdirSync, copyFileSync, writeFileSync, lstatSync } from 'node:fs'
+import { mkdirSync, copyFileSync, writeFileSync, lstatSync, readdirSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { assets } from './verify.mjs'
+import { assets, voiced, voiceSet, voiceDurations } from './verify.mjs'
 import masks from '../assets/hit-masks.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 
@@ -11,7 +11,13 @@ export const release = process.argv.includes('--release')
 if (release && (web || plasmoid)) throw Error('Release packaging requires the desktop build')
 export const product = release ? '小梵桌宠' : '小梵桌宠 · 开发版'
 export const appName = release ? 'xiaofan-nocturne' : pkg.name
-export const output = release ? '.build/release' : web ? '.build/web' : plasmoid ? '.build/plasmoid' : '.build/app'
+export const output = release
+  ? '.build/release'
+  : web
+    ? '.build/web'
+    : plasmoid
+      ? '.build/plasmoid'
+      : '.build/app'
 const src = 'desktop/roam/'
 function createDirectory(dir) {
   if (dir.includes('/')) createDirectory(dirname(dir).replaceAll('\\', '/'))
@@ -19,6 +25,15 @@ function createDirectory(dir) {
   if (!lstatSync(dir).isDirectory()) throw Error('Build target is not a directory: ' + dir)
 }
 createDirectory(output + '/clips/frames')
+if (voiced) {
+  createDirectory(output + '/voices')
+  const wanted = new Set(assets.filter((p) => p.startsWith('assets/voices/')))
+  for (const name of readdirSync(output + '/voices')) {
+    if (!wanted.has('assets/voices/' + name))
+      throw Error('输出目录残留其他音色或文件，请在干净目录重新构建。')
+  }
+} else if (lstatSync(output + '/voices', { throwIfNoEntry: false }))
+  throw Error('检测到旧语音目录，请在干净的构建目录生成静音版。')
 export const files = []
 function emit(name, bytes, from) {
   const path = output + '/' + name
@@ -39,7 +54,9 @@ async function bundle(entry, dest, node = false) {
     minify: !node,
     external: node ? ['electron'] : [],
     define: {
-      __VOICED__: 'false',
+      __VOICED__: String(voiced),
+      __VOICE_SET__: JSON.stringify(voiceSet),
+      __VOICE_DURATIONS__: JSON.stringify(voiceDurations),
       __APP_NAME__: JSON.stringify(appName),
       __PRODUCT__: JSON.stringify(product),
       ...(!node ? { __MASKS__: JSON.stringify(masks) } : {}),
@@ -56,7 +73,15 @@ if (web) {
 } else {
   await bundle('main.mjs', 'main.cjs', true)
   await bundle('invite-window.mjs', 'invite.js')
-  for (const f of ['choose.cjs', 'choose.html', 'invite.cjs', 'invite.html', 'preload.cjs', 'pet.html', 'preview.html'])
+  for (const f of [
+    'choose.cjs',
+    'choose.html',
+    'invite.cjs',
+    'invite.html',
+    'preload.cjs',
+    'pet.html',
+    'preview.html',
+  ])
     emit(f, null, src + f)
   emit(
     'package.json',
