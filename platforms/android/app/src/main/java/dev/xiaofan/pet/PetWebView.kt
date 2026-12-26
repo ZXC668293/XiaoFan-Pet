@@ -34,6 +34,7 @@ object PetWebViewFactory {
         val webView = WebView(themed)
         webView.settings.apply {
             javaScriptEnabled = true
+            blockNetworkLoads = true
             domStorageEnabled = false
             databaseEnabled = false
             allowFileAccess = false
@@ -91,6 +92,7 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
         val path = Uri.decode(url.path ?: "").trimStart('/')
         if (path.isEmpty() || path.contains("..") || path.contains('\\')) return false
         if (path in PetWebViewFactory.allowedRoots) return true
+        if (path.startsWith("voices/")) return Regex("voices/[A-Za-z0-9_]+[.]wav").matches(path)
         if (!path.startsWith("clips/")) return false
         return path.endsWith(".webm", true) || path.endsWith(".webp", true)
     }
@@ -102,6 +104,7 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
             "js" -> "application/javascript"
             "json" -> "application/json"
             "png" -> "image/png"
+            "wav" -> "audio/wav"
             "webp" -> "image/webp"
             "svg" -> "image/svg+xml"
             "webm" -> "video/webm"

@@ -54,6 +54,12 @@ if (!existsSync('.build/plasmoid/index.html')) throw Error('Plasmoid build is mi
 rmSync(workRoot, { recursive: true, force: true })
 mkdirSync(staging, { recursive: true })
 copyTree(srcPkg, staging)
+const voiceDir='.build/plasmoid/voices'
+const banks=existsSync(voiceDir)?new Set(readdirSync(voiceDir).map(f=>f.split('_')[0])):new Set()
+const menuFile=join(staging,'contents/ui/PetMenu.qml')
+writeFileSync(menuFile, readFileSync(menuFile,'utf8').split('\n').filter(line=>
+  (banks.size>0 || !line.includes('key: "toggleVoice"')) &&
+  (banks.size>1 || !line.includes('key: "toggleBank"'))).join('\n'))
 rmSync(join(staging, 'plugin'), { recursive: true, force: true })
 copyTree('.build/plasmoid', join(staging, 'contents', 'pet'))
 

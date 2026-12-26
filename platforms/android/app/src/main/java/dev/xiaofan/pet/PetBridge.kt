@@ -8,6 +8,7 @@ interface PetHost {
     fun setScale(scale: Float)
     fun setAlwaysOnTop(enabled: Boolean)
     fun setDialogues(enabled: Boolean)
+    fun setVoiceEnabled(enabled: Boolean)
     fun setMenuY(value: Float)
     fun requestAccessibility()
     fun useOverlayMode()
@@ -18,6 +19,12 @@ interface PetHost {
 }
 
 class PetBridge(private val host: PetHost) {
+    @JavascriptInterface
+    fun versionOptions() {
+        val activity = host as? MainActivity ?: return
+        activity.runOnUiThread { activity.showVersionOptions() }
+    }
+
     @JavascriptInterface
     fun state(): String = host.stateJson()
 
@@ -32,6 +39,11 @@ class PetBridge(private val host: PetHost) {
     @JavascriptInterface
     fun setAlwaysOnTop(enabled: Boolean) {
         host.setAlwaysOnTop(enabled)
+    }
+
+    @JavascriptInterface
+    fun setVoiceEnabled(enabled: Boolean) {
+        host.setVoiceEnabled(enabled)
     }
 
     @JavascriptInterface

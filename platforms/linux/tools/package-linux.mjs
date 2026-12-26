@@ -265,9 +265,9 @@ Section: games
 Priority: optional
 Homepage: https://github.com/ZXC668293/XiaoFan-Pet
 Description: ${summary}
- 小梵桌宠是《酒鬼女神的酒诡》的非官方同人桌宠，完全离线运行：
+ 小梵桌宠是《酒鬼女神的酒诡》的非官方同人桌宠，默认离线运行：
  透明桌面窗口、八方向行走、碰杯与摸头互动、中文气泡，以及
- 「小梵剧场」的 13 个动作。无语音、无遥测。
+ 剧场与新动作共 17 项。可选版本检查，无遥测。
  .
  本包为 ${release ? '正式' : '开发测试'}版（${pkg.version}），使用独立的用户配置目录。
 `

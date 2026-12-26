@@ -22,6 +22,10 @@ class PetPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_USE_ACCESSIBILITY, false)
         set(value) = prefs.edit().putBoolean(KEY_USE_ACCESSIBILITY, value).apply()
 
+    var voiceEnabled: Boolean
+        get() = prefs.getBoolean(KEY_VOICE_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_VOICE_ENABLED, value).apply()
+
     var dialogues: Boolean
         get() = prefs.getBoolean(KEY_DIALOGUES, true)
         set(value) = prefs.edit().putBoolean(KEY_DIALOGUES, value).apply()
@@ -56,6 +60,7 @@ class PetPrefs(context: Context) {
         const val KEY_ALWAYS_ON_TOP = "always_on_top"
         const val KEY_PET_ENABLED = "pet_enabled"
         const val KEY_USE_ACCESSIBILITY = "use_accessibility"
+        const val KEY_VOICE_ENABLED = "voice_enabled"
         const val KEY_DIALOGUES = "dialogues"
         const val KEY_MENU_Y = "menu_y"
         const val KEY_FIRST_RUN_DONE = "first_run_done"

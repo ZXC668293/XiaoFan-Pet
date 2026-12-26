@@ -13,8 +13,8 @@ android {
         applicationId = "dev.xiaofan.pet.theatre"
         minSdk = 33
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.8-android.4"
+        versionCode = 8
+        versionName = "0.2.9-android.8"
     }
 
     sourceSets {
@@ -22,7 +22,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("webm", "webp", "png")
+        noCompress += listOf("webm", "webp", "png", "wav")
     }
 
     compileOptions {

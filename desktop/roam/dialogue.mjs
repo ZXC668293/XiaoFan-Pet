@@ -1,61 +1,26 @@
 import { cues } from './perform.mjs'
-import gestures from './gestures.json' with { type: 'json' }
+import captions from './captions.json' with { type: 'json' }
 import { ground, size } from '../../tools/fan/directions.mjs'
 
 // Reserve equal room above and below. The canvas and hit masks keep their original size.
 export const margin = 78
-export const lines = {
-  entry: ['亲爱的，我落地啦！', '这格任务栏归我啦。', '接住我了呀，亲爱的。'],
-  pat: ['嗯……就摸这里。', '角旁边，很痒啦。', '手心暖呼呼的。'],
-  more: ['再摸一下。就一下！', '不许停，换这边。', '这边也要嘛。'],
-  lift: ['哇！杯子要洒啦！', '慢点呀，亲爱的！', '谁准你拎我的？'],
-  sip: ['嘘，只抿一小口。', '碰个杯？你喝茶。', '就剩一点点了……'],
-  tipsy: ['我才没醉，是桌面在晃。', '怎么有两个亲爱的？', '任务栏，别晃了嘛。'],
-  look: ['嗯？叫我吗？', '偷偷看我干嘛呀？', '尾巴不许碰哦。'],
-  call: ['亲爱的，看这边。', '猜猜我在等谁？', '忙完了陪陪我嘛。'],
-  heart: ['这颗心，点一下嘛。', '送你的，快接住呀。', '点点它，有惊喜哦。'],
-  jealous: ['哼，还说不需要我？', '你刚才在看谁呀？', '那我可要吃醋了。'],
-  hesitate: ['刚刚犹豫了吧？', '我都看见了哦。'],
-  ignored: ['又不理我……哼。', '看了两次，还不摸摸我？'],
-  yawn: ['哈啊……眼皮好重。', '借你的桌面眯一会儿。'],
-  wake: ['唔……你回来啦。', '再给我五分钟嘛。'],
-  bye: ['明天也要见我哦。', '晚安，亲爱的。'],
-  point: ['点点我的指尖，带我去吧。', '想去哪儿？点我的手指。'],
-  pointPreview: ['看那边，亲爱的。', '嘘，快看那边！'],
-  smile: ['嗯哼，再夸一句？', '听见啦。再说一遍嘛。', '哪有……好吧，是有点可爱。'],
-  shush: ['嘘，这是我们的秘密。', '嘘……我偷偷陪着你。', '放心，我一个字都不说。'],
-  toast: ['来，点一下我的杯子！', '碰个杯？点点杯沿。', '亲爱的，点杯子陪我嘛。'],
-  cheers: ['叮！这杯敬今天的你。', '碰到啦！许个愿吧。', '约好啦，明天也见。'],
-  missed: ['哎，手都举酸啦。', '下次你先举杯哦。', '杯子在这儿呀……'],
-  poke: ['喂，脸都戳扁了！', '不许捏……哼！', '换我戳你一下，敢吗？'],
-  offer: ['这一杯，留给你啦。', '今天也辛苦啦，亲爱的。'],
-  savor: ['等一下……还有点甜。', '嘘，让我再回味一下。'],
-  startle: ['咦？刚才谁动了杯子？', '哇！差点洒出来！'],
-  balance: ['一只脚也能站稳……哎呀！', '说好不许笑的！'],
-  sober: ['等等，我刚说到哪儿了？', '啊！忘了给你留一口。'],
-  piano: ['第一排只留给你。', '猜猜我在弹哪首？'],
-  greet: ['嘿，接到我的心了吗？', '亲爱的，这边这边！'],
-  paint: ['给你画一片小夜空。', '别动，最后一笔啦！'],
-  glare: ['哼，我转过去了。', '等你哄我，我才回头。'],
-  wink: ['收到暗号就眨眨眼。', '只给你看一眼哦。'],
-  snuggle: ['嘿嘿，再蹭一下。', '喜欢你摸摸我的头。'],
-  dash: ['让一让，我刹不住啦！', '看我一跳……哎呀！'],
-  catch: ['抓到你啦！', '借你的小箭头挠挠痒。'],
-  go: ['好嘛，走给你看。', '那儿吗？等我一下。'],
-  reverse: ['又改主意啦？', '好好好，往回走。'],
-  home: ['回我的老位置喽。', '任务栏，我回来啦。'],
-}
+// A single set of keys drives spoken captions and the silent fallback.
+// Both modes keep all the original replies, including direct movement controls.
+export const lines = Object.fromEntries(
+  Object.entries(cues).map(([key, [, ...ids]]) => [key, ids.map((id) => captions[id])]),
+)
 export function linePicker(random = Math.random) {
   const previous = new Map()
   return (key) => {
-    const pool = lines[key].filter((t) => t !== previous.get(key))
+    const options = lines[key]
+    const pool = options.length > 1 ? options.filter((t) => t !== previous.get(key)) : options
     const text = pool[Math.floor(random() * pool.length)]
     previous.set(key, text)
     return text
   }
 }
 
-export function dialogue(parent, native) {
+export function dialogue(parent, native, speech) {
   const node = document.createElement('div')
   node.id = 'fan-dialogue'
   node.setAttribute('role', 'status')
@@ -91,11 +56,15 @@ export function dialogue(parent, native) {
   const pick = linePicker()
   let enabled = true,
     timer,
+    remaining = 0,
+    expiresAt = 0,
+    paused = false,
     key = '',
     fired = false,
     loc
   function hide() {
     clearTimeout(timer)
+    remaining = 0
     node.hidden = true
     node.textContent = ''
   }
@@ -110,11 +79,11 @@ export function dialogue(parent, native) {
     node.style.left = x + 'px'
     node.style.top = (below ? y + (w * ground) / size + 10 : y - node.offsetHeight - 5) + 'px'
   }
-  function say(action) {
+  function display(action, caption) {
     if (!enabled || !loc || !lines[action]) return
     hide()
-    const text = pick(action),
-      ms = 2100 + text.length * 75
+    const text = caption || pick(action),
+      ms = Math.max(2100 + text.length * 75, speech.durationMs() + 430)
     node.dataset.mood = ['ignored', 'jealous', 'hesitate', 'poke', 'missed'].includes(action)
       ? 'pout'
       : ['yawn', 'wake', 'bye'].includes(action)
@@ -128,31 +97,46 @@ export function dialogue(parent, native) {
     void node.offsetWidth
     node.hidden = false
     place(loc.at, loc.w, loc.area)
-    timer = setTimeout(hide, ms)
+    remaining = ms
+    expiresAt = performance.now() + remaining
+    if (!paused) timer = setTimeout(hide, remaining)
+  }
+  function start(action) {
+    pause(false)
+    key = action === 'point' && !native && !window.__FAN_PICK__ ? 'pointPreview' : action
+    fired = false
+    speech.start(key)
+    if (action !== 'idle') hide()
+  }
+  // Select one take when the matching frame is painted, even with text hidden.
+  // Menu replies and video replies go through the same path, never pick twice.
+  function show(i) {
+    if (fired || !cues[key] || i < cues[key][0]) return
+    fired = true
+    speech.show(i)
+    display(key, speech.caption())
+  }
+  function say(action) {
+    start(action)
+    if (cues[key]) show(cues[key][0])
+  }
+  function pause(value) {
+    if (paused === value) return
+    paused = value
+    node.style.animationPlayState = paused ? 'paused' : 'running'
+    if (node.hidden) return
+    clearTimeout(timer)
+    if (paused) remaining = Math.max(0, expiresAt - performance.now())
+    else {
+      expiresAt = performance.now() + remaining
+      timer = setTimeout(hide, remaining)
+    }
   }
   return {
-    place,
-    hide,
-    say,
+    place, hide, say, start, show, pause,
     enable(v) {
       enabled = !!v
       if (!enabled) hide()
-    },
-    start(action) {
-      key = action
-      fired = false
-      if (action !== 'idle') hide()
-    },
-    show(i) {
-      if (fired || !lines[key]) return
-      const cue = key === 'ignored' ? 'hesitate' : key
-      const first = gestures[cue]?.cue ?? cues[cue]?.[0]
-      if (first === undefined || i < first) return
-      fired = true
-      say(!native && key === 'point' ? 'pointPreview' : key)
-    },
-    pause(v) {
-      node.style.animationPlayState = v ? 'paused' : 'running'
     },
   }
 }

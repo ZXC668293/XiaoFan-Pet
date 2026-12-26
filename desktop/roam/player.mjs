@@ -15,8 +15,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const stage = document.querySelector('#stage')
 const pet = document.getElementById('fan')
 const host = pet.getContext('2d', { willReadFrequently: !!native })
-const speech = voicePlayer('./voices/', __VOICED__, status)
-const bubble = dialogue(stage || document.body, !!native)
+const speech = voicePlayer('./voices/', __VOICE_SET__, status, __VOICE_DURATIONS__)
+const bubble = dialogue(stage || document.body, !!native, speech)
 if (native) Object.assign(pet.style, { position: 'absolute', top: margin + 'px', left: '0' })
 // The canvas keeps the last pose while the next source opens. Pausing a
 // different element per action leaves Chromium's VP9 frame pools alive.
@@ -109,6 +109,13 @@ function render(el, stamp = el.currentTime, footOffset = 0) {
   }
 }
 let playTurnNext = true
+let lastWander = -Infinity
+function strollLine() {
+  const now = performance.now()
+  if (now - lastWander < 60000) return 'quiet'
+  lastWander = now
+  return 'wander'
+}
 function next() {
   clearTimeout(alarm)
   if (mode === 'off' || paused || drag || choosing || take || lift || current?.dataset.action !== 'idle')
@@ -116,7 +123,7 @@ function next() {
   alarm = setTimeout(
     () => {
       if (mode === 'rail') {
-        if (at.y < area.y + area.height - 2) return home()
+        if (at.y < area.y + area.height - 2) return home(strollLine())
         const mid = area.x + area.width * 0.5
         // A voluntary rightward stroll can use the entire unscaled shot.
         // Do not overshoot a point explicitly chosen by the user.
@@ -124,10 +131,10 @@ function next() {
         if (at.x <= mid && room >= (peak * w) / size) {
           const useTurn = playTurnNext
           playTurnNext = !playTurnNext
-          if (useTurn) return play('turn')
+          if (useTurn) return play('turn', strollLine())
         }
         const dx = w * (0.72 + Math.random() * 1.3) * (at.x > mid ? -1 : 1)
-        walk({ x: at.x + dx, y: area.y + area.height })
+        walk({ x: at.x + dx, y: area.y + area.height }, strollLine())
       } else {
         const point = () => ({
           x: area.x + Math.random() * area.width,
@@ -139,7 +146,7 @@ function next() {
           const d = Math.hypot(at.x - p.x, at.y - p.y)
           if (d > w * 0.48 && d < w * 2.55) break
         }
-        walk(p)
+        walk(p, strollLine())
       }
     },
     native ? 13000 + Math.random() * 12000 : 1250,
@@ -178,13 +185,12 @@ function limits() {
     b = bound(Infinity, Infinity, area, w)
   return { left: a.x, right: b.x, top: a.y, bottom: b.y }
 }
-function beginStride(seq, goal, onArrival = null, stopping = false) {
+function beginStride(seq, goal, response = 'go', stopping = false) {
   doze = ''
   const visible = stride?.shown
   cancel()
-  speech.start('walk')
-  bubble.start('walk')
   if (!seq.length) return play('idle')
+  bubble.start(stopping ? 'quiet' : response)
   paused = false
   current = null
   route = { from: { ...at }, to: { ...goal }, horizontal: at.y === goal.y }
@@ -203,8 +209,7 @@ function beginStride(seq, goal, onArrival = null, stopping = false) {
     if (!paused && !choosing && time >= due) {
       const next = drive.index + 1
       if (next >= seq.length) {
-        if (onArrival) onArrival()
-        else play('idle')
+        play('idle')
         return
       }
       const pose = seq[next]
@@ -243,6 +248,8 @@ function beginStride(seq, goal, onArrival = null, stopping = false) {
         drive.index = next
         drawTile(img, side, i, feet(side, i))
         position({ x: pose.x, y: pose.y })
+        // Render first. A rejected move, a loading atlas or a braking pose is silent.
+        if (next === 0 && !stopping) bubble.show(0)
         const ms = 1000 / (hz * pose.rate)
         due = Math.max(due + ms, time + ms - 16)
       }
@@ -273,7 +280,7 @@ function strideDemo() {
   const out = planStride(start, target, w)
   const back = planStride(target, start, w)
   if (!native) document.querySelector('#marker').hidden = true
-  beginStride([...out, ...back], start)
+  beginStride([...out, ...back], start, 'demo')
 }
 const asleep = () => ['yawn', 'sleep'].includes(current?.dataset.action)
 let doze = '',
@@ -294,7 +301,13 @@ function wake() {
   play('wake', doze === 'auto' ? 'quiet' : 'wake')
 }
 let fromHeart = false
+function askInvitation() {
+  bubble.start('quiet')
+  speech.start('invitation')
+  speech.show(0)
+}
 function answer(choice) {
+  speech.start('quiet')
   const alreadyOffered = fromHeart
   fromHeart = false
   choosing = false
@@ -313,6 +326,7 @@ function invite(gift = false) {
   bubble.hide()
   if (native) return native.invite()
   choosing = true
+  askInvitation()
   showInvitation(answer, './icon.png')
 }
 function act(key) {
@@ -328,7 +342,7 @@ function act(key) {
     const seq = planTour(at, w, limits())
     if (!seq.length) return strideDemo()
     if (!native) document.querySelector('#marker').hidden = true
-    return beginStride(seq, { ...at })
+    return beginStride(seq, { ...at }, 'tour')
   }
   if (key === 'invite') return invite()
   if (key === 'wake' || (key === 'look' && asleep())) return wake()
@@ -372,8 +386,7 @@ function turnNow() {
     const d = (w * 1.35) / Math.hypot(h, v)
     const dest = bound(at.x - h * d, at.y - v * d, area, w)
     if (Math.hypot(dest.x - at.x, dest.y - at.y) < 3) return stopStride()
-    walk(dest)
-    return bubble.say('reverse')
+    return walk(dest, 'reverse')
   }
   if (!take || !requestTurn(take)) return
   if (!native) document.querySelector('#reverse').hidden = true
@@ -402,7 +415,6 @@ function cupAction(x, y) {
 function clink() {
   if (clinkAt >= 0 || current?.dataset.action !== 'toast') return
   clinkAt = offset / 512
-  bubble.start('quiet')
   bubble.say('cheers')
   status('碰杯成功')
 }
@@ -431,7 +443,6 @@ function play(key, line = key, invited = false, follow = null) {
     lastPat = -Infinity
   }
   if (!['yawn', 'sleep'].includes(key)) doze = ''
-  speech.start(line === 'ignored' ? 'hesitate' : line)
   bubble.start(line)
   const floor = at.y
   if (!native) document.querySelector('#marker').hidden = true
@@ -526,7 +537,6 @@ function play(key, line = key, invited = false, follow = null) {
       if (doze === 'nap' && breaths >= 2) return wake()
     }
     lastTime = meta.mediaTime
-    speech.show(Math.round(meta.mediaTime * hz))
     if (!choosing) bubble.show(Math.round(meta.mediaTime * hz))
     let y = key === 'tipsy' ? -4 : 0
     if (key === 'entry') {
@@ -571,7 +581,7 @@ function play(key, line = key, invited = false, follow = null) {
     }
   })
 }
-function walk(point) {
+function walk(point, response = 'go') {
   settle()
   let to = bound(point.x, point.y, area, w)
   const dx = to.x - at.x,
@@ -588,10 +598,10 @@ function walk(point) {
     marker.style.left = to.x + 'px'
     marker.style.top = to.y + 'px'
   }
-  beginStride(planStride(at, to, w, stride?.shown, limits()), to)
+  beginStride(planStride(at, to, w, stride?.shown, limits()), to, response)
 }
-function home() {
-  walk({ x: at.x, y: area.y + area.height })
+function home(response = 'home') {
+  walk({ x: at.x, y: area.y + area.height }, response)
 }
 function setMode(m) {
   mode = m
@@ -625,6 +635,7 @@ function configure(d) {
   if (d.settings) {
     mode = d.settings.mode
     react = d.settings.react
+    speech.select(d.settings.bank)
     speech.level(d.settings.volume)
     bubble.enable(d.settings.dialogues)
   }
@@ -685,7 +696,6 @@ function grab(demo = false) {
   paused = false
   drag = !demo
   current = null
-  speech.start('lift')
   bubble.start('lift')
   if (!native) {
     document.querySelector('#pause').textContent = '暂停'
@@ -722,7 +732,6 @@ function grab(demo = false) {
           status({ raise: '被提起来了', kick: '悬空蹬腿', release: '松手', land: '站稳啦' }[lastPhase])
         }
         drawTile(img, 'lift', lift.i, liftOffset(lift))
-        speech.show(lift.i)
         if (!choosing) bubble.show(lift.i)
         const ms = 1000 / (hz * liftRate(lift))
         due = Math.max(due + ms, time + ms - 14)
@@ -832,6 +841,7 @@ if (native) {
       if (p < 4 && doze === 'auto') wake()
     }
     if (key === 'answer') answer(p)
+    if (key === 'bank') speech.select(p)
     if (key === 'level') speech.level(p)
     if (key === 'react') {
       react = !!p
@@ -841,18 +851,13 @@ if (native) {
     if (key === 'drop' && pointer) release()
     if (key === 'mode') setMode(p)
     if (key === 'dialogues') bubble.enable(p)
-    if (key === 'go') {
-      walk(p)
-      if (stride) bubble.say('go')
-    }
-    if (key === 'home') {
-      home()
-      if (stride) bubble.say('home')
-    }
+    if (key === 'go') walk(p)
+    if (key === 'home') home()
     if (key === 'act') act(p)
     if (key === 'turnNow') turnNow()
     if (key === 'choose') {
-      bubble.start('quiet')
+      if (p === 'invitation') askInvitation()
+      else bubble.start('quiet')
       choosing = true
       clearTimeout(alarm)
     }
@@ -919,7 +924,15 @@ if (native) {
     hit = false
     observe(false)
   }
+  const tone=document.getElementById('voiceStyle')
+  if(tone && Object.keys(__VOICE_SET__).length>1){
+    tone.hidden=false
+    const sync=()=>{tone.textContent='音色 · '+speech.info().bank.slice(1)+' 号'}
+    sync()
+    tone.onclick=()=>{speech.select(speech.info().bank==='v3'?'v2':'v3');sync()}
+  }
   const sound = document.querySelector('#voice')
+  if (!__VOICED__) sound.hidden = true
   sound.onclick = () => {
     const v = !speech.info().enabled
     speech.enable(v)
@@ -954,7 +967,7 @@ if (native) {
   }
   document.getElementById('reverse').onclick = turnNow
   document.getElementById('pause').onclick = togglePause
-  document.getElementById('home').onclick = home
+  document.getElementById('home').onclick = () => home()
   window.review = () => ({
     at,
     mode,
@@ -985,6 +998,10 @@ if (native) {
   // Android 外壳复用预览播放器，只通过这组固定入口调整布局和对话显示。
   window.__FAN_APP__ = {
     configure: (d) => configure(d),
+    hasVoice: __VOICED__,
+    banks: Object.keys(__VOICE_SET__),
+    setBank: (v) => speech.select(v),
+    setVoice: (v) => speech.level(v ? 65 : 0),
     setDialogues: (v) => bubble.enable(!!v),
     act: (k) => act(k),
     go: (p) => walk(p),

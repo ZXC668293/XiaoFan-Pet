@@ -89,13 +89,13 @@ function applyConfig() {
     settings: {
       mode: desired.mode || 'off',
       react: desired.react !== false,
-      volume: 65,
+      volume: voice ? 65 : 0,
+      bank: selected,
       dialogues: desired.dialogues !== false,
     },
   })
   app().setDialogues(desired.dialogues !== false)
-  if (desired.groundClick !== undefined)
-    window.__FAN_NO_GROUND_CLICK__ = !desired.groundClick
+  if (desired.groundClick !== undefined) window.__FAN_NO_GROUND_CLICK__ = !desired.groundClick
 }
 
 function currentMask() {
@@ -147,6 +147,8 @@ function poll() {
   })
 }
 
+let voice = false
+let selected = Object.keys(__VOICE_SET__)[0]
 window.__FAN_PLASMA__ = {
   configure: (cfg) => {
     const prev = app()?.review?.()
@@ -156,7 +158,19 @@ window.__FAN_PLASMA__ = {
     desired = cfg
     applyConfig()
   },
-  act: (key) => app()?.act(key),
+  act: (key) => {
+    if (key === 'toggleBank') {
+      selected = selected === 'v3' ? 'v2' : 'v3'
+      app()?.setBank(selected)
+      return
+    }
+    if (key === 'toggleVoice') {
+      voice = !voice
+      app()?.setVoice(voice)
+      return
+    }
+    app()?.act(key)
+  },
   go: (p) => app()?.go(p),
   home: () => app()?.home(),
   turnNow: () => app()?.turnNow(),

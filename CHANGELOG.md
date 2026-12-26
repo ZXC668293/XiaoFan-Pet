@@ -1,5 +1,11 @@
 # 版本记录
 
+## 2026-12-26 · 0.2.9
+
+- Windows 与 Android 剧场版新增两组 16 个动作。60 种情境对应 165 条原创日语合成配音，首次运行默认关闭。安卓记住配音开关。
+- 增加手动检查与可选每日更新提示。Windows 将新版放入独立目录。安卓保留剧场版签名，由用户确认安装。
+- iPhone 口袋剧场提供 4 组 32 个互动动作，通过 Scriptable 单独分发。Linux 同步共享播放器，本轮未发布 Linux 安装包。
+
 ## 2026-12-22 · Linux 跨平台适配
 
 - 新增 `platforms/linux/`：Linux x64 可构建 AppImage、Debian `.deb` 和 KDE Plasma 6 `.plasmoid` 三种分发形式。

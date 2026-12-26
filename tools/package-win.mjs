@@ -7,7 +7,7 @@ import { Resource, Data } from 'resedit'
 import { NtExecutable, NtExecutableResource } from 'pe-library'
 import yazl from 'yazl'
 import { output, files, release, appName, product } from './build.mjs'
-import { hash } from './verify.mjs'
+import { hash, voiced } from './verify.mjs'
 import runtimeFiles from './windows-runtime.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 import { writeFileSync } from 'node:fs'
@@ -73,15 +73,19 @@ zip.addBuffer(
       ? '小梵桌宠 v' +
           pkg.version +
           ' · 小梵剧场（Windows x64，未签名）\r\n' +
-          '请先退出旧版。完整解压到新文件夹，双击小梵桌宠.exe。右键小梵，选择「小梵剧场」体验 13 个动作。\r\n' +
-          '托盘左键找回，右键退出。离线运行，无语音。请保留同目录的文件。\r\n' +
+          '请先退出旧版。完整解压到新文件夹，双击小梵桌宠.exe。右键小梵，选择「桌面把戏」「奇遇时刻」或「小梵剧场」。\r\n' +
+          '托盘左键找回，右键退出。右键可选桌面把戏和奇遇时刻。右键开启每日检查更新。' +
+          (voiced ? '日语配音默认关闭，右键选择「日语配音 → 65%」开启。Breeze Blue 合成配音仅供个人非商业体验。' : '本包不含语音。') +
+          '请保留同目录的文件。\r\n' +
           '《酒鬼女神的酒诡》非官方同人作品。部分动画由 Gemini 和可灵 AI 生成。\r\n' +
           '程序使用 GPLv3，详见 COPYING 和 COPYRIGHT.md。对应源码见 https://github.com/ZXC668293/XiaoFan-Pet/tree/v' +
           pkg.version +
           '\r\n'
       : '开发测试版，无签名。请全部解压后启动 ' +
           label +
-          '.exe，右键托盘退出。与正式版使用独立设置。程序源码与许可见 COPYRIGHT.md 和 COPYING。\r\n《酒鬼女神的酒诡》非官方同人作品。部分动画由 Gemini 和可灵 AI 生成。\r\n',
+          '.exe，右键托盘退出。与正式版使用独立设置。右键选择桌面把戏、奇遇时刻或检查更新。' +
+          (voiced ? '日语配音默认关闭，右键选择「日语配音 → 65%」开启。Breeze Blue 合成配音仅供个人非商业体验。' : '本包不含语音。') +
+          '程序源码与许可见 COPYRIGHT.md 和 COPYING。\r\n《酒鬼女神的酒诡》非官方同人作品。部分动画由 Gemini 和可灵 AI 生成。\r\n',
   ),
   pathFor('使用说明.txt'),
 )

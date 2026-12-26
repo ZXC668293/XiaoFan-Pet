@@ -131,6 +131,7 @@ body.menu-open #menuHandle {
 #menuScrim[hidden],
 #menuPanel[hidden],
 .menu-page[hidden],
+#voiceStyle[hidden],
 #pickHint[hidden] {
   display: none !important;
 }
@@ -430,4 +431,78 @@ body.menu-open #menuHandle {
   #quickBar button {
     min-height: 32px;
   }
+}
+
+#actionGroups[hidden],
+.menu-row[hidden] {
+  display: none !important;
+}
+#actionGroups {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  flex: none;
+  gap: 2px;
+  margin: 0 10px 8px;
+  background: #140d2366;
+  border-radius: 13px;
+  padding: 3px;
+}
+#actionGroups button {
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  min-height: 36px;
+  padding: 2px 0;
+  color: #d9c3e6;
+  touch-action: manipulation;
+  background: none;
+  border: none;
+  border-radius: 10px;
+}
+#actionGroups [aria-pressed='true'] {
+  background: #f6bad1;
+  color: #442133;
+  font-weight: 700;
+}
+.menu-page[data-page='action'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 7px;
+}
+.menu-row[data-section] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 5px 5px 5px 2px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  background: linear-gradient(108deg,#e49fc218,#ffffff08);
+  border-color: #f6c2ea22;
+}
+.menu-row[data-section='daily'] { justify-content: center; }
+.menu-row[data-section]:active {
+  border-color: #ffc5db;
+  background: #e490a939;
+}
+.action-icon {
+  flex: none;
+  width: clamp(44px, 15vw, 62px);
+  aspect-ratio: 1;
+  background-image: url('./clips/frames/ActionGallery.webp');
+  background-size: 800% 400%;
+  background-repeat: no-repeat;
+  margin-right: 3px;
+}
+@media (max-width: 350px) {
+  .menu-row[data-section] { font-size: 12px; }
+  .action-icon { width: 41px; margin-right: 1px; }
+  #actionGroups button { font-size: 11px; }
+}
+@media (max-height: 520px) {
+  .menu-row[data-section] { padding-block: 1px; }
+  .action-icon { width: 39px; }
+  #actionGroups { margin-bottom: 4px; padding: 1px; }
+  #actionGroups button { min-height: 30px; }
 }

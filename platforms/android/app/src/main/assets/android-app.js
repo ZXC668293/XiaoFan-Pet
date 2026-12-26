@@ -2,6 +2,21 @@
   'use strict'
 
   const fanApp = window.__FAN_APP__
+  const voiceToggle = document.getElementById('voiceToggle')
+  if (!fanApp?.hasVoice) voiceToggle.closest(".setting-card").remove()
+  voiceToggle.onclick = () => {
+    nativeState.voiceEnabled = !nativeState.voiceEnabled
+    call('setVoiceEnabled', nativeState.voiceEnabled)
+    applyVoice()
+  }
+  if(fanApp?.banks?.length>1){
+    const choose=document.getElementById('voiceStyle')
+    let index=0
+    const sync=()=>{choose.textContent='点击切换 · '+fanApp.banks[index].slice(1)+' 号'}
+    sync()
+    choose.hidden=false
+    choose.onclick=()=>{index=(index+1)%fanApp.banks.length;fanApp.setBank(fanApp.banks[index]);sync()}
+  }
   const bridge = window.xiaofan || null
   const body = document.body
   const menuHandle = document.getElementById('menuHandle')
@@ -28,12 +43,17 @@
   const hiddenReverse = document.getElementById('reverse')
   const overlayPage = new URLSearchParams(location.search).get('overlay') === '1'
 
+  const versions = document.getElementById('versions')
+  if (overlayPage) versions.remove()
+  else versions.onclick = () => call('versionOptions')
+
   let nativeState = {
     mode: overlayPage ? 'overlay' : 'inapp',
     isOverlay: overlayPage,
     scale: 1,
     alwaysOnTop: true,
     dialogues: true,
+    voiceEnabled: false,
     menuY: 0.35,
     accessibilityEnabled: false,
     useAccessibility: false,
@@ -160,9 +180,25 @@
     }
   }
 
+  const actionGroups = document.getElementById('actionGroups')
+  const actionPage = menuContent.querySelector('[data-page="action"]')
+  // Keep the chosen section while this instance is open. The tab bar does not scroll away.
+  actionGroups.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-group]')
+    if (!choice) return
+    for (const tab of actionGroups.querySelectorAll('[data-group]')) {
+      tab.setAttribute('aria-pressed', String(tab === choice))
+    }
+    for (const row of actionPage.querySelectorAll('[data-section]')) {
+      row.hidden = row.dataset.section !== choice.dataset.group
+    }
+    actionPage.scrollTop = 0
+  })
+
   function setCategory(category) {
     const next = ['interact', 'action', 'move', 'settings'].includes(category) ? category : 'interact'
     currentCategory = next
+    actionGroups.hidden = next !== 'action'
     for (const tab of categoryTabs.querySelectorAll('[data-category]')) {
       const on = tab.dataset.category === next
       tab.setAttribute('aria-selected', String(on))
@@ -236,6 +272,19 @@
     sendUiTouch(true)
   }
 
+  // Both WebViews read the same private preference. Never leave an off-screen
+  // player speaking after handing control to the other window.
+  function applyVoice() {
+    if (!fanApp?.hasVoice) return
+    const enabled = nativeState.voiceEnabled === true
+    fanApp.setVoice(enabled && !document.hidden)
+    updateToggle(voiceToggle, enabled, ['已开启', '已关闭'])
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) nativeState = readState()
+    applyVoice()
+  })
+
   function applyDialogues() {
     updateDialogueSetting()
     refreshSettingsUi()
@@ -247,6 +296,7 @@
     updateSafeVariables()
     body.classList.toggle('overlay', !!nativeState.isOverlay)
     applyDialogues()
+    applyVoice()
     layoutIfNeeded()
     positionHandle()
   }
@@ -306,9 +356,16 @@
     requestAnimationFrame(tick)
   }
 
+  // WebView dispatches click after pointerup. Keep the handle in place until
+  // that click is delivered, so it cannot activate a freshly revealed menu row.
+  let suppressHandleClick = false
+  menuHandle.addEventListener('click', (event) => {
+    if (event.detail && suppressHandleClick) return
+    toggleMenu()
+  })
   menuHandle.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-    event.preventDefault()
+    if (!event.isPrimary || event.button !== 0) return
+    suppressHandleClick = false
     const startY = event.clientY
     const startTop = menuHandle.getBoundingClientRect().top
     const height = menuHandle.offsetHeight || 86
@@ -335,21 +392,15 @@
       menuHandle.removeEventListener('pointermove', onMove)
       menuHandle.removeEventListener('pointerup', onUp)
       menuHandle.removeEventListener('pointercancel', onUp)
-      if (moved) {
-        call('setMenuY', nativeState.menuY)
-      } else {
-        toggleMenu()
-      }
+      suppressHandleClick = moved || upEvent.type !== 'pointerup'
+      if (moved) call('setMenuY', nativeState.menuY)
     }
     menuHandle.addEventListener('pointermove', onMove)
     menuHandle.addEventListener('pointerup', onUp)
     menuHandle.addEventListener('pointercancel', onUp)
   })
 
-  menuScrim.addEventListener('pointerdown', (event) => {
-    event.preventDefault()
-    closeMenu()
-  })
+  menuScrim.addEventListener('click', closeMenu)
   menuClose.addEventListener('click', closeMenu)
 
   categoryTabs.addEventListener('click', (event) => {

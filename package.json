@@ -1,6 +1,6 @@
 {
   "name": "xiaofan-pet-dev",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "node tools/build.mjs",
     "start": "npm run build && electron .build/app",
-    "test": "npm run verify && npm run typecheck && node tools/fan/stride-check.mjs && node tools/fan/corner-check.mjs && node tools/smoke.mjs",
+    "test": "npm run verify && npm run typecheck && node tools/fan/stride-check.mjs && node tools/fan/corner-check.mjs && node tools/smoke.mjs && node tools/update-check.mjs && node tools/voice-check.mjs",
     "test:desktop": "npm run build && electron .build/app --roam-check",
     "start:linux": "npm run build && electron .build/app --ozone-platform=x11",
     "test:desktop:linux": "npm run build && electron .build/app --ozone-platform=x11 --roam-check",
@@ -22,6 +22,7 @@
     "roam:build": "npm run build",
     "roam:pack": "npm run pack:win",
     "roam:test": "npm test && npm run test:desktop",
+    "build:ios": "node platforms/ios/build.mjs",
     "build:web": "node tools/build.mjs --web"
   },
   "devDependencies": {

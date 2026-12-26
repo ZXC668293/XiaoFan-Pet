@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>小梵的口袋剧场</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff5ec;color:#532e42;font:16px -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;user-select:none}
+main{max-width:550px;margin:auto;padding:max(22px,env(safe-area-inset-top)) 22px max(14px,env(safe-area-inset-bottom));display:flex;flex-flow:column;min-height:100vh;min-height:100dvh;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center}small{color:#a44765;font-weight:bold;letter-spacing:2px;font-size:10px}h1{font-size:23px;margin:4px 0 0;letter-spacing:1px}
+button{border:0;font:inherit;color:inherit;cursor:pointer;background:none;touch-action:manipulation}
+#sound{font-size:13px;font-weight:600;border:1px solid #e8c1bc;border-radius:24px;padding:10px 13px}
+#sound[aria-pressed=true]{background:#513044;color:#fff5e6}
+#stage{flex:1;min-height:270px;display:flex;position:relative;overflow:hidden;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 52% 60%,#ffeed9 4%,#ffcacc 70%,#ecacb9);border-radius:90px 90px 26px 26px;border:4px solid #fff;box-shadow:0 6px 25px #a64a6015}
+#stage:before{content:"";position:absolute;bottom:0;left:0;width:100%;height:25%;background:repeating-linear-gradient(50deg,#fff5eb66 0 1px,#ffe3d555 1px 20px);border-top:1px solid #fff9ef88}
+#stage:after{content:"✦";position:absolute;top:36%;left:8%;font-size:24px;color:white;text-shadow:230px 86px #fff,209px -40px #f79a9d,16px 120px #fdb7ab;}
+#speech{font-weight:600;background:#fffdf7;box-shadow:0 5px 0 #d08b9826;padding:11px 15px;border-radius:18px;position:relative;line-height:1.55;max-width:84%;text-align:center;margin:18px 0 0;font-size:15px}
+#speech:after{content:"";position:absolute;bottom:-7px;left:48%;border-top:9px solid #fffdf7;border-left:9px solid transparent;border-right:9px solid transparent}
+#pet{width:min(90%,35vh);padding:0;position:relative;z-index:1}
+#pet:before{content:"";position:absolute;background:#b452682c;border-radius:100%;width:58%;left:21%;height:8%;bottom:5%;filter:blur(4px)}
+img{display:block;width:100%;position:relative;aspect-ratio:1}
+#tip{font-size:12px;letter-spacing:1px;margin:0 0 14px;position:relative}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+nav button{border-radius:17px;padding:16px 2px;background:#fffdfa;border:1px solid #f1d8cc;box-shadow:0 3px 0 #f1d8cc;font-size:15px;font-weight:600;}
+nav button[aria-pressed=true]{background:#9c3c59;border-color:#9c3c59;color:white;box-shadow:0 3px 0 #783049}
+button:active{transform:translateY(2px)}footer{text-align:center;color:#885468;font-size:11px;line-height:1.6}
+@media(max-height:670px){main{gap:10px}nav button{padding:10px 2px}#pet{width:min(90%,31vh)}}
+@media(min-width:630px) and (max-height:520px){
+ main{max-width:990px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:10px 26px;padding:14px max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+ #stage{grid-row:1/4;grid-column:1;min-height:240px;border-radius:42px}
+ #speech{margin:8px 0 0;font-size:14px;padding:8px 12px}
+ #pet{width:min(85%,55vh)}
+ #tip{margin-bottom:4px}nav{align-content:center}nav button{padding:12px 3px;font-size:14px}
+ header{margin-top:6px}h1{font-size:20px}#sound{padding:8px 10px}
+}
+#collection{display:grid;gap:10px}
+#albums{display:flex;gap:4px;padding:3px;border-radius:16px;background:#f5e2dd}
+#albums button{padding:0 2px;font-size:13px;flex:1;color:#84495c;min-height:35px;border-radius:13px;white-space:nowrap;font-weight:600}
+#albums button[aria-pressed=true]{background:#fffdf6;box-shadow:0 1px 4px #ad717436;color:#922e55}
+nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+nav button{font-size:14px;padding:2px 4px;display:flex;align-items:center;justify-content:flex-start;gap:6px;line-height:1.15;min-height:48px;border-radius:14px;text-align:left}
+nav button[hidden]{display:none}
+nav .classic{justify-content:center}
+.thumb{width:44px;aspect-ratio:1;flex-shrink:0;background:url("data:image/webp;base64,/*GALLERY*/") no-repeat;background-size:800% 400%}
+@media(max-height:760px),(max-width:350px) {
+ main{padding:max(10px,env(safe-area-inset-top)) 14px max(8px,env(safe-area-inset-bottom));gap:9px}
+ h1{font-size:20px}#stage{min-height:201px}
+ #pet{width:min(77%,31vh)}#speech{margin-top:6px;padding:8px 12px;font-size:13px}#tip{margin-bottom:5px}
+ nav button{font-size:13px;min-height:40px;padding:1px 3px;gap:3px}
+ #collection{gap:7px}.thumb{width:36px}#albums button{min-height:30px;font-size:12px}
+ footer{font-size:10px;line-height:1.35}
+}
+@media(min-width:585px) and (max-height:520px) {
+ main{display:grid;grid-template-columns:1fr 1.08fr;grid-template-rows:auto 1fr auto;max-width:990px;gap:7px 16px;padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ #stage{grid-row:1/4;grid-column:1;min-height:218px;border-radius:36px}#pet{width:min(76%,57vh)}
+ #collection{align-content:center}nav button{min-height:37px;font-size:13px}
+ .thumb{width:34px}header{margin-top:0}h1{font-size:18px}#sound{padding:7px 9px}
+}
+#pet.walk{width:min(54%,26vh)}
+#stage:after{pointer-events:none}
+#speech,#tip{z-index:1}
+@media(max-width:350px) and (max-height:600px) {
+ main{gap:6px}#pet{width:min(76%,27vh)}#pet.walk{width:min(54%,24vh)}
+ #speech{padding:6px 10px}#stage{min-height:179px;border-radius:58px 58px 24px 24px}
+ #albums button{min-height:32px}nav button{min-height:39px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head>
+<body><main>
+<header><div><small>XIAOFAN　/　PET</small><h1>小梵的口袋剧场</h1></div><button id="sound" aria-pressed="false">语音 · 关</button></header>
+<section id="stage"><div id="speech" aria-live="polite"></div><button id="pet" aria-label="点小梵，换个动作"><img id="actor" alt="小梵"></button><p id="tip">点点小梵，换个动作</p></section>
+<section id="collection">
+<div role="group" id="albums" aria-label="动作分组"><button>桌面把戏</button><button>奇遇时刻</button><button>小梵剧场</button><button>日常</button></div>
+<nav aria-label="选择动作"></nav>
+</section>
+<footer>《酒鬼女神的酒诡》非官方同人</footer></main>
+<script>
+const actions=/*ACTIONS*/[]
+const by=id=>document.getElementById(id), buttons=document.querySelector('nav'), sound=by('sound')
+const banks=Object.keys(actions.find(a=>a.audio)?.audio || {})
+let bank=banks[0]
+if(!banks.length){
+ sound.hidden=true
+}
+let current=0,enabled=false,playing=null,travel=null
+function stop(){if(playing)playing.pause();playing=null}
+function speak(a){
+ stop()
+ if(!enabled)return
+ if(!a.audio)return
+ const data=a.audio[bank]
+ const fail=()=>{by('tip').textContent='未能播放，请检查媒体音量，重试一次'}
+ if(/^line-[0-9]{1,2}\.mp3$/.test(data)){fallback(data,fail);return}
+ const acType=window.AudioContext||window.webkitAudioContext
+ if(acType){
+  try{
+   const ac=context||(context=new acType())
+   const gain=ac.createGain()
+   const source=ac.createBufferSource()
+   let start,closed=false
+   const handle=playing={
+    get currentTime(){return start===undefined?0:Math.min(ac.currentTime-start,source.buffer.duration)},
+    pause(){
+     if(closed)return
+     closed=true
+     if(start===undefined)return
+     // A very short fade avoids a discontinuity when the next action interrupts speech.
+     gain.gain.setValueAtTime(gain.gain.value,ac.currentTime)
+     gain.gain.linearRampToValueAtTime(0,ac.currentTime+.012)
+     source.stop(ac.currentTime+.014)
+    }
+   }
+   const raw=Uint8Array.from(atob(data),v=>v.charCodeAt(0))
+   Promise.all([ac.resume(),ac.decodeAudioData(raw.buffer)]).then(([,buffer])=>{
+    if(playing!==handle||closed)return
+    source.buffer=buffer
+    gain.gain.value=.85
+    source.connect(gain)
+    gain.connect(ac.destination)
+    source.onended=()=>{closed=true;source.disconnect();gain.disconnect()}
+    start=ac.currentTime
+    source.start()
+   }).catch(()=>{if(playing===handle)fallback(data,fail)})
+   check(handle,fail)
+   return
+  }catch{}
+ }
+ fallback(data,fail)
+}
+let context=null
+function check(handle,fail){
+ setTimeout(()=>{if(playing===handle&&handle.currentTime===0){stop();fail()}},2400)
+}
+function fallback(data,fail){
+ const url=/^line-[0-9]{1,2}\.mp3$/.test(data)?data:'data:audio/mpeg;base64,'+data
+ const audio=playing=new Audio(url)
+ audio.volume=.85
+ audio.onended=()=>{if(playing===audio)playing=null}
+ audio.play().catch(()=>{if(playing===audio){stop();fail()}})
+ check(audio,fail)
+}
+function filter(group){
+ for(const [j,tab] of [...by('albums').children].entries())tab.setAttribute('aria-pressed',String(group===j))
+ for(const [j,btn] of [...buttons.children].entries())btn.hidden=Math.floor(j/8)!==group
+}
+for(const [i,tab] of [...by('albums').children].entries())tab.onclick=()=>filter(i)
+function act(i){
+ filter(Math.floor(i/8))
+ current=i
+ const a=actions[i]
+ by('speech').textContent=a.text
+ by('tip').textContent='点点小梵，换个动作'
+ const img=by('actor'),pet=by('pet')
+ if(travel){travel.cancel();travel=null}
+ pet.classList.toggle('walk',!!a.walk)
+ img.onload=()=>{
+   if(actions[current]!==a||!a.walk||!pet.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   if(travel)travel.cancel()
+   travel=pet.animate(a.walk.map(x=>({transform:'translateX('+x+'%)'})),{duration:5000,fill:'both'})
+ }
+ img.removeAttribute('src')
+ img.src='data:image/webp;base64,'+a.img
+ for(let x=0;x<actions.length;x++)buttons.children[x].setAttribute('aria-pressed',String(x===i))
+ speak(a)
+}
+for(const [i,a] of actions.entries()){
+ const button=document.createElement('button');button.textContent=a.title
+ if(i<16){
+  const thumb=document.createElement('span')
+  thumb.className='thumb';thumb.setAttribute('aria-hidden','true')
+  thumb.style.backgroundPosition=((i%8)/7*100)+'% '+(Math.floor(i/8)/3*100)+'%'
+  button.prepend(thumb)
+ }else button.className='classic'
+ button.onclick=()=>act(i);buttons.appendChild(button)
+}
+sound.onclick=()=>{
+ if(!enabled){enabled=true;bank=banks[0]}
+ else if(bank!==banks[banks.length-1])bank=banks[banks.indexOf(bank)+1]
+ else enabled=false
+ sound.textContent='语音 · '+(enabled?(banks.length>1?bank.slice(1)+'号':'开'):'关')
+ by('tip').textContent='点点小梵，换个动作'
+ sound.setAttribute('aria-pressed',String(enabled))
+ speak(actions[current])
+}
+by('pet').onclick=()=>act((current+1)%actions.length)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+act(actions[0].audio?0:Math.max(0,actions.findIndex(a=>a.audio)))
+</script></body></html>
