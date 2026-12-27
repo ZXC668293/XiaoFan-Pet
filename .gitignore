@@ -2,6 +2,8 @@
 /*
 !/.gitignore
 !/.gitattributes
+!/.env.example
+!/FILE-TREE.txt
 !/README.md
 !/LICENSE
 !/COPYRIGHT.md
@@ -11,6 +13,11 @@
 !/package.json
 !/package-lock.json
 !/tsconfig.json
+!/config/
+/config/*
+!/config/api-config.example.json
+!/config/README.md
+!/licenses/
 !/.github/
 /.github/*
 !/.github/CODEOWNERS
@@ -33,6 +40,19 @@
 !/assets/clips/frames/
 /assets/clips/frames/*
 !/assets/clips/frames/*.webp
+!/assets/voices/
+/assets/voices/*
+!/assets/voices/*.wav
+!/assets/voices/manifest.json
+
+# 用户配置与本地数据（示例文件除外）
+/api-config.json
+/config/api-config.json
+**/api-config.json
+**/llm.json
+**/chat-history.json
+**/dialogue-profile.json
+**/preferences.json
 
 # 缓存、可执行文件、环境与签名
 node_modules/
@@ -80,6 +100,8 @@ local.env*
 *.sqlite*
 *.log
 *.dmp
+*.sha256
+*.tsbuildinfo
 *.exe
 *.dll
 *.node
@@ -88,6 +110,9 @@ local.env*
 *.aab
 *.apks
 *.zip
+*.AppImage
+*.deb
+*.plasmoid
 *.tar*
 *.7z
 *.rar
@@ -121,6 +146,7 @@ Thumbs.db
 # 个人环境和设备数据
 *.env
 *.env.*
+!.env.example
 keystore.properties
 *.keystore.*
 *.jks.*
@@ -147,3 +173,5 @@ local.defaults.properties
 *.webp
 !assets/clips/*.webm
 !assets/clips/frames/*.webp
+!assets/voices/*.wav
+!.env.example

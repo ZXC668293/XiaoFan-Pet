@@ -22,6 +22,7 @@ object PetState {
             .put("scale", prefs.scale.toDouble())
             .put("alwaysOnTop", prefs.alwaysOnTop)
             .put("dialogues", prefs.dialogues)
+            .put("voiceEnabled", prefs.voiceEnabled)
             .put("menuY", prefs.menuY.toDouble())
             .put("accessibilityEnabled", PermissionUtils.isAccessibilityEnabled(context))
             .put("useAccessibility", prefs.useAccessibility)

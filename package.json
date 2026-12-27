@@ -1,20 +1,33 @@
 {
-  "name": "xiaofan-pet-dev",
-  "version": "0.2.8",
+  "name": "xiaofan-pet-xuyuan",
+  "version": "0.4.9",
   "private": true,
   "type": "module",
+  "description": "小梵桌宠 · 碰杯 0.4.9-xuyuan 完整源码，基于 ZXC668293/XiaoFan-Pet v0.2.9",
   "scripts": {
     "verify": "node tools/verify.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "node tools/build.mjs",
+    "build": "node tools/build-xuyuan.mjs",
+    "build:upstream": "node tools/build.mjs",
     "start": "npm run build && electron .build/app",
-    "test": "npm run verify && npm run typecheck && node tools/fan/stride-check.mjs && node tools/fan/corner-check.mjs && node tools/smoke.mjs",
+    "start:upstream": "npm run build:upstream && electron .build/app",
+    "test": "npm run verify && npm run typecheck && node tools/fan/stride-check.mjs && node tools/fan/corner-check.mjs && node tools/smoke.mjs && node tools/update-check.mjs && node tools/voice-check.mjs && node tools/xuyuan-check.mjs",
     "test:desktop": "npm run build && electron .build/app --roam-check",
-    "pack:win": "node tools/package-win.mjs",
+    "test:desktop:upstream": "npm run build:upstream && electron .build/app --roam-check",
+    "start:linux": "npm run build:upstream && electron .build/app --ozone-platform=x11",
+    "test:desktop:linux": "npm run build:upstream && electron .build/app --ozone-platform=x11 --roam-check",
+    "pack:win": "node tools/package-xuyuan-win.mjs",
+    "pack:upstream:win": "node tools/package-win.mjs",
+    "pack:linux": "npm run build:upstream && node platforms/linux/tools/package-linux.mjs all",
+    "pack:linux:appimage": "npm run build:upstream && node platforms/linux/tools/package-linux.mjs appimage",
+    "pack:linux:deb": "npm run build:upstream && node platforms/linux/tools/package-linux.mjs deb",
+    "pack:linux:plasmoid": "npm run build:upstream && node platforms/linux/tools/package-plasmoid.mjs",
+    "build:plasmoid": "node tools/build.mjs --plasmoid",
     "roam": "npm start",
     "roam:build": "npm run build",
     "roam:pack": "npm run pack:win",
     "roam:test": "npm test && npm run test:desktop",
+    "build:ios": "node platforms/ios/build.mjs",
     "build:web": "node tools/build.mjs --web"
   },
   "devDependencies": {
@@ -31,5 +44,12 @@
   "license": "GPL-3.0-only",
   "engines": {
     "node": ">=22.12.0"
+  },
+  "xuyuan": {
+    "release": "0.4.9-xuyuan",
+    "upstreamRepository": "https://github.com/ZXC668293/XiaoFan-Pet",
+    "upstreamTag": "v0.2.9",
+    "upstreamVersion": "0.2.9",
+    "runtimeSource": "desktop/xuyuan"
   }
 }

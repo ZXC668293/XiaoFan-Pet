@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'"
+    />
+    <title>小梵 · 聊两句</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: transparent;
+        color: #432338;
+        font: 14px/1.6 "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+        overflow: hidden;
+      }
+      body { -webkit-font-smoothing: antialiased; }
+      #app-frame {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 20px;
+        border: 1px solid rgba(234, 151, 180, 0.86);
+        background: linear-gradient(to top, #ffe4ef 0%, #fff4f8 43%, #ffffff 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(232, 141, 173, 0.18);
+      }
+      header {
+        -webkit-app-region: drag;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 62px;
+        padding: 10px 12px 10px 14px;
+        background: linear-gradient(180deg, #ffc4db 0%, #ffe7f0 100%);
+        border-bottom: 1px solid rgba(238, 166, 191, 0.8);
+        user-select: none;
+      }
+      header img {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        border: 1px solid #ffffffcc;
+        box-shadow: 0 3px 9px rgba(123, 36, 69, 0.18);
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+      .titles { display: flex; flex-direction: column; min-width: 0; }
+      header h1 {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.25;
+        font-weight: 700;
+        color: #5a1b39;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      header .sub {
+        margin: 2px 0 0;
+        font-size: 11px;
+        line-height: 1.2;
+        color: #9c5471;
+        white-space: nowrap;
+      }
+      .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+      header button {
+        -webkit-app-region: no-drag;
+        border: 1px solid rgba(230, 159, 184, 0.75);
+        background: rgba(255, 255, 255, 0.62);
+        border-radius: 999px;
+        padding: 5px 11px;
+        color: #7d3150;
+        cursor: pointer;
+        font: 12px/1.2 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background 0.12s ease, transform 0.12s ease;
+      }
+      header button:hover { background: #fff; transform: translateY(-1px); }
+      header button:active { transform: translateY(0); }
+      header .close { width: 28px; padding: 5px 0; font-size: 17px; line-height: 1; color: #8f3c5d; }
+      #chat-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      #empty-state {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 24px;
+        text-align: center;
+        color: #8d4d68;
+        pointer-events: none;
+      }
+      #empty-state[hidden] { display: none; }
+      #empty-state .heart {
+        display: grid;
+        place-items: center;
+        width: 58px;
+        height: 58px;
+        margin-bottom: 3px;
+        border-radius: 50%;
+        background: linear-gradient(160deg, #fff, #ffe4ef);
+        border: 1px solid #f2bdd1;
+        box-shadow: 0 8px 18px rgba(170, 61, 105, 0.12), inset 0 1px 0 #fff;
+        color: #e2528b;
+        font-size: 30px;
+        line-height: 1;
+      }
+      #empty-state p { margin: 0; font-size: 14px; font-weight: 600; color: #7c3555; }
+      #empty-state span { font-size: 12px; color: #ad7289; }
+      #messages {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 16px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(211, 112, 149, 0.55) transparent;
+      }
+      #messages::-webkit-scrollbar { width: 6px; }
+      #messages::-webkit-scrollbar-thumb { background: rgba(211, 112, 149, 0.5); border-radius: 999px; }
+      .msg {
+        max-width: 82%;
+        padding: 9px 13px;
+        border-radius: 16px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 14px;
+        line-height: 1.58;
+        box-shadow: 0 2px 8px rgba(106, 17, 38, 0.08);
+      }
+      .msg.user {
+        align-self: flex-end;
+        background: linear-gradient(160deg, #fa629b 0%, #e03076 100%);
+        color: #fff;
+        border-bottom-right-radius: 5px;
+        box-shadow: 0 4px 12px rgba(216, 48, 118, 0.22);
+      }
+      .msg.assistant {
+        align-self: flex-start;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid #f0c2d4;
+        color: #432338;
+        border-bottom-left-radius: 5px;
+      }
+      .msg.assistant .who {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #c0507f;
+      }
+      .msg.assistant .who::before { content: "♡ "; color: #d95086; }
+      .msg.assistant .line { display: block; }
+      .msg.system, .msg.error {
+        align-self: center;
+        max-width: 92%;
+        padding: 6px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        box-shadow: none;
+      }
+      .msg.system { background: #f8e8ee; color: #75445b; }
+      .msg.error { background: #fde8ec; color: #a5193f; }
+      .msg .retry {
+        display: block;
+        margin: 6px auto 0;
+        border: 1px solid #e6a9be;
+        background: #fff6f9;
+        color: #8d3e5f;
+        border-radius: 8px;
+        padding: 3px 10px;
+        cursor: pointer;
+        font: 12px "Microsoft YaHei UI", sans-serif;
+      }
+      .msg.pending { opacity: 0.72; }
+      #notice {
+        display: none;
+        margin: 0 12px 8px;
+        padding: 8px 10px 8px 12px;
+        border: 1px solid #f0d2a7;
+        border-radius: 12px;
+        background: #fff7e8;
+        color: #7a4c19;
+        font-size: 12px;
+        align-items: center;
+        gap: 8px;
+      }
+      #notice.show { display: flex; }
+      #notice button {
+        margin-left: auto;
+        border: 1px solid #e5bf8c;
+        background: #fff;
+        color: #7a4c19;
+        border-radius: 999px;
+        padding: 4px 10px;
+        cursor: pointer;
+        font: 12px "Microsoft YaHei UI", sans-serif;
+        flex-shrink: 0;
+      }
+      #composer {
+        display: flex;
+        align-items: flex-end;
+        gap: 9px;
+        padding: 10px 13px 13px;
+        border-top: 1px solid rgba(240, 196, 213, 0.85);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), #fff);
+      }
+      #composer textarea {
+        flex: 1;
+        min-height: 50px;
+        max-height: 104px;
+        resize: none;
+        padding: 9px 12px;
+        border: 1px solid #e7b1c5;
+        border-radius: 15px;
+        font: 14px/1.5 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+        outline: none;
+        color: #432338;
+        background: #fffdfd;
+        box-shadow: inset 0 1px 3px rgba(108, 35, 64, 0.05);
+        transition: border-color 0.12s ease, box-shadow 0.12s ease;
+      }
+      #composer textarea::placeholder { color: #bc8da0; }
+      #composer textarea:focus { border-color: #dc5a8e; box-shadow: 0 0 0 3px rgba(246, 170, 200, 0.35); }
+      #composer button {
+        border: 1px solid #d9538a;
+        border-radius: 15px;
+        min-width: 70px;
+        height: 46px;
+        padding: 0 17px;
+        background: linear-gradient(160deg, #fb679e 0%, #dc2f75 100%);
+        color: #fff;
+        font: 600 14px/1 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+        cursor: pointer;
+        box-shadow: 0 5px 12px rgba(213, 53, 116, 0.22);
+        transition: filter 0.12s ease, transform 0.12s ease;
+      }
+      #composer button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+      #composer button:active:not(:disabled) { transform: translateY(0); }
+      #composer button:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+    </style>
+  </head>
+  <body>
+    <div id="app-frame">
+      <header>
+        <div class="brand">
+          <img src="icon.png" alt="" />
+          <div class="titles">
+            <h1 id="chat-title">和小梵说话</h1>
+            <p class="sub">在小窝里陪你</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btn-clear" type="button" title="清空当前对话记录">清空</button>
+          <button id="btn-settings" type="button" title="打开小窝设置">设置</button>
+          <button id="btn-close" class="close" type="button" title="关闭">×</button>
+        </div>
+      </header>
+      <div id="chat-body">
+        <div id="empty-state">
+          <div class="heart">♡</div>
+          <p id="empty-title">今天想和小梵聊点什么呢？</p>
+          <span>Enter 发送 · Shift+Enter 换行</span>
+        </div>
+        <main id="messages" aria-live="polite"></main>
+      </div>
+      <div id="notice"><span id="notice-text"></span><button id="btn-notice" type="button">去设置</button></div>
+      <div id="composer">
+        <textarea id="input" placeholder="想对小梵说什么…" rows="2"></textarea>
+        <button id="btn-send" type="button">发送</button>
+      </div>
+    </div>
+    <script src="chat.js"></script>
+  </body>
+</html>

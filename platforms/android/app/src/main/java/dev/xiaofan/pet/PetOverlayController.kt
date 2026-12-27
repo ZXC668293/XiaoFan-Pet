@@ -249,6 +249,10 @@ class PetOverlayController(
         prefs.alwaysOnTop = enabled
     }
 
+    override fun setVoiceEnabled(enabled: Boolean) {
+        prefs.voiceEnabled = enabled
+    }
+
     override fun setDialogues(enabled: Boolean) {
         prefs.dialogues = enabled
     }

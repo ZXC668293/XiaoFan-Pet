@@ -14,6 +14,8 @@ import android.widget.Toast
 class MainActivity : Activity(), PetHost {
     private lateinit var prefs: PetPrefs
     private lateinit var webView: WebView
+    private val updates by lazy { PetUpdates(this) }
+    fun showVersionOptions() = updates.options()
     private var firstResume = true
     @Volatile
     private var safe = PetSafeArea()
@@ -153,6 +155,7 @@ class MainActivity : Activity(), PetHost {
             prefs.petEnabled = true
         }
         webView.onResume()
+        if (prefs.firstRunDone) updates.check(true)
         handleReturningFromSettings()
         syncMode()
         syncPage()
@@ -184,6 +187,10 @@ class MainActivity : Activity(), PetHost {
                 syncPage()
             }
         }
+    }
+
+    override fun setVoiceEnabled(enabled: Boolean) {
+        prefs.voiceEnabled = enabled
     }
 
     override fun setDialogues(enabled: Boolean) {

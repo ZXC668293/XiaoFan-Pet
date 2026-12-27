@@ -1,0 +1,560 @@
+XiaoFan-0.4.9-xuyuan-source/
+├─ .github/
+│  ├─ CODEOWNERS
+│  └─ pull_request_template.md
+├─ assets/
+│  ├─ clips/
+│  │  ├─ frames/
+│  │  │  ├─ ActionGallery.webp
+│  │  │  ├─ down-0.webp
+│  │  │  ├─ down-1.webp
+│  │  │  ├─ down-10.webp
+│  │  │  ├─ down-11.webp
+│  │  │  ├─ down-12.webp
+│  │  │  ├─ down-2.webp
+│  │  │  ├─ down-3.webp
+│  │  │  ├─ down-4.webp
+│  │  │  ├─ down-5.webp
+│  │  │  ├─ down-6.webp
+│  │  │  ├─ down-7.webp
+│  │  │  ├─ down-8.webp
+│  │  │  ├─ down-9.webp
+│  │  │  ├─ downLeft-0.webp
+│  │  │  ├─ downLeft-1.webp
+│  │  │  ├─ downLeft-10.webp
+│  │  │  ├─ downLeft-11.webp
+│  │  │  ├─ downLeft-12.webp
+│  │  │  ├─ downLeft-2.webp
+│  │  │  ├─ downLeft-3.webp
+│  │  │  ├─ downLeft-4.webp
+│  │  │  ├─ downLeft-5.webp
+│  │  │  ├─ downLeft-6.webp
+│  │  │  ├─ downLeft-7.webp
+│  │  │  ├─ downLeft-8.webp
+│  │  │  ├─ downLeft-9.webp
+│  │  │  ├─ downRight-0.webp
+│  │  │  ├─ downRight-1.webp
+│  │  │  ├─ downRight-10.webp
+│  │  │  ├─ downRight-11.webp
+│  │  │  ├─ downRight-12.webp
+│  │  │  ├─ downRight-2.webp
+│  │  │  ├─ downRight-3.webp
+│  │  │  ├─ downRight-4.webp
+│  │  │  ├─ downRight-5.webp
+│  │  │  ├─ downRight-6.webp
+│  │  │  ├─ downRight-7.webp
+│  │  │  ├─ downRight-8.webp
+│  │  │  ├─ downRight-9.webp
+│  │  │  ├─ left-0.webp
+│  │  │  ├─ left-1.webp
+│  │  │  ├─ left-10.webp
+│  │  │  ├─ left-11.webp
+│  │  │  ├─ left-12.webp
+│  │  │  ├─ left-2.webp
+│  │  │  ├─ left-3.webp
+│  │  │  ├─ left-4.webp
+│  │  │  ├─ left-5.webp
+│  │  │  ├─ left-6.webp
+│  │  │  ├─ left-7.webp
+│  │  │  ├─ left-8.webp
+│  │  │  ├─ left-9.webp
+│  │  │  ├─ lift-0.webp
+│  │  │  ├─ lift-1.webp
+│  │  │  ├─ lift-10.webp
+│  │  │  ├─ lift-11.webp
+│  │  │  ├─ lift-12.webp
+│  │  │  ├─ lift-13.webp
+│  │  │  ├─ lift-14.webp
+│  │  │  ├─ lift-2.webp
+│  │  │  ├─ lift-3.webp
+│  │  │  ├─ lift-4.webp
+│  │  │  ├─ lift-5.webp
+│  │  │  ├─ lift-6.webp
+│  │  │  ├─ lift-7.webp
+│  │  │  ├─ lift-8.webp
+│  │  │  ├─ lift-9.webp
+│  │  │  ├─ pivotLeft-0.webp
+│  │  │  ├─ pivotLeft-1.webp
+│  │  │  ├─ pivotLeft-10.webp
+│  │  │  ├─ pivotLeft-11.webp
+│  │  │  ├─ pivotLeft-12.webp
+│  │  │  ├─ pivotLeft-2.webp
+│  │  │  ├─ pivotLeft-3.webp
+│  │  │  ├─ pivotLeft-4.webp
+│  │  │  ├─ pivotLeft-5.webp
+│  │  │  ├─ pivotLeft-6.webp
+│  │  │  ├─ pivotLeft-7.webp
+│  │  │  ├─ pivotLeft-8.webp
+│  │  │  ├─ pivotLeft-9.webp
+│  │  │  ├─ pivotRight-0.webp
+│  │  │  ├─ pivotRight-1.webp
+│  │  │  ├─ pivotRight-10.webp
+│  │  │  ├─ pivotRight-11.webp
+│  │  │  ├─ pivotRight-12.webp
+│  │  │  ├─ pivotRight-2.webp
+│  │  │  ├─ pivotRight-3.webp
+│  │  │  ├─ pivotRight-4.webp
+│  │  │  ├─ pivotRight-5.webp
+│  │  │  ├─ pivotRight-6.webp
+│  │  │  ├─ pivotRight-7.webp
+│  │  │  ├─ pivotRight-8.webp
+│  │  │  ├─ pivotRight-9.webp
+│  │  │  ├─ right-0.webp
+│  │  │  ├─ right-1.webp
+│  │  │  ├─ right-10.webp
+│  │  │  ├─ right-11.webp
+│  │  │  ├─ right-12.webp
+│  │  │  ├─ right-2.webp
+│  │  │  ├─ right-3.webp
+│  │  │  ├─ right-4.webp
+│  │  │  ├─ right-5.webp
+│  │  │  ├─ right-6.webp
+│  │  │  ├─ right-7.webp
+│  │  │  ├─ right-8.webp
+│  │  │  ├─ right-9.webp
+│  │  │  ├─ up-0.webp
+│  │  │  ├─ up-1.webp
+│  │  │  ├─ up-10.webp
+│  │  │  ├─ up-11.webp
+│  │  │  ├─ up-12.webp
+│  │  │  ├─ up-2.webp
+│  │  │  ├─ up-3.webp
+│  │  │  ├─ up-4.webp
+│  │  │  ├─ up-5.webp
+│  │  │  ├─ up-6.webp
+│  │  │  ├─ up-7.webp
+│  │  │  ├─ up-8.webp
+│  │  │  ├─ up-9.webp
+│  │  │  ├─ upLeft-0.webp
+│  │  │  ├─ upLeft-1.webp
+│  │  │  ├─ upLeft-10.webp
+│  │  │  ├─ upLeft-11.webp
+│  │  │  ├─ upLeft-12.webp
+│  │  │  ├─ upLeft-2.webp
+│  │  │  ├─ upLeft-3.webp
+│  │  │  ├─ upLeft-4.webp
+│  │  │  ├─ upLeft-5.webp
+│  │  │  ├─ upLeft-6.webp
+│  │  │  ├─ upLeft-7.webp
+│  │  │  ├─ upLeft-8.webp
+│  │  │  ├─ upLeft-9.webp
+│  │  │  ├─ upRightGemini-0.webp
+│  │  │  ├─ upRightGemini-1.webp
+│  │  │  ├─ upRightGemini-10.webp
+│  │  │  ├─ upRightGemini-11.webp
+│  │  │  ├─ upRightGemini-12.webp
+│  │  │  ├─ upRightGemini-2.webp
+│  │  │  ├─ upRightGemini-3.webp
+│  │  │  ├─ upRightGemini-4.webp
+│  │  │  ├─ upRightGemini-5.webp
+│  │  │  ├─ upRightGemini-6.webp
+│  │  │  ├─ upRightGemini-7.webp
+│  │  │  ├─ upRightGemini-8.webp
+│  │  │  └─ upRightGemini-9.webp
+│  │  ├─ 05-Sip-v3.webm
+│  │  ├─ 15-Turn.webm
+│  │  ├─ 26-Tipsy.webm
+│  │  ├─ 28-LookV2.webm
+│  │  ├─ 30-Entry.webm
+│  │  ├─ 31-Yawn.webm
+│  │  ├─ 32-Sleep.webm
+│  │  ├─ 33-Wake.webm
+│  │  ├─ 35-Heart.webm
+│  │  ├─ 36-Smile.webm
+│  │  ├─ 37-Point.webm
+│  │  ├─ 38-Wave.webm
+│  │  ├─ 39-Shush.webm
+│  │  ├─ 41-Poke.webm
+│  │  ├─ 42-Offer.webm
+│  │  ├─ 44-Toast.webm
+│  │  ├─ 45-Savor.webm
+│  │  ├─ 46-Startle.webm
+│  │  ├─ 47-Balance.webm
+│  │  ├─ 48-Sober.webm
+│  │  ├─ 49-Piano.webm
+│  │  ├─ 50-Greet.webm
+│  │  ├─ 51-Paint.webm
+│  │  ├─ 52-Glare.webm
+│  │  ├─ 53-Wink.webm
+│  │  ├─ 54-Snuggle.webm
+│  │  ├─ 55-Dash.webm
+│  │  ├─ 56-Catch.webm
+│  │  ├─ 57-Peek.webm
+│  │  ├─ 58-PointerHug.webm
+│  │  ├─ 59-Stretch.webm
+│  │  ├─ 60-PowerHug.webm
+│  │  ├─ 61-PawPrint.webm
+│  │  ├─ 62-MagicKey.webm
+│  │  ├─ 63-GlassTrick.webm
+│  │  ├─ 64-Joystick.webm
+│  │  ├─ 65-CatEars.webm
+│  │  ├─ 66-Rabbit.webm
+│  │  ├─ 67-Popcorn.webm
+│  │  ├─ 68-Diary.webm
+│  │  ├─ 69-PopUp.webm
+│  │  ├─ 70-StarPick.webm
+│  │  ├─ 71-CheerJump.webm
+│  │  ├─ 72-SnowWish.webm
+│  │  ├─ call.webm
+│  │  ├─ idle.webm
+│  │  ├─ jealous.webm
+│  │  └─ pat.webm
+│  ├─ voices/
+│  │  ├─ manifest.json
+│  │  ├─ v3_bye_01.wav
+│  │  ├─ v3_call_01.wav
+│  │  ├─ v3_catEars.wav
+│  │  ├─ v3_cheerJump.wav
+│  │  ├─ v3_cheers.wav
+│  │  ├─ v3_diary.wav
+│  │  ├─ v3_drag_01_A.wav
+│  │  ├─ v3_drag_01_B.wav
+│  │  ├─ v3_glassTrick.wav
+│  │  ├─ v3_greet_01_B.wav
+│  │  ├─ v3_idle_01.wav
+│  │  ├─ v3_ignored.wav
+│  │  ├─ v3_jealous_01.wav
+│  │  ├─ v3_jealous_02.wav
+│  │  ├─ v3_joystick.wav
+│  │  ├─ v3_look_01.wav
+│  │  ├─ v3_magicKey.wav
+│  │  ├─ v3_pawPrint.wav
+│  │  ├─ v3_peek.wav
+│  │  ├─ v3_point.wav
+│  │  ├─ v3_pointerHug.wav
+│  │  ├─ v3_poke.wav
+│  │  ├─ v3_popUp.wav
+│  │  ├─ v3_popcorn.wav
+│  │  ├─ v3_powerHug.wav
+│  │  ├─ v3_praise_01.wav
+│  │  ├─ v3_rabbit.wav
+│  │  ├─ v3_say_balance_1.wav
+│  │  ├─ v3_say_balance_2.wav
+│  │  ├─ v3_say_bye_2.wav
+│  │  ├─ v3_say_call_1.wav
+│  │  ├─ v3_say_call_2.wav
+│  │  ├─ v3_say_call_3.wav
+│  │  ├─ v3_say_catEars_1.wav
+│  │  ├─ v3_say_catEars_2.wav
+│  │  ├─ v3_say_catch_1.wav
+│  │  ├─ v3_say_catch_2.wav
+│  │  ├─ v3_say_cheerJump_1.wav
+│  │  ├─ v3_say_cheerJump_2.wav
+│  │  ├─ v3_say_cheers_1.wav
+│  │  ├─ v3_say_cheers_2.wav
+│  │  ├─ v3_say_cheers_3.wav
+│  │  ├─ v3_say_dash_1.wav
+│  │  ├─ v3_say_dash_2.wav
+│  │  ├─ v3_say_demo_1.wav
+│  │  ├─ v3_say_demo_2.wav
+│  │  ├─ v3_say_diary_1.wav
+│  │  ├─ v3_say_diary_2.wav
+│  │  ├─ v3_say_entry_1.wav
+│  │  ├─ v3_say_entry_2.wav
+│  │  ├─ v3_say_entry_3.wav
+│  │  ├─ v3_say_glare_1.wav
+│  │  ├─ v3_say_glare_2.wav
+│  │  ├─ v3_say_glassTrick_1.wav
+│  │  ├─ v3_say_glassTrick_2.wav
+│  │  ├─ v3_say_go_1.wav
+│  │  ├─ v3_say_go_2.wav
+│  │  ├─ v3_say_greet_1.wav
+│  │  ├─ v3_say_greet_2.wav
+│  │  ├─ v3_say_heart_1.wav
+│  │  ├─ v3_say_heart_2.wav
+│  │  ├─ v3_say_heart_3.wav
+│  │  ├─ v3_say_hesitate_2.wav
+│  │  ├─ v3_say_home_1.wav
+│  │  ├─ v3_say_home_2.wav
+│  │  ├─ v3_say_ignored_1.wav
+│  │  ├─ v3_say_ignored_2.wav
+│  │  ├─ v3_say_invitation_1.wav
+│  │  ├─ v3_say_jealous_1.wav
+│  │  ├─ v3_say_jealous_3.wav
+│  │  ├─ v3_say_joystick_1.wav
+│  │  ├─ v3_say_joystick_2.wav
+│  │  ├─ v3_say_lift_1.wav
+│  │  ├─ v3_say_lift_3.wav
+│  │  ├─ v3_say_look_2.wav
+│  │  ├─ v3_say_look_3.wav
+│  │  ├─ v3_say_magicKey_1.wav
+│  │  ├─ v3_say_magicKey_2.wav
+│  │  ├─ v3_say_missed_1.wav
+│  │  ├─ v3_say_missed_2.wav
+│  │  ├─ v3_say_missed_3.wav
+│  │  ├─ v3_say_more_2.wav
+│  │  ├─ v3_say_more_3.wav
+│  │  ├─ v3_say_offer_1.wav
+│  │  ├─ v3_say_offer_2.wav
+│  │  ├─ v3_say_paint_1.wav
+│  │  ├─ v3_say_paint_2.wav
+│  │  ├─ v3_say_pat_1.wav
+│  │  ├─ v3_say_pat_2.wav
+│  │  ├─ v3_say_pawPrint_1.wav
+│  │  ├─ v3_say_pawPrint_2.wav
+│  │  ├─ v3_say_peek_1.wav
+│  │  ├─ v3_say_peek_2.wav
+│  │  ├─ v3_say_piano_1.wav
+│  │  ├─ v3_say_piano_2.wav
+│  │  ├─ v3_say_pointPreview_1.wav
+│  │  ├─ v3_say_pointPreview_2.wav
+│  │  ├─ v3_say_point_1.wav
+│  │  ├─ v3_say_point_2.wav
+│  │  ├─ v3_say_pointerHug_1.wav
+│  │  ├─ v3_say_pointerHug_2.wav
+│  │  ├─ v3_say_poke_1.wav
+│  │  ├─ v3_say_poke_2.wav
+│  │  ├─ v3_say_poke_3.wav
+│  │  ├─ v3_say_popUp_1.wav
+│  │  ├─ v3_say_popUp_2.wav
+│  │  ├─ v3_say_popcorn_1.wav
+│  │  ├─ v3_say_popcorn_2.wav
+│  │  ├─ v3_say_powerHug_1.wav
+│  │  ├─ v3_say_powerHug_2.wav
+│  │  ├─ v3_say_rabbit_2.wav
+│  │  ├─ v3_say_reverse_1.wav
+│  │  ├─ v3_say_reverse_2.wav
+│  │  ├─ v3_say_savor_1.wav
+│  │  ├─ v3_say_savor_2.wav
+│  │  ├─ v3_say_shush_2.wav
+│  │  ├─ v3_say_shush_3.wav
+│  │  ├─ v3_say_sip_1.wav
+│  │  ├─ v3_say_sip_2.wav
+│  │  ├─ v3_say_sip_3.wav
+│  │  ├─ v3_say_smile_1.wav
+│  │  ├─ v3_say_smile_2.wav
+│  │  ├─ v3_say_smile_3.wav
+│  │  ├─ v3_say_snowWish_2.wav
+│  │  ├─ v3_say_snuggle_1.wav
+│  │  ├─ v3_say_snuggle_2.wav
+│  │  ├─ v3_say_sober_1.wav
+│  │  ├─ v3_say_sober_2.wav
+│  │  ├─ v3_say_starPick_1.wav
+│  │  ├─ v3_say_starPick_2.wav
+│  │  ├─ v3_say_startle_1.wav
+│  │  ├─ v3_say_startle_2.wav
+│  │  ├─ v3_say_stretch_1.wav
+│  │  ├─ v3_say_stretch_2.wav
+│  │  ├─ v3_say_tipsy_1.wav
+│  │  ├─ v3_say_tipsy_3.wav
+│  │  ├─ v3_say_toast_2.wav
+│  │  ├─ v3_say_toast_3.wav
+│  │  ├─ v3_say_tour_1.wav
+│  │  ├─ v3_say_tour_2.wav
+│  │  ├─ v3_say_turn_1.wav
+│  │  ├─ v3_say_turn_2.wav
+│  │  ├─ v3_say_wake_1.wav
+│  │  ├─ v3_say_wake_2.wav
+│  │  ├─ v3_say_wander_1.wav
+│  │  ├─ v3_say_wander_2.wav
+│  │  ├─ v3_say_wander_3.wav
+│  │  ├─ v3_say_wink_1.wav
+│  │  ├─ v3_say_wink_2.wav
+│  │  ├─ v3_say_yawn_1.wav
+│  │  ├─ v3_say_yawn_2.wav
+│  │  ├─ v3_shush.wav
+│  │  ├─ v3_sip_01.wav
+│  │  ├─ v3_sleep_01.wav
+│  │  ├─ v3_smile.wav
+│  │  ├─ v3_snowWish.wav
+│  │  ├─ v3_starPick.wav
+│  │  ├─ v3_stretch.wav
+│  │  ├─ v3_tipsy_01_A.wav
+│  │  ├─ v3_tipsy_01_B.wav
+│  │  ├─ v3_tipsy_01_C.wav
+│  │  ├─ v3_toast.wav
+│  │  ├─ v3_touch_01_A.wav
+│  │  ├─ v3_touch_01_B.wav
+│  │  └─ v3_touch_02.wav
+│  ├─ hit-masks.json
+│  ├─ icon.png
+│  └─ manifest.json
+├─ character/
+│  └─ paint.ts
+├─ config/
+│  ├─ README.md
+│  └─ api-config.example.json
+├─ desktop/
+│  ├─ roam/
+│  │  ├─ captions.json
+│  │  ├─ choose.cjs
+│  │  ├─ choose.html
+│  │  ├─ contacts.json
+│  │  ├─ corners.mjs
+│  │  ├─ cup-track.json
+│  │  ├─ dialogue.mjs
+│  │  ├─ gestures.json
+│  │  ├─ heart-track.json
+│  │  ├─ invitation.mjs
+│  │  ├─ invite-window.mjs
+│  │  ├─ invite.cjs
+│  │  ├─ invite.html
+│  │  ├─ main.mjs
+│  │  ├─ perform.mjs
+│  │  ├─ pet.html
+│  │  ├─ plasma.html
+│  │  ├─ plasmoid-bridge.mjs
+│  │  ├─ player.mjs
+│  │  ├─ preload.cjs
+│  │  ├─ preview.html
+│  │  ├─ spark.mjs
+│  │  ├─ speech.mjs
+│  │  ├─ stride.mjs
+│  │  ├─ take.mjs
+│  │  └─ update.mjs
+│  └─ xuyuan/
+│     ├─ README.md
+│     ├─ api-server.cjs
+│     ├─ chat.cjs
+│     ├─ chat.html
+│     ├─ chat.js
+│     ├─ choose.cjs
+│     ├─ choose.html
+│     ├─ dialogue-profile.cjs
+│     ├─ edit.cjs
+│     ├─ edit.html
+│     ├─ edit.js
+│     ├─ invite.cjs
+│     ├─ invite.html
+│     ├─ invite.js
+│     ├─ llm-client.cjs
+│     ├─ main.cjs
+│     ├─ menu.cjs
+│     ├─ menu.html
+│     ├─ menu.js
+│     ├─ pet.html
+│     ├─ player.js
+│     ├─ preload.cjs
+│     ├─ preview.html
+│     ├─ proactive.cjs
+│     └─ settings.cjs
+├─ docs/
+│  ├─ upstream/
+│  │  ├─ README-v0.2.9.md
+│  │  └─ development-v0.2.9.md
+│  ├─ 0.2.9.md
+│  ├─ API接口说明.txt
+│  ├─ PR-说明.md
+│  ├─ architecture.md
+│  ├─ development.md
+│  ├─ platforms.md
+│  ├─ recovery.md
+│  ├─ xuyuan-changes.md
+│  ├─ 使用说明.txt
+│  └─ 合并说明.txt
+├─ licenses/
+│  └─ Electron-LICENSE.txt
+├─ platforms/
+│  ├─ android/
+│  │  ├─ app/
+│  │  │  ├─ src/
+│  │  │  │  └─ main/
+│  │  │  │     ├─ assets/
+│  │  │  │     │  ├─ android-app.js
+│  │  │  │     │  ├─ android.css
+│  │  │  │     │  └─ android.html
+│  │  │  │     ├─ java/
+│  │  │  │     │  └─ dev/
+│  │  │  │     │     └─ xiaofan/
+│  │  │  │     │        └─ pet/
+│  │  │  │     │           ├─ AppVisibility.kt
+│  │  │  │     │           ├─ MainActivity.kt
+│  │  │  │     │           ├─ OverlayHandoff.kt
+│  │  │  │     │           ├─ OverlayService.kt
+│  │  │  │     │           ├─ PermissionUtils.kt
+│  │  │  │     │           ├─ PetAccessibilityService.kt
+│  │  │  │     │           ├─ PetBridge.kt
+│  │  │  │     │           ├─ PetMode.kt
+│  │  │  │     │           ├─ PetOverlayController.kt
+│  │  │  │     │           ├─ PetPrefs.kt
+│  │  │  │     │           ├─ PetReleases.kt
+│  │  │  │     │           ├─ PetState.kt
+│  │  │  │     │           ├─ PetUpdates.kt
+│  │  │  │     │           └─ PetWebView.kt
+│  │  │  │     ├─ res/
+│  │  │  │     │  ├─ drawable/
+│  │  │  │     │  │  └─ ic_launcher.png
+│  │  │  │     │  ├─ values/
+│  │  │  │     │  │  └─ strings.xml
+│  │  │  │     │  └─ xml/
+│  │  │  │     │     └─ accessibility_service_config.xml
+│  │  │  │     └─ AndroidManifest.xml
+│  │  │  └─ build.gradle.kts
+│  │  ├─ tools/
+│  │  │  ├─ OverlayHandoffCheck.kt
+│  │  │  ├─ PetReleasesCheck.kt
+│  │  │  ├─ build-local.sh
+│  │  │  └─ menu-check.mjs
+│  │  ├─ README.md
+│  │  ├─ build.gradle.kts
+│  │  ├─ gradle.properties
+│  │  └─ settings.gradle.kts
+│  ├─ ios/
+│  │  ├─ README.md
+│  │  ├─ build.mjs
+│  │  ├─ pet.js
+│  │  └─ room.html
+│  └─ linux/
+│     ├─ plasmoid/
+│     │  ├─ contents/
+│     │  │  ├─ config/
+│     │  │  │  ├─ config.qml
+│     │  │  │  └─ main.xml
+│     │  │  └─ ui/
+│     │  │     ├─ LayerMenuWindow.qml
+│     │  │     ├─ LayerPetWindow.qml
+│     │  │     ├─ LayerPickerWindow.qml
+│     │  │     ├─ MaskBinder.qml
+│     │  │     ├─ PetMenu.qml
+│     │  │     ├─ PetView.qml
+│     │  │     ├─ PlainMenuWindow.qml
+│     │  │     ├─ PlainPickerWindow.qml
+│     │  │     ├─ X11PetWindow.qml
+│     │  │     ├─ configGeneral.qml
+│     │  │     └─ main.qml
+│     │  ├─ plugin/
+│     │  │  ├─ petmask.cpp
+│     │  │  ├─ petmask.h
+│     │  │  └─ qmldir
+│     │  ├─ STORE.md
+│     │  ├─ THIRD_PARTY_NOTICES.md
+│     │  └─ metadata.json
+│     ├─ tools/
+│     │  ├─ package-linux.mjs
+│     │  └─ package-plasmoid.mjs
+│     └─ README.md
+├─ preview/
+│  └─ scenery.ts
+├─ tools/
+│  ├─ fan/
+│  │  ├─ corner-check.mjs
+│  │  ├─ directions.mjs
+│  │  └─ stride-check.mjs
+│  ├─ build-xuyuan.mjs
+│  ├─ build.mjs
+│  ├─ import-release-voices.mjs
+│  ├─ package-win.mjs
+│  ├─ package-xuyuan-win.mjs
+│  ├─ smoke.mjs
+│  ├─ update-check.mjs
+│  ├─ verify.mjs
+│  ├─ voice-check.mjs
+│  ├─ voice-digests.json
+│  ├─ windows-runtime.json
+│  └─ xuyuan-check.mjs
+├─ .env.example
+├─ .gitattributes
+├─ .gitignore
+├─ AGENTS.md
+├─ CHANGELOG.md
+├─ CONTRIBUTING.md
+├─ COPYRIGHT.md
+├─ FILE-TREE.txt
+├─ LICENSE
+├─ README.md
+├─ package-lock.json
+├─ package.json
+└─ tsconfig.json
+
+# Generated 2026-12-27 from the packaged source tree.
+# Files: 517 (including FILE-TREE.txt); payload bytes excluding this manifest: 204923005.

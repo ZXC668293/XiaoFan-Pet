@@ -1,106 +1,124 @@
-# 小梵桌宠 · 小梵剧场
-
-今晚，小梵把钢琴搬到了你的桌面。右键点她，打开「小梵剧场」，看她用气泡报幕，再让她画一片星空。
-
-**[下载 Windows 版 v0.2.8](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/XiaoFan-0.2.8-Win64.zip)　·　[61 秒看完 13 个新动作](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/XiaoFan-0.2.8-Preview.mp4)　·　[历史版本](https://github.com/ZXC668293/XiaoFan-Pet/releases)**
-
-**[下载 Android 13 及以上版本](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/XiaoFan-0.2.8-android.4.apk)　·　[APK 校验清单](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/SHA256SUMS.txt)　·　[Android 源码与构建说明](https://github.com/ZXC668293/XiaoFan-Pet/tree/android-dev/platforms/android)**
-
-Windows x64 免安装版 v0.2.8 · Android 13 及以上 v0.2.8（独立安装）· 离线运行 · 中文气泡，无语音
-
-**[程序源码 · GNU GPLv3](LICENSE)　·　[从零构建](docs/development.md)　·　[项目架构](docs/architecture.md)　·　[参与开发](CONTRIBUTING.md)**
-
-电脑请选择 Windows 压缩包，手机请选择 Android APK。Windows 源码在 `main`，Android 工程在 `android-dev`。开发分支可能包含尚未打包的改动。
-
-## 二创请注明出处
-
-欢迎在作品简介、视频片尾或项目 README 中附上项目名称和链接，方便大家找到原项目。这是对创作者的邀请，不额外限制 GPLv3 授予的权利。
+# 小梵桌宠 · 碰杯（0.4.9-xuyuan 完整源码）
 
 > 本作品使用了「小梵桌宠」的内容 · <https://github.com/ZXC668293/XiaoFan-Pet>
+>
+> 非官方修改版，基于 **ZXC668293/XiaoFan-Pet v0.2.9** 的完整 TypeScript 工程修改；角色与素材版权见 [COPYRIGHT.md](COPYRIGHT.md)，程序许可见 [LICENSE](LICENSE)（GPL-3.0-only）。
 
-## 手机上怎么玩
+这是 Windows 桌面宠物「小梵桌宠 · 碰杯」**0.4.9-xuyuan** 的可构建源码包，不是只含文档的运行快照。它保留了上游完整的 `desktop/`、`character/`、`tools/`、`platforms/`、`assets/` 工程，并收回了发布包 `XiaoFan-0.4.9-xuyuan-Win64.zip` 实际使用的 AI 运行时源码。
 
-1. 在 Android 13 或更高版本的手机上安装 [小梵桌宠·剧场](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/XiaoFan-0.2.8-android.4.apk)。这是独立安装的新版，旧版可以保留。打开「菜单 → 动作」，前 13 项就是新表演。只在应用里玩可选「其他方式 → 仅在应用内」。
-2. 想让小梵陪你切换应用，打开侧边菜单里的「设置」。普通悬浮需要允许「显示在其他应用上层」，角色略微透明。无障碍悬浮需要主动开启「小梵桌宠·剧场悬浮服务」，角色保持不透明。任选一种即可。
-3. 只想在应用里见到她，可以关闭「始终悬浮在最上层」。想结束使用，选择「退出桌宠」。
+## 相对上游改了什么
 
-剧场版与[旧版安卓桌宠](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7)的设置和权限相互独立。开启剧场版悬浮前，建议先退出旧版。安卓已通过构建、签名和页面模拟检查，尚未验证真机表现。
+0.4.9-xuyuan 以官方 0.2.9 为基线，合入 0.4.7-AI 分支的能力与官方 0.2.9 的新动作、语音：
 
-## 在 Windows 上第一次见面
+- AI 对话窗口、OpenAI 兼容接口配置、模型列表、连接测试与本地聊天历史；
+- 人物设定「她是谁 · 性格小纸条」、主动搭话（结合当前时间与前台程序名）、真实互动感；
+- 本地 HTTP API：`GET /health`、`GET /api/v1/status`、`POST /api/v1/say`，支持 `XIAOFAN_API_TOKEN`；
+- 新的圆角右键面板与通知刷新；菜单包含「聊两句」「陪她玩」「小梵的 AI 小窝」「她的样子和小习惯」「带她走走」；
+- 官方 0.2.9 的桌面把戏 8 个、奇遇时刻 8 个、小梵剧场 13 个，以及 165 个可选日语合成配音（默认不出声）。
 
-1. 从上方的 Windows 下载入口获取 **`XiaoFan-0.2.8-Win64.zip`**（约 289 MiB）。在 [GitHub 版本页](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.8) 选择这个文件，跳过自动生成的 Source code 压缩包。
-2. 升级时先退出旧版。**完整解压到新文件夹**，打开解压后的文件夹，双击 **`小梵桌宠.exe`**。请把同目录的文件留在一起。
-3. 等小梵站稳，点杯子、摸头，或者右键打开菜单。想把她挪开，按住拖动，松手就能放下。
+详细改动、文件清单与已知边界见 [docs/xuyuan-changes.md](docs/xuyuan-changes.md)。完整功能说明见 [docs/使用说明.txt](docs/使用说明.txt)，API 说明见 [docs/API接口说明.txt](docs/API接口说明.txt)。
 
-Windows 程序未签名。可用 [SHA-256 清单](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.8/SHA256SUMS.txt) 核对程序包和演示视频。[夸克网盘](https://pan.quark.cn/s/66fb6f051b28) 保留以往的下载入口。
+### 源码边界（请先读）
 
-## 小梵剧场 · 13 个新动作
+本包**同时**保留两套真实存在的源码：
 
-右键小梵，点「小梵剧场」。选一个动作，她演完会自己回到待机。钢琴是无声动画，星空和小箭头也只在动画里出现，不会修改壁纸或移动鼠标。
+| 目录 | 内容 | 构建方式 |
+| --- | --- | --- |
+| `desktop/roam/` | 官方 0.2.9 完整 TypeScript 源码（窗口、播放器、动作、测试数据） | `npm run build:upstream` |
+| `desktop/xuyuan/` | 0.4.9-xuyuan 实际发布的桌面运行时代码：`main.cjs`、`player.js`、`preload.cjs`、AI 模块和界面文件 | `npm run build`（默认，也是 0.4.9 的入口） |
 
-- **微醺时刻**　歪头敬你一杯、闭眼回味、吓一跳、单脚站稳、突然回神。
-- **桌面小剧场**　钢琴独奏、爱心招手、画一片星空、转身赌气、眨眼暗号、蹭蹭冒心、小跳急刹、抓住小箭头。
+`desktop/xuyuan/main.cjs`、`player.js` 是从 0.4.9 发布包中回收的**合并后 JavaScript**（`player.js` 经过压缩），不是 TypeScript 转译前的源文件；AI 模块、HTML 与 IPC 桥则是未压缩的源文件。保留它们是为了让本包能够逐字重建 0.4.9-xuyuan 的实际运行行为。官方 TypeScript 工程没有被删除或替代，仍可按上游流程单独构建。若要以纯 TypeScript 方式重写 AI 分支并向上游提 PR，请从 `desktop/xuyuan/` 的差异出发，先把改动回迁到 `desktop/roam/` 后再提交。
 
-![小梵桌宠 v0.2.7 碰杯版。轻点杯子，等她递出时再点杯沿。还有戳脸、指路、偷笑、保密手势、挥手和爱心邀请。](XiaoFan.png)
+## 构建
 
-## 碰杯和日常互动
-
-| 想看什么 | 可以这样试 |
-| --- | --- |
-| 碰个杯 | 点小梵手里的杯子，等她递过来时再点杯沿。也能右键选「和小梵碰杯」。故意让她等一会儿，看看她会说什么。 |
-| 戳戳脸颊 | 轻点画面右侧、红眼下方的小腮红。 |
-| 看那边 | 右键选「更多动作 → 看那边」，点她伸出的指尖，再点主屏上的落脚点。按 Esc 可取消。 |
-| 嘘，替我保密 | 右键选「更多动作 → 嘘，替我保密」。她待机时关掉气泡，也会做这个手势。 |
-| 被夸后偷笑 | 右键选「更多动作 → 夸夸她」，看看她还想让你夸几句。 |
-| 明天见 | 在「更多动作」里选「明天见」。她会挥手、鞠躬，然后留下来陪你。 |
-
-小梵现在会在 39 种情境里用 94 句中文短句回应你。气泡会跟着她走，几秒后自己消失，不挡鼠标。右键取消「显示对话气泡」就能安静陪伴，下次启动也会记住。
-
-## 还有这些小秘密
-
-- **再摸一次。** 摸头动作结束后，12 秒内再摸一次。点她的裙子可以小酌，30 秒内喝完两次还有另一种反应。
-- **接住她的心。** 点胸前的铃铛，再点她送出的爱心。把鼠标移到「不需要」上，留意四周。按 Esc、点右键或点 × 可以取消邀请。
-- **换个位置。** 按住 Shift 点小梵，再点主屏上的目标。途中可以改道，也能右键开启沿任务栏散步或桌面自由散步。
-- **困了就睡。** 电脑空闲三分钟后她会自动睡着，恢复操作时醒来。右键可以调整睡眠设置。
-- **找回与退出。** 在 Windows 任务栏通知区域找小梵头像。左键找回她，右键打开退出菜单。
-
-## v0.2.7 的内存测试记录
-
-v0.2.7 减少了切换动作时保留的视频和行走图集，修复了部分 Windows 缩放设置下反复移动会让透明窗口越变越大的问题。
-
-在同一台 Windows 11 电脑、150% 显示缩放、标准大小下，连续六轮混合动作的进程组独占内存采样峰值从 317.6 MiB 降到 101.5 MiB，约下降 68%。打开爱心邀请等额外窗口时占用会更高。不同电脑和任务管理器显示的数值会有差异。
-
-## 从源码运行 Windows 和网页预览
-
-需要 Git、Node.js 22.12 或更高版本，推荐 Node.js 24 LTS 和 npm 11。请在新的目录操作。
+需要 **Node.js 22.12 或更高版本**（推荐 Node.js 24 LTS）与 **npm 11 或更高版本**；Desktop 运行和 Windows 打包需要 Windows x64 与 Electron 45.7.0（由 `devDependencies` 锁定）。macOS/Linux 可完成基础测试与网页/上游构建，但 0.4.9-xuyuan 桌面入口按 Windows x64 维护。
 
 ```sh
-git clone https://github.com/ZXC668293/XiaoFan-Pet.git
-cd XiaoFan-Pet
-npm ci --ignore-scripts --no-audit --no-fund
-npm test
-npm run build:web
-```
+node --version
+npm --version
 
-打开 `.build/web/index.html` 可以体验离线交互预览。在 Windows x64 上要启动桌面开发版，继续执行以下命令。
+# 安装锁定的开发依赖；不需要下载 Electron 二进制时可用 --ignore-scripts
+npm install --ignore-scripts --no-audit --no-fund
+# 或：npm ci --ignore-scripts --no-audit --no-fund
 
-```sh
+# 构建 0.4.9-xuyuan 桌面入口到 .build/app
+npm run build
+
+# 可选：只在需要启动或打包桌面程序时安装 Electron 运行时
 node node_modules/electron/install.js
 npm start
 ```
 
-开发版的设置和正式版分开保存。`npm run pack:win` 生成 Windows 开发包。完整命令、故障排查和回归清单见[开发指南](docs/development.md)。
+等价地，`npm ci --ignore-scripts` 也适用于干净环境。`npm run build` 本身**不需要** Electron 二进制，也不联网；缺文件会在构建时直接报错。
 
-## 参与开发
+常用命令：
 
-- [项目架构](docs/architecture.md)介绍了 Electron 窗口、Canvas 2D 绘制、透明动画和点击判定。
-- [协作规范](CONTRIBUTING.md)列出开发分支和合入流程。参与手机端开发请阅读 [Android 开发指南](https://github.com/ZXC668293/XiaoFan-Pet/tree/android-dev/platforms/android)。Linux 适配见[跨平台计划](docs/platforms.md)。
-- [版本记录](CHANGELOG.md)和[发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases)列明版本范围。历史发行标签保持不变，请根据平台选择源码分支。
+| 命令 | 作用 |
+| --- | --- |
+| `npm test` | 资源与配音校验、TypeScript 类型检查、上游行为测试、`desktop/xuyuan` 的 API/设置/人物设定/主动搭话/凭据卫生检查 |
+| `npm run build` | 生成 `0.4.9-xuyuan` 的 `.build/app/`（默认入口） |
+| `npm run build:upstream` | 用官方 TypeScript 工程重写 `.build/app/`；切换模式前先删除 `.build/`，上游脚本不会清空 AI 版遗留文件 |
+| `npm run build:web` | 生成官方网页预览 `.build/web/index.html` |
+| `npm run test:desktop` | 启动 AI 版隐藏桌面自测（需先安装 Electron 运行时；已知在邀请回应段落存在上游同源时序失败，见下方说明） |
+| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-0.4.9-xuyuan-Win64.zip`（需先安装 Electron 运行时） |
+| `npm run pack:upstream:win` | 打包上游 0.2.9 桌面基线 |
 
-## 许可
+> `.build/`、`dist/`、`out/`、`node_modules/` 均为生成目录，已在 `.gitignore` 中排除，不应提交。`npm install` 在具备正常网络和 Electron 下载权限的机器上可替换为普通安装；若只做构建或测试，建议带 `--ignore-scripts`。
 
-本项目原创程序采用 [GNU General Public License v3.0 only](LICENSE)（`GPL-3.0-only`）。你可以使用、修改、再发布和商用，无须事先向维护者申请。分发程序及其修改版时须遵守 GPLv3，提供相应的完整源码或符合协议的获取方式。角色和非代码素材、第三方组件的权利见[版权与素材说明](COPYRIGHT.md)。
+### 验证边界（重要）
 
----
+交付前已在本包干净目录中验证 `npm install --ignore-scripts`、`npm install`、`npm test` 与 `npm run build`通过。可选的隐藏 Electron 桌面自测 `npm run test:desktop` 在当前验证环境会在「邀请回应」段落报 `Expected motion not observed {"label":"送你一颗心"}`；用本包同一 Electron 45.7.0 运行**未修改的官方 v0.2.9 TypeScript 构建**也会在同一段落复现同一失败。这是继承自上游的合成鼠标事件/时序问题，不是本源码包缺文件或构建失败。真实桌面上的邀请回应与手动回归仍应按 [开发指南](docs/development.md) 单独验证；不要把它当作已通过的全量 GUI 回归。
 
-本作品为《酒鬼女神的酒诡》的非官方二次创作，与原作开发商及发行商无隶属关系。部分动画由 Gemini 和可灵 AI 生成。素材使用请遵守[原作二创指南](https://alliance-arts.co.jp/zh-CN/news-detail/2795/)，本页不授予原作相关权利。
+## 目录
+
+```text
+XiaoFan-0.4.9-xuyuan-source/
+├─ package.json / package-lock.json / tsconfig.json
+├─ README.md / LICENSE / COPYRIGHT.md / CHANGELOG.md
+├─ FILE-TREE.txt            # 全部 517 个源码文件清单（含本清单，由仓库内容生成）
+├─ .env.example / config/
+├─ desktop/
+│  ├─ roam/                 # 官方 v0.2.9 TypeScript 源码
+│  └─ xuyuan/               # 0.4.9-xuyuan 运行时源码与界面
+├─ character/               # 预览与角色绘制源码
+├─ preview/                 # 网页预览绘制源码
+├─ tools/                   # 上游构建/校验/打包工具 + build-xuyuan / package-xuyuan-win / xuyuan-check
+├─ platforms/               # 上游 Android / iOS / Linux 工程
+├─ assets/
+│  ├─ clips/                # 48 个 WebM 动作与 146 张 WebP 图集
+│  ├─ voices/               # 165 个 v3 WAV + manifest.json（可选，非默认开启）
+│  ├─ icon.png
+│  └─ manifest.json / hit-masks.json
+├─ docs/                    # 使用说明、API 说明、合并说明、开发文档、上游 README
+├─ licenses/                # Electron MIT 声明
+├─ XiaoFan.png              # README/预览用静态图
+└─ .github/                 # PR 模板与上游 CODEOWNERS
+```
+
+## 配置与密钥
+
+**仓库不包含任何真实 API Key、Token、密码、用户配置或本机路径。**
+
+- 本地 HTTP API 的示例配置在 [config/api-config.example.json](config/api-config.example.json)；运行时将其复制到**可执行文件所在目录**并命名为 `api-config.json`（不要提交），或使用 [.env.example](.env.example) 中的环境变量。
+- AI 接口资料通过应用内「小梵的 AI 小窝 → 连接她的 AI」填写，保存在用户目录（默认 `%APPDATA%\xiaofan-nocturne\llm.json`），不会写入源码目录；聊天记录在同目录的 `chat-history.json`。
+- 发布包里的 `api-config.json`、`llm.json`、`preferences.json`、`dialogue-profile.json`、聊天记录、日志、`.env` 都是用户私人数据，严禁提交。
+- 本地 API 默认只监听 `127.0.0.1` 且不要求 Token；如需监听非本机地址，必须设置 `XIAOFAN_API_TOKEN` 或 `api-config.json` 中的 `token`。
+
+## 许可与素材
+
+- 程序源码与构建工具：**GNU GPL v3.0 only**（`GPL-3.0-only`），全文见 [LICENSE](LICENSE)。修改版分发须按 GPLv3 第 6 条提供对应完整源码。
+- 版权、角色、动画与第三方组件：[COPYRIGHT.md](COPYRIGHT.md)。
+- 日语合成语音：来自官方 0.2.9，按 Breeze Blue 条款**仅限个人、非商业使用**，不适用程序代码的 GPL 授权；详见 COPYRIGHT.md。默认音量为静音，可在「她的样子和小习惯 → 听她说日语」中开启。
+- Electron 的 MIT 声明保存在 [licenses/Electron-LICENSE.txt](licenses/Electron-LICENSE.txt)；运行时的 Chromium 声明随 Electron 发布。
+- 本项目是《酒鬼女神的酒诡》的非官方二创，与原作开发商/发行商无隶属关系。
+
+## 提交 PR 前
+
+请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[docs/development.md](docs/development.md) 与 `.github/pull_request_template.md`。本仓库的建议 PR 标题、说明与提交信息见 [docs/PR-说明.md](docs/PR-说明.md)。提交前至少运行：
+
+```sh
+npm test
+npm run build
+```
+
+并确认 `git status` 中没有 `.build/`、`dist/`、`node_modules/`、`api-config.json`、真实 Key、用户数据或本机路径。

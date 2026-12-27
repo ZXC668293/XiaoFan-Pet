@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'"
+    />
+    <title>小梵的小菜单</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: transparent;
+        overflow: hidden;
+        font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+        color: #4b2438;
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+      }
+      .menu-panel {
+        position: fixed;
+        z-index: 10;
+        min-width: 220px;
+        max-width: min(420px, calc(100vw - 16px));
+        max-height: calc(100vh - 16px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 9px 7px;
+        border-radius: 18px;
+        border: 1px solid rgba(232, 142, 176, 0.85);
+        background: linear-gradient(to top, #ffc6de 0%, #ffe1ed 32%, #fff5fa 68%, #ffffff 100%);
+        box-shadow:
+          0 18px 44px rgba(84, 24, 53, 0.28),
+          0 4px 12px rgba(84, 24, 53, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 0.92),
+          inset 0 -1px 0 rgba(230, 140, 175, 0.22);
+        color: #4b2438;
+        font-size: 14px;
+        line-height: 1.38;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(211, 112, 149, 0.62) transparent;
+        animation: menu-in 0.1s ease-out both;
+      }
+      .menu-panel[hidden] { display: none !important; }
+      .menu-panel.submenu-panel {
+        min-width: 200px;
+        padding: 9px 7px;
+      }
+      .menu-panel::-webkit-scrollbar { width: 6px; }
+      .menu-panel::-webkit-scrollbar-track { background: transparent; }
+      .menu-panel::-webkit-scrollbar-thumb {
+        background: rgba(211, 112, 149, 0.55);
+        border-radius: 999px;
+      }
+      .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 6px 9px 6px 6px;
+        border-radius: 10px;
+        color: #4b2438;
+        cursor: default;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        transition: background 0.08s ease, color 0.08s ease;
+      }
+      .menu-item:not(.disabled):hover,
+      .menu-item.open {
+        background: rgba(255, 255, 255, 0.78);
+        color: #8a224e;
+      }
+      .menu-item.disabled {
+        color: rgba(75, 36, 56, 0.52);
+      }
+      .menu-item.disabled:hover { background: transparent; }
+      .menu-mark {
+        flex: 0 0 14px;
+        width: 14px;
+        text-align: center;
+        font-size: 11px;
+        line-height: 1;
+        color: #d33d75;
+      }
+      .menu-label { flex: 1 1 auto; min-width: 0; }
+      .menu-right {
+        flex: 0 0 10px;
+        width: 10px;
+        text-align: center;
+        font-size: 17px;
+        line-height: 1;
+        color: #c65d86;
+      }
+      .menu-item.disabled .menu-right { color: rgba(198, 93, 134, 0.4); }
+      .menu-separator {
+        height: 1px;
+        margin: 5px 10px;
+        background: linear-gradient(90deg, rgba(222, 142, 172, 0), rgba(208, 115, 150, 0.55), rgba(222, 142, 172, 0));
+      }
+      .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(var(--menu-grid-cols, 3), minmax(0, 1fr));
+        gap: 2px 4px;
+        min-width: 270px;
+        margin: 2px 0;
+      }
+      .menu-grid .menu-item {
+        min-height: 28px;
+        padding: 5px 4px 5px 3px;
+        gap: 3px;
+        border-radius: 8px;
+      }
+      .menu-grid .menu-mark {
+        flex-basis: 12px;
+        width: 12px;
+        font-size: 10px;
+      }
+      .menu-grid .menu-label {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .menu-grid .menu-right { display: none; }
+      .menu-item.checkable .menu-label { font-weight: 500; }
+      .menu-item.checkable:not(.disabled):hover .menu-label { color: #8a224e; }
+      @keyframes menu-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .menu-panel { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="menu-root" class="menu-panel" role="menu" hidden></div>
+    <div id="submenu-root" class="menu-panel submenu-panel" role="menu" hidden></div>
+    <div id="submenu-root2" class="menu-panel submenu-panel" role="menu" hidden></div>
+    <script src="menu.js"></script>
+  </body>
+</html>

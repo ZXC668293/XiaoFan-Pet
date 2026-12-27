@@ -57,6 +57,7 @@ cp "$APP_DIR/src/main/assets/android.css" "$STAGE_DIR/"
 cp "$APP_DIR/src/main/assets/android-app.js" "$STAGE_DIR/"
 cp "$WEB_DIR/player.js" "$STAGE_DIR/"
 cp "$WEB_DIR/icon.png" "$STAGE_DIR/"
+if [ -d "$WEB_DIR/voices" ]; then cp -R "$WEB_DIR/voices" "$STAGE_DIR/"; fi
 cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
 
 "$AAPT" package -f \
@@ -68,9 +69,9 @@ cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
   -J "$BUILD_DIR/gen" \
   --min-sdk-version 33 \
   --target-sdk-version 35 \
-  --version-code 4 \
-  --version-name "0.2.8-android.4" \
-  -0 webm -0 webp -0 png
+  --version-code 8 \
+  --version-name "0.2.9-android.8" \
+  -0 wav -0 webm -0 webp -0 png
 
 mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)
 "$KOTLINC" "${SOURCES[@]}" \
