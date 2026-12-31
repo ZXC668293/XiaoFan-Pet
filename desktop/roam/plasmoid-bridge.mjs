@@ -148,7 +148,32 @@ function poll() {
 }
 
 let voice = false
+let shortIdle = true
+let drinkPrompt = true
 let selected = Object.keys(__VOICE_SET__)[0]
+const skinCache = new Map()
+async function loadPlasmaSkin(id) {
+  if (!id || id === 'fan') {
+    app()?.setSkin({ id: 'fan' }, true)
+    return
+  }
+  try {
+    let desc = skinCache.get(id)
+    if (!desc) {
+      const metaRes = await fetch('./skins/' + id + '/skin.json')
+      if (!metaRes.ok) return
+      const meta = await metaRes.json()
+      let masks = null
+      try {
+        const mRes = await fetch('./skins/' + id + '/hit-masks.json')
+        if (mRes.ok) masks = await mRes.json()
+      } catch {}
+      desc = { ...meta, id, baseUrl: './skins/' + id + '/clips/', masks }
+      skinCache.set(id, desc)
+    }
+    app()?.setSkin(desc, true)
+  } catch {}
+}
 window.__FAN_PLASMA__ = {
   configure: (cfg) => {
     const prev = app()?.review?.()
@@ -167,6 +192,20 @@ window.__FAN_PLASMA__ = {
     if (key === 'toggleVoice') {
       voice = !voice
       app()?.setVoice(voice)
+      return
+    }
+    if (key === 'toggleShortIdle') {
+      shortIdle = !shortIdle
+      app()?.setShortIdle(shortIdle)
+      return
+    }
+    if (key === 'toggleDrinkPrompt') {
+      drinkPrompt = !drinkPrompt
+      app()?.setDrinkPrompt(drinkPrompt)
+      return
+    }
+    if (typeof key === 'string' && key.startsWith('skin:')) {
+      loadPlasmaSkin(key.slice(5))
       return
     }
     app()?.act(key)

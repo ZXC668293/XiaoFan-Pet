@@ -49,6 +49,10 @@ export function dialogue(parent, native, speech) {
     #fan-dialogue[data-mood="pout"]::after{background:#52233f}
     #fan-dialogue[data-mood="pout"]::before{color:#ff96b4}
     #fan-dialogue[data-mood="dream"]::before{content:"☾";color:#754b93}
+    #fan-dialogue[data-skin="goddess"]{color:#4d3820;background:linear-gradient(175deg,#fffef8 30%,#fbf0d6);border-color:#d4ab57;box-shadow:0 3px 10px #5c401433,inset 0 0 0 2px #fffdf5}
+    #fan-dialogue[data-skin="goddess"]::before{content:"✦";color:#c8962e}
+    #fan-dialogue[data-skin="goddess"]::after{background:#fbf0d6;border-color:#d4ab57}
+    #fan-dialogue[data-skin="goddess"].below::after{background:#fffef8}
     @keyframes fan-say {0%{opacity:0;scale:.92} 7%,89%{opacity:1;scale:1} 100%{opacity:0}}
     @media(prefers-reduced-motion:no-preference){#fan-dialogue:not([hidden]){animation:fan-say var(--fan-time) both}}
   `
@@ -84,9 +88,9 @@ export function dialogue(parent, native, speech) {
     hide()
     const text = caption || pick(action),
       ms = Math.max(2100 + text.length * 75, speech.durationMs() + 430)
-    node.dataset.mood = ['ignored', 'jealous', 'hesitate', 'poke', 'missed'].includes(action)
+    node.dataset.mood = ['ignored', 'jealous', 'hesitate', 'poke', 'missed', 'drinkTimeout', 'dizzy', 'ruleTrick'].includes(action)
       ? 'pout'
-      : ['yawn', 'wake', 'bye'].includes(action)
+      : ['yawn', 'wake', 'bye', 'farewell', 'lateNight', 'drinkStage3'].includes(action)
         ? 'dream'
         : 'normal'
     node.dataset.action = action
@@ -134,6 +138,10 @@ export function dialogue(parent, native, speech) {
   }
   return {
     place, hide, say, start, show, pause,
+    setSkin(id) {
+      if (id === 'goddess') node.dataset.skin = 'goddess'
+      else delete node.dataset.skin
+    },
     enable(v) {
       enabled = !!v
       if (!enabled) hide()

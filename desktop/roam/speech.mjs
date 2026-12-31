@@ -1,6 +1,6 @@
 import captions from './captions.json' with { type: 'json' }
 import { cues, makePicker } from './perform.mjs'
-export function voicePlayer(base, banks, report, durations = {}) {
+export function voicePlayer(base, banks, report, durations = {}, onActive = null) {
   const tags = Object.keys(banks)
   const available = tags.length > 0
   let bank = tags[0]
@@ -12,12 +12,19 @@ export function voicePlayer(base, banks, report, durations = {}) {
     last = '',
     key = '',
     suspended = false,
-    plays = 0
+    plays = 0,
+    activeFlag = false
+  function notifyActive(v) {
+    if (activeFlag === v) return
+    activeFlag = v
+    if (onActive) onActive(v)
+  }
   function clear() {
     if (current) {
       current.pause()
       current = null
     }
+    notifyActive(false)
   }
   function start(action) {
     // A short action may return to idle before the voice has finished.
@@ -45,15 +52,20 @@ export function voicePlayer(base, banks, report, durations = {}) {
     current = sound
     sound.volume = volume
     sound.onended = () => {
-      if (current === sound) current = null
+      if (current === sound) {
+        current = null
+        notifyActive(false)
+      }
     }
     sound.play().then(
       () => {
         plays++
+        if (current === sound) notifyActive(true)
       },
       (e) => {
         if (current !== sound) return
         current = null
+        notifyActive(false)
         if (e.name !== 'AbortError') report('配音播放失败 · ' + last)
       },
     )
@@ -83,10 +95,19 @@ export function voicePlayer(base, banks, report, durations = {}) {
     pause(v) {
       suspended = v
       if (current) {
-        if (v) current.pause()
-        else {
+        if (v) {
+          current.pause()
+          notifyActive(false)
+        } else {
           const sound = current
-          sound.play().catch(() => { if (current === sound) clear() })
+          sound.play().then(
+            () => {
+              if (current === sound) notifyActive(true)
+            },
+            () => {
+              if (current === sound) clear()
+            },
+          )
         }
       }
     },
