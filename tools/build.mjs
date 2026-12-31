@@ -37,6 +37,7 @@ if (voiced) {
 export const files = []
 function emit(name, bytes, from) {
   const path = output + '/' + name
+  createDirectory(dirname(path).replaceAll('\\', '/'))
   const old = lstatSync(path, { throwIfNoEntry: false })
   if (old && (!old.isFile() || old.nlink !== 1)) throw Error('Unsafe build file: ' + path)
   if (from) copyFileSync(from, path)
@@ -73,11 +74,17 @@ if (web) {
 } else {
   await bundle('main.mjs', 'main.cjs', true)
   await bundle('invite-window.mjs', 'invite.js')
+  await bundle('jukebox.mjs', 'jukebox.js')
+  await bundle('menu.mjs', 'menu.js')
   for (const f of [
     'choose.cjs',
     'choose.html',
     'invite.cjs',
     'invite.html',
+    'jukebox.html',
+    'jukebox-preload.cjs',
+    'menu.html',
+    'menu-preload.cjs',
     'preload.cjs',
     'pet.html',
     'preview.html',
@@ -93,5 +100,9 @@ if (web) {
     }),
   )
 }
-for (const p of assets) if (!p.endsWith('.json')) emit(p.slice('assets/'.length), null, p)
+for (const p of assets) {
+  // Include skin metadata JSONs inside assets/skins/, skip top-level hit-masks.json (bundled into player.js)
+  if (p === 'assets/hit-masks.json') continue
+  emit(p.slice('assets/'.length), null, p)
+}
 console.log('Built', output, files.length, 'files')

@@ -33,6 +33,19 @@
 !/assets/clips/frames/
 /assets/clips/frames/*
 !/assets/clips/frames/*.webp
+!/assets/ui/
+/assets/ui/*
+!/assets/ui/*.png
+!/assets/skins/
+/assets/skins/*
+!/assets/skins/original/
+!/assets/skins/goddess/
+/assets/skins/*/*
+!/assets/skins/*/skin.json
+!/assets/skins/*/hit-masks.json
+!/assets/skins/*/clips/
+/assets/skins/*/clips/*
+!/assets/skins/*/clips/*.webm
 
 # 缓存、可执行文件、环境与签名
 node_modules/
@@ -150,3 +163,4 @@ local.defaults.properties
 *.webp
 !assets/clips/*.webm
 !assets/clips/frames/*.webp
+!assets/skins/*/clips/*.webm

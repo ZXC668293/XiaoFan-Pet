@@ -1,0 +1,26 @@
+{
+  "id": "original",
+  "name": "原版·原作服装",
+  "status": "ready",
+  "theme": "default",
+  "clips": {
+    "idle": "idle.webm",
+    "entry": "entry.webm",
+    "wave": "wave.webm",
+    "yawn": "yawn.webm",
+    "sleep": "sleep.webm",
+    "wake": "wake.webm",
+    "walkRight": "walkRight.webm",
+    "walkLeft": "walkLeft.webm"
+  },
+  "durations": {
+    "idle": 96,
+    "entry": 72,
+    "wave": 64,
+    "yawn": 60,
+    "sleep": 72,
+    "wake": 48,
+    "walkRight": 36,
+    "walkLeft": 36
+  }
+}

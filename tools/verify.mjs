@@ -59,7 +59,7 @@ assert.equal(manifest.version, pkg.version)
 assert.equal(manifest.fps, 24)
 for (const p of assets) {
   assert(
-    /^assets\/(?:icon\.png|voices\/[A-Za-z0-9_]+\.wav|hit-masks\.json|clips\/(?:[a-zA-Z0-9_-]+\.webm|frames\/[a-zA-Z0-9_-]+\.webp))$/.test(
+    /^assets\/(?:icon\.png|ui\/[A-Za-z0-9_-]+\.png|voices\/[A-Za-z0-9_]+\.wav|hit-masks\.json|clips\/(?:[a-zA-Z0-9_-]+\.webm|frames\/[a-zA-Z0-9_-]+\.webp)|skins\/[a-z0-9_-]+\/(?:skin\.json|hit-masks\.json|clips\/[a-zA-Z0-9_-]+\.webm))$/.test(
       p,
     ),
     p,
@@ -83,7 +83,7 @@ const videos = [
   ...Object.values(gestures).map((g) => g.stem),
 ]
 assert.deepEqual(
-  assets.filter((f) => f.endsWith('.webm')).sort(),
+  assets.filter((f) => f.startsWith('assets/clips/') && f.endsWith('.webm')).sort(),
   videos.map((v) => 'assets/clips/' + v + '.webm').sort(),
 )
 const frames = [...atlases, 'lift'].flatMap((s) =>

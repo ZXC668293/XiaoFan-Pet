@@ -33,5 +33,17 @@
   "popUp": {"stem":"69-PopUp","in":0,"out":125,"cue":27,"label":"探头登场","album":true,"section":"moments"},
   "starPick": {"stem":"70-StarPick","in":0,"out":164,"cue":38,"label":"摘星送你","album":true,"section":"moments"},
   "cheerJump": {"stem":"71-CheerJump","in":0,"out":91,"cue":23,"label":"跳起来欢呼","album":true,"section":"moments"},
-  "snowWish": {"stem":"72-SnowWish","in":0,"out":141,"cue":39,"label":"圣诞星愿","album":true,"section":"moments"}
+  "snowWish": {"stem":"72-SnowWish","in":0,"out":141,"cue":39,"label":"圣诞星愿","album":true,"section":"moments"},
+  "singVocal": {"stem":"73-SingVocal","in":0,"out":133,"cue":16,"label":"活力主唱","album":true,"section":"stage","loop":true},
+  "singKeys": {"stem":"74-SingKeys","in":0,"out":72,"cue":16,"label":"键盘手小梵","album":true,"section":"stage","loop":true},
+  "singDrums": {"stem":"75-SingDrums","in":0,"out":71,"cue":16,"label":"架子鼓独奏","album":true,"section":"stage","loop":true},
+  "singGuitar": {"stem":"76-SingGuitar","in":0,"out":88,"cue":16,"label":"电吉他狂欢","album":true,"section":"stage","loop":true},
+  "musicSway": {"stem":"77-MusicSway","in":0,"out":48,"cue":12,"label":"闭眼轻摇","album":true,"section":"stage","loop":true},
+  "cheersPose": {"stem":"78-CheersPose","in":0,"out":168,"cue":36,"label":"举杯致意","album":true,"section":"stage"},
+  "singAlong": {"stem":"79-SingAlong","in":0,"out":132,"cue":24,"label":"开心跟唱","album":true,"section":"stage"},
+  "teaseStep": {"stem":"80-TeaseStep","in":0,"out":96,"cue":22,"label":"俏皮靠近","album":true,"section":"moments"},
+  "openArms": {"stem":"81-OpenArms","in":0,"out":180,"cue":34,"label":"张臂邀舞","album":true,"section":"stage"},
+  "toastCheer": {"stem":"82-ToastCheer","in":0,"out":192,"cue":48,"label":"举杯比耶","album":true,"section":"stage"},
+  "hopGreet": {"stem":"83-HopGreet","in":0,"out":236,"cue":52,"label":"探头跳上","album":true,"section":"tricks"},
+  "nuzzleDash": {"stem":"84-NuzzleDash","in":0,"out":240,"cue":40,"label":"蹭头抢跑","album":true,"section":"tricks"}
 }
