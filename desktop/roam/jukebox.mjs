@@ -42,7 +42,23 @@ const builtinList = document.getElementById('builtinList')
 const localList = document.getElementById('localList')
 const subStatus = document.getElementById('subStatus')
 
-const STYLES = ['singVocal', 'singKeys', 'singDrums', 'singGuitar']
+const ALL_STYLES = ['singVocal', 'singKeys', 'singDrums', 'singGuitar']
+const SKIN_STYLE_CFG = {
+  fan: {
+    avail: ['singVocal', 'singKeys', 'singDrums', 'singGuitar'],
+    labels: { singVocal: '🎤 主唱', singKeys: '🎹 键盘', singDrums: '🥁 架子鼓', singGuitar: '🎸 电吉他' },
+  },
+  original: {
+    avail: ['singVocal', 'musicSway'],
+    labels: { singVocal: '🎤 驻唱主唱', singKeys: '🎹 键盘（仅Q版）', singDrums: '🥁 架子鼓（仅Q版）', singGuitar: '🎸 电吉他（仅Q版）' },
+  },
+  goddess: {
+    avail: ['singVocal', 'singKeys'],
+    labels: { singVocal: '✨ 圣咏主唱', singKeys: '🎵 古希腊金竖琴', singDrums: '🥁 架子鼓（仅Q版）', singGuitar: '🎸 电吉他（仅Q版）' },
+  },
+}
+let activeSkinId = 'fan'
+let availStyles = [...ALL_STYLES]
 let styleMode = 'singVocal'
 let activeStyle = 'singVocal'
 let singleLoop = false
@@ -93,16 +109,46 @@ function applyVolume() {
   audio.volume = Math.max(0, Math.min(1, baseVolume * (ducking ? 0.7 : 1)))
 }
 
-function pickStyle() {
-  if (styleMode !== 'random') return styleMode
-  const others = STYLES.filter((s) => s !== activeStyle)
-  return others[Math.floor(Math.random() * others.length)]
+function applySkinStyles(skinId) {
+  activeSkinId = skinId || 'fan'
+  const cfg = SKIN_STYLE_CFG[activeSkinId] || SKIN_STYLE_CFG.fan
+  availStyles = cfg.avail.filter((s) => ALL_STYLES.includes(s))
+  if (!availStyles.length) availStyles = ['singVocal']
+  for (const btn of styleBar.querySelectorAll('[data-style]')) {
+    const st = btn.dataset.style
+    if (st === 'random') {
+      btn.disabled = availStyles.length < 2
+      continue
+    }
+    const ok = availStyles.includes(st)
+    btn.disabled = !ok
+    if (cfg.labels[st]) btn.textContent = cfg.labels[st]
+  }
+  if (styleMode !== 'random' && !availStyles.includes(styleMode)) {
+    styleMode = availStyles[0]
+  }
+  if (styleMode === 'random' && availStyles.length < 2) {
+    styleMode = availStyles[0]
+  }
+  for (const btn of styleBar.querySelectorAll('[data-style]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.style === styleMode))
+  }
+  if (!availStyles.includes(activeStyle)) activeStyle = availStyles[0]
+  if (!audio.paused && currentIndex >= 0) reportState('play')
 }
 
-function reportState() {
+function pickStyle() {
+  if (styleMode !== 'random') return availStyles.includes(styleMode) ? styleMode : availStyles[0]
+  const others = availStyles.filter((s) => s !== activeStyle)
+  const pool = others.length ? others : availStyles
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
+function reportState(reason = 'update') {
   const playing = !audio.paused && !!audio.src && currentIndex >= 0
   api?.state({
     playing,
+    reason,
     style: activeStyle,
     title: currentIndex >= 0 && tracks[currentIndex] ? tracks[currentIndex].name : '',
   })
@@ -132,7 +178,7 @@ function renderLists() {
     row.className = 'track' + (t.playable ? '' : ' locked') + (idx === currentIndex ? ' active' : '')
     row.innerHTML = `<span class="name"></span><span class="tag"></span>`
     row.querySelector('.name').textContent = t.name
-    row.querySelector('.tag').textContent = t.playable ? '内置' : '08 制作中'
+    row.querySelector('.tag').textContent = t.tag || (t.playable ? '原创自训' : '待加入')
     if (t.playable) row.onclick = () => playTrack(idx)
     builtinList.append(row)
   }
@@ -147,21 +193,42 @@ function renderLists() {
   }
 }
 
-function initTracks(privateSongs = []) {
-  // Clean up prior object URLs if re-initialized
+function initTracks(builtinSongs = [], privateSongs = []) {
   tracks = []
+  if (Array.isArray(builtinSongs) && builtinSongs.length) {
+    for (const s of builtinSongs) {
+      tracks.push({ id: s.id, name: s.title, url: s.url, builtin: true, playable: true, tag: s.tag || '原创自训' })
+    }
+  }
   if (Array.isArray(privateSongs) && privateSongs.length) {
     for (const s of privateSongs) {
-      tracks.push({ id: s.id, name: s.title, url: s.url, builtin: true, playable: true })
+      tracks.push({ id: s.id, name: s.title, url: s.url, builtin: true, playable: true, tag: '私享曲' })
     }
-  } else {
+  }
+  if (!tracks.length) {
     tracks.push(
-      { id: 'slot1', name: '小梵新歌 · 敬请期待 01', url: '', builtin: true, playable: false },
-      { id: 'slot2', name: '小梵新歌 · 敬请期待 02', url: '', builtin: true, playable: false },
-      { id: 'slot3', name: '小梵新歌 · 敬请期待 03', url: '', builtin: true, playable: false },
+      { id: 'slot1', name: '小梵原创曲 · 敬请期待 01', url: '', builtin: true, playable: false },
+      { id: 'slot2', name: '小梵原创曲 · 敬请期待 02', url: '', builtin: true, playable: false },
     )
   }
   renderLists()
+}
+
+function addDroppedTracks(items = [], autoPlay = true) {
+  let firstAdded = -1
+  for (const s of items) {
+    if (!s || !s.url) continue
+    const existing = tracks.findIndex((t) => t.url === s.url)
+    if (existing >= 0) {
+      if (firstAdded < 0) firstAdded = existing
+      continue
+    }
+    const idx = tracks.length
+    tracks.push({ id: s.id || 'drop_' + idx, name: s.title || '本地歌曲', url: s.url, builtin: false, playable: true })
+    if (firstAdded < 0) firstAdded = idx
+  }
+  renderLists()
+  if (autoPlay && firstAdded >= 0) playTrack(firstAdded)
 }
 
 function playableIndices() {
@@ -196,7 +263,7 @@ function stopPlayback() {
   audio.pause()
   audio.currentTime = 0
   beatBar.style.width = '0%'
-  reportState()
+  reportState('stop')
 }
 
 function stepTrack(dir) {
@@ -222,7 +289,7 @@ playBtn.onclick = () => {
     }, () => {})
   } else {
     audio.pause()
-    reportState()
+    reportState('pause')
   }
 }
 
@@ -254,7 +321,7 @@ seekBar.onchange = () => {
 
 styleBar.onclick = (e) => {
   const b = e.target.closest('[data-style]')
-  if (!b) return
+  if (!b || b.disabled) return
   styleMode = b.dataset.style
   for (const x of styleBar.querySelectorAll('[data-style]')) {
     x.setAttribute('aria-pressed', String(x === b))
@@ -262,7 +329,7 @@ styleBar.onclick = (e) => {
   activeStyle = pickStyle()
   if (!audio.paused && currentIndex >= 0) {
     scheduleRandomStyle()
-    reportState()
+    reportState('style')
   }
 }
 
@@ -421,9 +488,23 @@ setInterval(() => {
   }
 }, 33)
 
+window.addEventListener('dragover', (e) => {
+  e.preventDefault()
+})
+window.addEventListener('drop', (e) => {
+  e.preventDefault()
+  const files = [...(e.dataTransfer?.files || [])]
+  if (files.length && api?.dropAudio) api.dropAudio(files)
+})
+
 api?.receive((key, arg) => {
   if (key === 'init') {
-    initTracks(arg?.privateSongs || [])
+    initTracks(arg?.builtinSongs || [], arg?.privateSongs || [])
+    if (arg?.skin) applySkinStyles(arg.skin)
+  } else if (key === 'skin') {
+    applySkinStyles(arg?.id || arg)
+  } else if (key === 'addDropped') {
+    addDroppedTracks(arg?.tracks || [], arg?.autoPlay !== false)
   } else if (key === 'duck') {
     ducking = !!arg
     applyVolume()

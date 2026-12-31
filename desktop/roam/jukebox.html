@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; media-src 'self' blob:"
+    content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; media-src 'self' blob: file:"
   />
   <title>小梵点歌台</title>
   <style>
@@ -167,10 +167,10 @@
       </div>
 
       <div class="card">
-        <div class="card-title"><span>演出舞台风格</span></div>
+        <div class="card-title"><span>演出舞台风格（Q版 / 原版 / 女神三形态均已适配）</span></div>
         <div class="styles" id="styleBar">
-          <button class="btn" data-style="singVocal" aria-pressed="true">🎤 主唱</button>
-          <button class="btn" data-style="singKeys" aria-pressed="false">🎹 键盘</button>
+          <button class="btn" data-style="singVocal" aria-pressed="true">🎤 主唱 / 圣咏</button>
+          <button class="btn" data-style="singKeys" aria-pressed="false">🎹 键盘 / 金竖琴</button>
           <button class="btn" data-style="singDrums" aria-pressed="false">🥁 架子鼓</button>
           <button class="btn" data-style="singGuitar" aria-pressed="false">🎸 电吉他</button>
           <button class="btn" data-style="random" aria-pressed="false">🎲 随机轮换</button>
@@ -179,12 +179,12 @@
 
       <div class="card">
         <div class="card-title">
-          <span>曲目列表</span>
+          <span>曲目列表（支持直接拖歌给小梵）</span>
           <label class="file-btn">＋ 添加本地歌曲<input id="fileInput" type="file" accept="audio/*" multiple /></label>
         </div>
         <div class="list" id="builtinList"></div>
         <div class="list" id="localList" style="margin-top: 6px"></div>
-        <p class="hint">本地导入的歌曲仅在本次运行有效，不会上传或复制到其他位置。</p>
+        <p class="hint">内置原创曲由本机自训声模演唱；也支持把 MP3/WAV/OGG/FLAC 直接拖到小梵身上或本窗口播放。</p>
       </div>
     </div>
     </div>

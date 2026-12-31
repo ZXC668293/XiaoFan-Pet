@@ -60,6 +60,7 @@ cp "$WEB_DIR/icon.png" "$STAGE_DIR/"
 if [ -d "$WEB_DIR/voices" ]; then cp -R "$WEB_DIR/voices" "$STAGE_DIR/"; fi
 if [ -d "$WEB_DIR/ui" ]; then cp -R "$WEB_DIR/ui" "$STAGE_DIR/"; fi
 if [ -d "$WEB_DIR/skins" ]; then cp -R "$WEB_DIR/skins" "$STAGE_DIR/"; fi
+if [ -d "$WEB_DIR/songs" ]; then cp -R "$WEB_DIR/songs" "$STAGE_DIR/"; fi
 cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
 
 "$AAPT" package -f \
@@ -73,7 +74,7 @@ cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
   --target-sdk-version 35 \
   --version-code 9 \
   --version-name "0.3.0-android.9" \
-  -0 wav -0 webm -0 webp -0 png
+  -0 wav -0 webm -0 webp -0 png -0 mp3
 
 mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)
 "$KOTLINC" "${SOURCES[@]}" \

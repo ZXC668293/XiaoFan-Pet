@@ -3,6 +3,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync } from 'nod
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { discoverSkins } from '../desktop/roam/skins.mjs'
+import { buildSystemPrompt, parseActionReply } from '../desktop/roam/persona-lore.mjs'
+import { normalizeBaseUrl, resolveKeyOnSave } from '../desktop/roam/chat-security.mjs'
 
 // 1. Verify built-in skins under assets/skins/
 const builtin = discoverSkins('assets')
@@ -11,10 +13,39 @@ assert.equal(byId.fan?.status, 'ready')
 assert.equal(byId.original?.status, 'ready')
 assert.equal(byId.goddess?.status, 'ready')
 assert.equal(byId.goddess?.theme, 'goddess')
-assert.equal(Object.keys(byId.original.clips).length, 8)
-assert.equal(Object.keys(byId.goddess.clips).length, 8)
-assert(byId.original.masks && Object.keys(byId.original.masks).length >= 8)
-assert(byId.goddess.masks && Object.keys(byId.goddess.masks).length >= 8)
+assert.equal(Object.keys(byId.original.clips).length, 15)
+assert.equal(Object.keys(byId.goddess.clips).length, 15)
+assert.equal(byId.original.clips.singVocal, 'singVocal.webm')
+assert.equal(byId.goddess.clips.singVocal, 'singVocal.webm')
+assert.equal(byId.goddess.clips.singKeys, 'singKeys.webm')
+assert(byId.original.masks && Object.keys(byId.original.masks).length >= 15)
+assert(byId.goddess.masks && Object.keys(byId.goddess.masks).length >= 15)
+
+// 1b. Verify AI Companion Lore & [ACT:...] parser
+const pG = buildSystemPrompt({ skinId: 'goddess', drinkCount: 3, availableActions: ['offer', 'singKeys'] })
+assert(pG.includes('丰饶女神') && pG.includes('古希腊') && pG.includes('singKeys'))
+const parsedOk = parseActionReply('[ACT:smile] 嘿嘿，亲爱的真好！', new Set(['smile', 'wave']))
+assert.equal(parsedOk.action, 'smile')
+assert.equal(parsedOk.cleanText, '嘿嘿，亲爱的真好！')
+const parsedBad = parseActionReply('[ACT:evilHack] hello', new Set(['smile']))
+assert.equal(parsedBad.action, null)
+assert.equal(parsedBad.cleanText, 'hello')
+
+// 1c. Verify AI Chat security boundaries (HTTPS remote, loopback HTTP, strict key isolation on URL change)
+assert.equal(normalizeBaseUrl('http://127.0.0.1:11434/v1/').url, 'http://127.0.0.1:11434/v1')
+assert.equal(normalizeBaseUrl('http://localhost:11434/v1').ok, true)
+assert.equal(normalizeBaseUrl('http://example.com/v1').ok, false)
+assert.equal(normalizeBaseUrl('https://api.deepseek.com/v1/').url, 'https://api.deepseek.com/v1')
+assert.equal(normalizeBaseUrl('https://user:pass@api.deepseek.com/v1').ok, false)
+assert.equal(normalizeBaseUrl('file:///etc/passwd').ok, false)
+const sameKeep = resolveKeyOnSave({ prevUrl: 'https://a.test/v1', nextUrl: 'https://a.test/v1', prevKey: 'k1', inputKey: '', keepKey: true })
+assert.equal(sameKeep.apiKey, 'k1')
+assert.equal(sameKeep.urlChanged, false)
+const switched = resolveKeyOnSave({ prevUrl: 'https://a.test/v1', nextUrl: 'https://b.test/v1', prevKey: 'k1', inputKey: '', keepKey: true })
+assert.equal(switched.apiKey, '')
+assert.equal(switched.urlChanged, true)
+const forgotten = resolveKeyOnSave({ prevUrl: 'https://a.test/v1', nextUrl: 'https://a.test/v1', prevKey: 'k1', clearKey: true })
+assert.equal(forgotten.apiKey, '')
 
 // 2. Verify external hot-loaded skin discovery & pending/incomplete skin fallback
 const tmp = mkdtempSync(join(tmpdir(), 'xiaofan-skin-test-'))

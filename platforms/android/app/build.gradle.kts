@@ -22,7 +22,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("webm", "webp", "png", "wav")
+        noCompress += listOf("webm", "webp", "png", "wav", "mp3")
     }
 
     compileOptions {

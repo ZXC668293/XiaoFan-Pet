@@ -1,0 +1,20 @@
+[
+  {
+    "id": "song1_hoshizora",
+    "file": "01_Hoshizora_Kanpai.mp3",
+    "title": "星空干杯夜（小梵自训原创）",
+    "tag": "原创自训"
+  },
+  {
+    "id": "song2_shiroibara",
+    "file": "02_Shiroi_Bara_Hymn.mp3",
+    "title": "白玫瑰与金麦穗（女神圣咏原创）",
+    "tag": "原创自训"
+  },
+  {
+    "id": "song3_mayonaka",
+    "file": "03_Mayonaka_Step.mp3",
+    "title": "午夜桌面小步舞（小梵自训原创）",
+    "tag": "原创自训"
+  }
+]

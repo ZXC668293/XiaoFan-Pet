@@ -1,7 +1,14 @@
 <!DOCTYPE html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>小梵的口袋剧场</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小梵桌宠">
+<meta name="theme-color" content="#fff5ec">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,/*ICON*/">
+<link rel="icon" type="image/png" href="data:image/png;base64,/*ICON*/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>小梵桌宠</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#fff5ec;color:#532e42;font:16px -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;user-select:none}
@@ -70,10 +77,21 @@ nav .classic{justify-content:center}
  #albums button{min-height:32px}nav button{min-height:39px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+#installBanner{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:linear-gradient(135deg,#ffe4ee,#fff4e8);border:1.5px solid #f0b3c7;color:#5b243f;font-size:12.5px;line-height:1.45;box-shadow:0 3px 10px #a64a6018}
+#installBanner[hidden]{display:none}
+#installBanner b{color:#a12854}
+#installClose{flex:none;padding:4px 9px;border-radius:99px;background:#fff;border:1px solid #eab7c8;font-size:11.5px;font-weight:700;color:#8a3354}
+#songBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;background:#fff9f5;border:1px solid #f1d2cc;font-size:12.5px}
+#songBar[hidden]{display:none}
+#songBar button{padding:5px 10px;border-radius:11px;background:#9c3c59;color:#fff;font-size:12px;font-weight:600}
+#songBar button.ghost{background:#f7e5e0;color:#6c3248}
+#songBar .stitle{flex:1;min-width:110px;font-weight:600;color:#5b2c42;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head>
 <body><main>
-<header><div><small>XIAOFAN　/　PET</small><h1>小梵的口袋剧场</h1></div><button id="sound" aria-pressed="false">语音 · 关</button></header>
+<header><div><small>XIAOFAN　/　0.3.0</small><h1>小梵的口袋剧场</h1></div><button id="sound" aria-pressed="false">语音 · 关</button></header>
+<div id="installBanner" hidden><span>📱 <b>2步放到iPhone桌面：</b>点底部 <b>📤 分享</b> → <b>「添加到主屏幕」</b>，免装任何软件，桌面直接出现小梵！</span><button id="installClose" type="button">知道了</button></div>
 <section id="stage"><div id="speech" aria-live="polite"></div><div id="orbit" aria-hidden="true"><span class="cup c1">🍸</span><span class="cup c2">🍸</span><span class="cup c3">🍸</span></div><button id="pet" aria-label="点小梵，换个动作"><img id="actor" alt="小梵"></button><p id="tip">点点小梵，换个动作</p></section>
+<div id="songBar" hidden><span class="stitle" id="songName">🎵 小梵原创点歌台</span><button type="button" id="songPlay">▶ 播放原创曲</button><button type="button" id="songNext" class="ghost">下一首</button></div>
 <section id="collection">
 <div role="group" id="albums" aria-label="动作分组"><button>把戏</button><button>奇遇</button><button>剧场</button><button>舞台</button><button>日常</button></div>
 <nav aria-label="选择动作"></nav>
@@ -81,7 +99,39 @@ nav .classic{justify-content:center}
 <footer>《酒鬼女神的酒诡》非官方同人 · 饮酒为角色设定，未成年人请勿饮酒</footer></main>
 <script>
 const actions=/*ACTIONS*/[]
+const songs=/*SONGS*/[]
 const by=id=>document.getElementById(id), buttons=document.querySelector('nav'), sound=by('sound')
+// 2-step Safari Home Screen helper (auto-hides once installed as standalone app or dismissed)
+;(function(){
+ const banner=by('installBanner'), close=by('installClose')
+ const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
+ let dismissed=false
+ try{dismissed=localStorage.getItem('xf_ios_hint')==='1'}catch{}
+ if(!standalone&&!dismissed&&banner)banner.hidden=false
+ if(close)close.onclick=()=>{banner.hidden=true;try{localStorage.setItem('xf_ios_hint','1')}catch{}}
+})()
+// Optional built-in original song player for the Stage tab
+let songIdx=0, songAudio=null
+if(songs.length){
+ const bar=by('songBar'), sName=by('songName'), sPlay=by('songPlay'), sNext=by('songNext')
+ bar.hidden=false
+ sName.textContent='🎵 '+songs[0].title
+ const playSong=(idx)=>{
+  songIdx=(idx+songs.length)%songs.length
+  const s=songs[songIdx]
+  if(!songAudio){songAudio=new Audio();songAudio.onended=()=>playSong(songIdx+1)}
+  songAudio.src='data:audio/mpeg;base64,'+s.mp3
+  songAudio.volume=0.8
+  sName.textContent='🎵 '+s.title
+  songAudio.play().then(()=>{sPlay.textContent='⏸ 暂停';act(24)},()=>{sPlay.textContent='▶ 播放'})
+ }
+ sPlay.onclick=()=>{
+  if(!songAudio||songAudio.paused)playSong(songIdx)
+  else{songAudio.pause();sPlay.textContent='▶ 播放'}
+ }
+ sNext.onclick=()=>playSong(songIdx+1)
+ if(songs.length<2)sNext.hidden=true
+}
 const banks=Object.keys(actions.find(a=>a.audio)?.audio || {})
 let bank=banks[0]
 if(!banks.length){
@@ -154,7 +204,7 @@ function act(i){
  current=i
  const a=actions[i]
  by('speech').textContent=a.text
- by('tip').textContent=Math.floor(i/8)===3?'舞台表演模式 · 内置点歌台 08 制作中':'点点小梵，换个动作'
+ by('tip').textContent=Math.floor(i/8)===3?(songs.length?'舞台表演模式 · 点上方播放小梵原创曲':'舞台表演模式 · 点点小梵切换动作'):'点点小梵，换个动作'
  by('orbit').classList.toggle('on',a.key==='yawn'||a.key==='sip')
  const img=by('actor'),pet=by('pet')
  if(travel){travel.cancel();travel=null}
@@ -189,6 +239,6 @@ sound.onclick=()=>{
  speak(actions[current])
 }
 by('pet').onclick=()=>act((current+1)%actions.length)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if(songAudio)songAudio.pause()}})
 act(actions[0].audio?0:Math.max(0,actions.findIndex(a=>a.audio)))
 </script></body></html>

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import gestures from '../../desktop/roam/gestures.json' with { type: 'json' }
@@ -133,10 +133,39 @@ const frames = actions.map(([key, stem, start, duration, title, text, wav]) => {
     audio: Object.keys(audio).length ? audio : null,
   }
 })
+const touchIcon = base64(
+  ff(
+    '-i',
+    'assets/icon.png',
+    '-vf',
+    'scale=180:180:flags=lanczos',
+    '-c:v',
+    'png',
+    '-f',
+    'image2pipe',
+  ),
+)
+// Embed up to 2 compact built-in original songs (64k mono MP3) if present in assets/songs/
+const iosSongs = []
+const songsMetaPath = 'assets/songs/songs.json'
+if (existsSync(songsMetaPath)) {
+  try {
+    const list = JSON.parse(readFileSync(songsMetaPath, 'utf8'))
+    for (const s of (Array.isArray(list) ? list : []).slice(0, 2)) {
+      const fpath = 'assets/songs/' + s.file
+      if (s?.file && existsSync(fpath)) {
+        const mp3 = ff('-i', fpath, '-map_metadata', '-1', '-ar', '32000', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', '-write_xing', '0', '-f', 'mp3')
+        iosSongs.push({ title: s.title || s.file.replace(/\.[^.]+$/, ''), mp3: base64(mp3) })
+      }
+    }
+  } catch {}
+}
 if (frames.length !== 40 || new Set(frames.map((a) => a.key)).size !== 40) throw Error('Invalid iOS albums')
 const page = readFileSync(src + 'room.html', 'utf8')
+  .replaceAll('/*ICON*/', () => touchIcon)
   .replace('/*GALLERY*/', () => base64(readFileSync('assets/clips/frames/ActionGallery.webp')))
   .replace('/*ACTIONS*/[]', () => JSON.stringify(frames))
+  .replace('/*SONGS*/[]', () => JSON.stringify(iosSongs))
 const shell = readFileSync(src + 'pet.js', 'utf8')
   .replace('/*POSTER*/""', () => JSON.stringify(portrait))
 const script = shell.replace('/*PAGE*/""', () => JSON.stringify(page))
@@ -152,7 +181,41 @@ const archive = (name, content) => JSON.stringify({
   always_run_in_app: false,
   script: content,
 })
+const guideHtml = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小梵桌宠 · iPhone 傻瓜安装指南</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px 16px 40px;background:#fff5ec;color:#4f293e;font:15px/1.65 -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
+.wrap{max-width:620px;margin:0 auto}h1{margin:0 0 6px;font-size:24px;color:#8c244b}.sub{margin:0 0 18px;color:#8b576c;font-size:13.5px}
+.card{background:#fffdf9;border:1.5px solid #f0cfd6;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 6px 20px #a64a6012}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;background:#9c3c59;color:#fff;font-size:12px;font-weight:700;margin-bottom:8px}
+.badge.alt{background:#e8cfd6;color:#6c3248}
+h2{margin:0 0 10px;font-size:18px;color:#5a223c}
+.step{display:flex;gap:12px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff6f1}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:#ff8fb1;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.btn{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:14px;background:linear-gradient(135deg,#ff85ab,#c43f6b);color:#fff;font-weight:700;text-decoration:none}
+.note{font-size:12.5px;color:#885468;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>小梵桌宠 · iPhone 傻瓜安装指南</h1>
+<p class="sub">完全离线、零广告、零后台权限。下面两种方法任选一种，推荐第一种「2步免安装版」！</p>
+<section class="card">
+  <span class="badge">⭐ 方式一：单文件网页版（待上线 Safari 后 2 步添主屏）</span>
+  <h2>免安装网页版（含 180×180 图标与内置原创曲）</h2>
+  <div class="step"><div class="num">1</div><div><b>电脑或安卓浏览器试玩</b>：直接打开旁边的 <b>小梵桌宠-iPhone免安装版.html</b> 即可完整体验 40 个动作、日语配音与内置原创曲。</div></div>
+  <div class="step"><div class="num">2</div><div><b>iPhone 添到主屏幕</b>：请通过 <b>Safari 访问发布后的在线静态网页地址</b>（尚未部署前，本包内 HTML 供本地预览；iOS 微信/「文件」App 预览本地 HTML 可能限制脚本运行），在 Safari 点底部 <b>📤 分享</b> → <b>「添加到主屏幕」</b> 即可免装任何软件出现桌面图标！</div></div>
+  <a class="btn" href="./小梵桌宠-iPhone免安装版.html">▶ 本地浏览器立即预览网页版</a>
+  <p class="note">注：网页版目前为本地构建成品，待主创后续部署为在线网页链接后即可在 iPhone Safari 一键添加到主屏幕。</p>
+</section>
+<section class="card">
+  <span class="badge alt">⭐ 方式二：iPhone 本机离线直玩（无需联网部署）</span>
+  <h2>单文件 Scriptable 版（免解压，含主屏小组件）</h2>
+  <div class="step"><div class="num">1</div><div>去 App Store 免费下载 <b>Scriptable</b>（不用注册登录）。</div></div>
+  <div class="step"><div class="num">2</div><div>把单文件 <b>小梵桌宠.scriptable</b>（<b>无需解压 ZIP</b>）发到 iPhone → 点 <b>共享</b> → 选 <b>Scriptable</b>，点一下自动导入即可离线运行！</div></div>
+  <div class="step"><div class="num">3</div><div>想放桌面卡片时：长按主屏空白处 → 左上角「＋」→ 搜 Scriptable → 选小组件，点一下选「小梵桌宠」，「交互时」选「运行脚本」。</div></div>
+  <p class="note">若老机型主屏小组件显示白屏，改导入旁边的 <b>小梵主屏（备用）.scriptable</b> 即可秒开。尚待 iPhone 真机实测。</p>
+</section>
+</div></body></html>`
 for (const [file, data] of Object.entries({
+  '小梵桌宠-iPhone免安装版.html': page,
+  'iPhone傻瓜安装指南.html': guideHtml,
   '小梵桌宠.js': script,
   '小梵桌宠.scriptable': archive('小梵桌宠', script),
   '小梵主屏（备用）.scriptable': archive('小梵主屏', widget),

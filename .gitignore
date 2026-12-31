@@ -46,6 +46,10 @@
 !/assets/skins/*/clips/
 /assets/skins/*/clips/*
 !/assets/skins/*/clips/*.webm
+!/assets/songs/
+/assets/songs/*
+!/assets/songs/songs.json
+!/assets/songs/*.mp3
 
 # 缓存、可执行文件、环境与签名
 node_modules/
@@ -164,3 +168,4 @@ local.defaults.properties
 !assets/clips/*.webm
 !assets/clips/frames/*.webp
 !assets/skins/*/clips/*.webm
+!assets/songs/*.mp3

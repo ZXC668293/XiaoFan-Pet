@@ -68,11 +68,15 @@ function render(st) {
   quick.className = 'quick'
   quick.append(
     makeButton(st.napping ? '轻声叫醒' : '叫小梵 · 歪头', () => send('act', 'look'), { cls: 'accent' }),
+    makeButton('💬 和小梵聊天（AI）', () => send('chat')),
     makeButton('🎵 打开点歌台', () => send('jukebox'), { cls: st.jukeboxPlaying ? 'active' : '' }),
-    makeButton('🥂 和小梵碰杯', () => send('act', 'toast'), { disabled: !st.available?.toast }),
+    makeButton(st.skin === 'goddess' ? '✨ 丰饶赐福' : '🥂 和小梵碰杯', () => send('act', st.skin === 'goddess' ? 'offer' : 'toast'), {
+      disabled: st.skin === 'goddess' ? !st.available?.offer : !st.available?.toast,
+    }),
+    makeButton('🎲 万魔殿幸运杯', () => send('act', 'luckyCup')),
+    makeButton('🧊 递杯冰水醒酒', () => send('act', 'soberIce'), { cls: (st.drinkCount || 0) >= 2 ? 'active' : '' }),
     makeButton('💌 爱心邀请', () => send('invite')),
     makeButton('摸摸头', () => send('act', 'pat'), { disabled: !st.available?.pat }),
-    makeButton('喝一口', () => send('act', 'sip'), { disabled: !st.available?.sip }),
   )
   body.append(quick)
 
@@ -162,19 +166,21 @@ function render(st) {
   walkStack.append(modeGrid, navGrid)
   body.append(makeDetails('🐾 漫步与位置', false, walkStack))
 
-  // More actions (filtered by skin availability)
+  // More actions (filtered by skin availability, using skin-specific labels)
+  const labelFor = (k, def) => st.skinLabels?.[k] || def
   const moreList = [
     ['entry', '再来一次登场'],
+    ['sip', '喝一口'],
     ['lift', '提起演示'],
     ['tipsy', '我才没醉'],
-    ['heart', '送你一颗心'],
+    ['heart', labelFor('heart', '送你一颗心')],
     ['call', '撒娇招呼'],
-    ['smile', '夸夸她'],
+    ['smile', labelFor('smile', '夸夸她')],
     ['poke', '戳戳脸颊'],
-    ['shush', '嘘，替我保密'],
+    ['shush', labelFor('shush', '嘘，替我保密')],
     ['jealous', '吃醋了'],
     ['point', '看那边 · 指路'],
-    ['bye', '明天见 · 挥手'],
+    ['bye', labelFor('wave', '明天见 · 挥手')],
     ['tour', '斜向连续改道'],
     ['demo', '左右往返'],
     ['turn', '可灵漫步'],
@@ -217,10 +223,21 @@ function render(st) {
     makeToggle('主动回应鼠标停留', st.react, () => send('toggle', 'react')),
     makeToggle('启动时播放爱心邀请', st.intro, () => send('toggle', 'intro')),
     makeToggle('保持窗口置顶', st.onTop, () => send('toggle', 'onTop')),
+    makeToggle(
+      st.fullscreenHide && !st.hotkeyReady
+        ? '隐身快捷键（Ctrl+Shift+H 被占用）'
+        : '全屏隐身快捷键（Ctrl+Shift+H）',
+      st.fullscreenHide,
+      () => send('toggle', 'fullscreenHide'),
+    ),
+    makeButton(
+      st.hotkeyReady ? '🌙 暂时隐身小梵（按快捷键或点托盘恢复）' : '🌙 暂时隐身小梵（左键托盘图标恢复）',
+      () => send('toggle', 'toggleHideNow'),
+      { cls: 'row-btn' },
+    ),
   )
   if (st.isWin) {
     setStack.append(
-      makeToggle('全屏游戏/视频自动隐藏', st.fullscreenHide, () => send('toggle', 'fullscreenHide')),
       makeToggle('听电脑音乐跟拍摇摆', st.musicSway, () => send('toggle', 'musicSway')),
       makeToggle('硬件加速（重启生效）', st.gpuAccel, () => send('toggle', 'gpuAccel')),
     )

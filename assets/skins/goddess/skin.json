@@ -11,7 +11,14 @@
     "sleep": "sleep.webm",
     "wake": "wake.webm",
     "walkRight": "walkRight.webm",
-    "walkLeft": "walkLeft.webm"
+    "walkLeft": "walkLeft.webm",
+    "offer": "offer.webm",
+    "cheersPose": "cheersPose.webm",
+    "heart": "heart.webm",
+    "smile": "smile.webm",
+    "singVocal": "singVocal.webm",
+    "singKeys": "singKeys.webm",
+    "musicSway": "musicSway.webm"
   },
   "durations": {
     "idle": 96,
@@ -21,6 +28,13 @@
     "sleep": 72,
     "wake": 48,
     "walkRight": 36,
-    "walkLeft": 36
+    "walkLeft": 36,
+    "offer": 76,
+    "cheersPose": 68,
+    "heart": 76,
+    "smile": 68,
+    "singVocal": 72,
+    "singKeys": 72,
+    "musicSway": 64
   }
 }

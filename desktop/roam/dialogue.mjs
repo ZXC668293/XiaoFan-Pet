@@ -136,8 +136,27 @@ export function dialogue(parent, native, speech) {
       timer = setTimeout(hide, remaining)
     }
   }
+  function sayCustom(text, mood = 'normal') {
+    const clean = String(text || '').trim()
+    if (!enabled || !loc || !clean) return
+    hide()
+    const clipped = clean.length > 110 ? clean.slice(0, 108) + '…' : clean
+    const ms = Math.min(9500, Math.max(2800, 2200 + clipped.length * 85))
+    node.dataset.mood = mood === 'pout' || mood === 'dream' ? mood : 'normal'
+    node.dataset.action = 'custom'
+    node.style.setProperty('--fan-time', ms + 'ms')
+    node.style.setProperty('--fan-font', Math.min(16, Math.max(13, loc.w * 0.056)) + 'px')
+    node.style.maxWidth = Math.min(Math.max(loc.w - 14, 240), 300) + 'px'
+    node.textContent = clipped
+    void node.offsetWidth
+    node.hidden = false
+    place(loc.at, loc.w, loc.area)
+    remaining = ms
+    expiresAt = performance.now() + remaining
+    if (!paused) timer = setTimeout(hide, remaining)
+  }
   return {
-    place, hide, say, start, show, pause,
+    place, hide, say, sayCustom, start, show, pause,
     setSkin(id) {
       if (id === 'goddess') node.dataset.skin = 'goddess'
       else delete node.dataset.skin

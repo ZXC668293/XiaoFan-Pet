@@ -59,7 +59,7 @@ assert.equal(manifest.version, pkg.version)
 assert.equal(manifest.fps, 24)
 for (const p of assets) {
   assert(
-    /^assets\/(?:icon\.png|ui\/[A-Za-z0-9_-]+\.png|voices\/[A-Za-z0-9_]+\.wav|hit-masks\.json|clips\/(?:[a-zA-Z0-9_-]+\.webm|frames\/[a-zA-Z0-9_-]+\.webp)|skins\/[a-z0-9_-]+\/(?:skin\.json|hit-masks\.json|clips\/[a-zA-Z0-9_-]+\.webm))$/.test(
+    /^assets\/(?:icon\.png|ui\/[A-Za-z0-9_-]+\.png|voices\/[A-Za-z0-9_]+\.wav|songs\/(?:songs\.json|[A-Za-z0-9_.-]+\.(?:mp3|ogg))|hit-masks\.json|clips\/(?:[a-zA-Z0-9_-]+\.webm|frames\/[a-zA-Z0-9_-]+\.webp)|skins\/[a-z0-9_-]+\/(?:skin\.json|hit-masks\.json|clips\/[a-zA-Z0-9_-]+\.webm))$/.test(
       p,
     ),
     p,

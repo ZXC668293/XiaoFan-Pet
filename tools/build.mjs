@@ -75,6 +75,7 @@ if (web) {
   await bundle('main.mjs', 'main.cjs', true)
   await bundle('invite-window.mjs', 'invite.js')
   await bundle('jukebox.mjs', 'jukebox.js')
+  await bundle('chat.mjs', 'chat.js')
   await bundle('menu.mjs', 'menu.js')
   for (const f of [
     'choose.cjs',
@@ -83,6 +84,8 @@ if (web) {
     'invite.html',
     'jukebox.html',
     'jukebox-preload.cjs',
+    'chat.html',
+    'chat-preload.cjs',
     'menu.html',
     'menu-preload.cjs',
     'preload.cjs',

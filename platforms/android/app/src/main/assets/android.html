@@ -78,6 +78,8 @@
         <div id="menuContent">
           <div class="menu-page" data-page="interact">
             <button type="button" class="menu-row primary" data-act="toast">和我碰杯</button>
+            <button type="button" class="menu-row" data-act="luckyCup">🎲 万魔殿幸运杯</button>
+            <button type="button" class="menu-row" data-act="soberIce">🧊 递杯冰水醒酒</button>
             <button type="button" class="menu-row" data-act="point">看那边</button>
             <button type="button" class="menu-row" data-act="smile">夸夸她</button>
             <button type="button" class="menu-row" data-act="poke">戳戳脸颊</button>
@@ -164,8 +166,8 @@
               <input id="jbVolume" class="jb-vol" type="range" min="0" max="100" value="70" aria-label="点歌台音量" />
               <div class="jb-styles" role="group" aria-label="演唱动作">
                 <button type="button" class="jb-style" data-jb-style="random" aria-pressed="true">随机轮换</button>
-                <button type="button" class="jb-style" data-jb-style="singVocal" aria-pressed="false">活力主唱</button>
-                <button type="button" class="jb-style" data-jb-style="singKeys" aria-pressed="false">键盘弹唱</button>
+                <button type="button" class="jb-style" data-jb-style="singVocal" aria-pressed="false">主唱 / 圣咏</button>
+                <button type="button" class="jb-style" data-jb-style="singKeys" aria-pressed="false">键盘 / 金竖琴</button>
                 <button type="button" class="jb-style" data-jb-style="singDrums" aria-pressed="false">敲鼓打拍</button>
                 <button type="button" class="jb-style" data-jb-style="singGuitar" aria-pressed="false">吉他弹唱</button>
                 <button type="button" class="jb-style" data-jb-style="musicSway" aria-pressed="false">节拍晃动</button>
@@ -173,15 +175,10 @@
             </div>
             <input id="jbFile" type="file" accept="audio/*" multiple hidden />
             <button id="jbImport" type="button" class="menu-row primary">＋ 导入本机歌曲（仅本次播放）</button>
-            <div id="jbList" class="jb-list"></div>
             <div class="setting-card">
-              <div class="setting-label">内置原唱位（小梵音色）</div>
-              <div class="jb-list">
-                <button type="button" class="jb-item" data-jb-slot="1"><span>内置曲目 01 · 小梵独唱位</span><span class="jb-tag">08 制作中</span></button>
-                <button type="button" class="jb-item" data-jb-slot="2"><span>内置曲目 02 · 小梵独唱位</span><span class="jb-tag">08 制作中</span></button>
-                <button type="button" class="jb-item" data-jb-slot="3"><span>内置曲目 03 · 小梵独唱位</span><span class="jb-tag">08 制作中</span></button>
-              </div>
-              <div class="setting-note">公开版不含版权音频；本地导入的歌曲仅在内存中播放，不会上传或留存。</div>
+              <div class="setting-label">内置原唱与本地歌单（三形态均已适配）</div>
+              <div id="jbList" class="jb-list"></div>
+              <div class="setting-note">内置原创曲由本地自训无版权限制声模演唱；导入的本机歌曲仅在本次播放，不上传不留存。</div>
             </div>
           </div>
 

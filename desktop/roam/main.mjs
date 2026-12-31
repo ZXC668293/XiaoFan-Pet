@@ -1,6 +1,8 @@
 import { updateMenu } from './update.mjs'
-import { createFullscreenWatcher } from './fullscreen-watch.mjs'
+import { createFocusHideController } from './fullscreen-watch.mjs'
 import { discoverSkins } from './skins.mjs'
+import { buildSystemPrompt, loadExtraLore, parseActionReply } from './persona-lore.mjs'
+import { normalizeBaseUrl, resolveKeyOnSave, readLimitedResponseText } from './chat-security.mjs'
 import {
   app,
   dialog,
@@ -13,9 +15,12 @@ import {
   screen,
   nativeImage,
   session,
+  safeStorage,
+  globalShortcut,
 } from 'electron'
-import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, readdirSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, readdirSync, lstatSync } from 'node:fs'
+import { join, dirname, basename } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { bound, ground, size } from '../../tools/fan/directions.mjs'
 import { margin } from './dialogue.mjs'
 import gestures from './gestures.json' with { type: 'json' }
@@ -84,7 +89,7 @@ let volume = 0,
   shortIdle = true,
   neglectSleep = true,
   drinkPrompt = true,
-  fullscreenHide = isWin,
+  fullscreenHide = true,
   musicSway = false,
   classicMenu = false,
   intro = false,
@@ -105,7 +110,7 @@ if (!selftest) {
   shortIdle = savedPrefs.shortIdle !== false
   neglectSleep = savedPrefs.neglectSleep !== false
   drinkPrompt = savedPrefs.drinkPrompt !== false
-  fullscreenHide = isWin ? savedPrefs.fullscreenHide !== false : false
+  fullscreenHide = savedPrefs.fullscreenHide !== false
   musicSway = isWin ? savedPrefs.musicSway === true : false
   classicMenu = savedPrefs.classicMenu === true
   intro = savedPrefs.intro === true
@@ -193,6 +198,7 @@ function syncTray() {
 
 function recall() {
   if (!win || win.isDestroyed()) return
+  if (fsWatcher?.isHidden()) fsWatcher.setHidden(false)
   if (waylandFallback) {
     win.show()
     win.focus()
@@ -233,6 +239,67 @@ function actionAvailable(key) {
   return !!sk.clips[key]
 }
 
+const SKIN_LABELS = {
+  goddess: {
+    singVocal: '圣咏主唱',
+    singKeys: '古希腊金竖琴',
+    musicSway: '圣光轻摇',
+    offer: '丰饶赐福',
+    cheersPose: '圣光共饮',
+    heart: '静谧祈愿',
+    smile: '温柔垂眸',
+    wave: '圣光挥手',
+  },
+  original: {
+    singVocal: '驻唱主唱',
+    musicSway: '微醺轻摇',
+    toast: '举杯敬酒',
+    cheersPose: '魅惑碰杯',
+    smile: '托腮坏笑',
+    shush: '嘘·心火保密',
+    heart: '魔焰送心',
+  },
+}
+
+function skinLabelFor(key, fallback) {
+  return SKIN_LABELS[activeSkinId]?.[key] || fallback
+}
+
+// Discover built-in royalty-free original songs (sung by Apache 2.0 own-trained XiaoFan model)
+function loadBuiltinSongs() {
+  const dir = join(base, 'songs')
+  if (!existsSync(dir)) return []
+  const metaPath = join(dir, 'songs.json')
+  if (existsSync(metaPath)) {
+    try {
+      const list = JSON.parse(readFileSync(metaPath, 'utf8'))
+      if (Array.isArray(list)) {
+        return list
+          .filter((it) => it && typeof it.file === 'string' && /^[A-Za-z0-9_.-]+\.(ogg|mp3|wav)$/i.test(it.file) && existsSync(join(dir, it.file)))
+          .map((it, i) => ({
+            id: it.id || 'builtin_' + i,
+            title: it.title || it.file.replace(/\.[^.]+$/, ''),
+            tag: it.tag || '原创自训',
+            url: './songs/' + encodeURIComponent(it.file),
+          }))
+      }
+    } catch {}
+  }
+  try {
+    return readdirSync(dir)
+      .filter((f) => /\.(ogg|mp3|wav)$/i.test(f))
+      .sort()
+      .map((f, i) => ({
+        id: 'builtin_' + i,
+        title: f.replace(/\.[^.]+$/, ''),
+        tag: '原创自训',
+        url: './songs/' + encodeURIComponent(f),
+      }))
+  } catch {
+    return []
+  }
+}
+
 // Discover optional private-songs directory (present ONLY in private local builds, never in public repo)
 function loadPrivateSongs() {
   const dir = join(base, 'private-songs')
@@ -249,10 +316,134 @@ function loadPrivateSongs() {
   }
 }
 
+// ---- Optional BYOK / Local-Ollama AI Companion Chat ----
+const chatConfigFile = join(app.getPath('userData'), 'ai-chat-config.json')
+const userLoreDir = join(app.getPath('userData'), 'lore')
+const extraLoreDirs = [userLoreDir, app.isPackaged ? join(dirname(process.execPath), 'lore') : join(base, 'lore')]
+let chatWin = null
+let chatHistory = [] // { role: 'user'|'assistant', content, actionLabel? }
+let sessionVolatileKey = '' // Only used in RAM if OS safeStorage is unavailable; NEVER written plaintext to disk
+let activeChatAbort = null
+let chatSessionGen = 0
+
+function resetChatSession() {
+  chatSessionGen++
+  if (activeChatAbort) {
+    try {
+      activeChatAbort.abort()
+    } catch {}
+    activeChatAbort = null
+  }
+  chatHistory = []
+}
+
+function readChatConfig() {
+  const empty = { baseUrl: '', model: '', apiKey: '', hasKey: false, sendExtraLore: false }
+  if (selftest || !existsSync(chatConfigFile)) return empty
+  try {
+    const raw = JSON.parse(readFileSync(chatConfigFile, 'utf8')) || {}
+    let apiKey = ''
+    if (typeof raw.encryptedKey === 'string' && raw.encryptedKey) {
+      try {
+        if (safeStorage.isEncryptionAvailable()) {
+          apiKey = safeStorage.decryptString(Buffer.from(raw.encryptedKey, 'base64'))
+        }
+      } catch {}
+    } else if (sessionVolatileKey) {
+      apiKey = sessionVolatileKey
+    }
+    const norm = normalizeBaseUrl(raw.baseUrl || '')
+    return {
+      baseUrl: norm.ok ? norm.url : '',
+      model: typeof raw.model === 'string' ? raw.model : '',
+      apiKey,
+      hasKey: !!apiKey,
+      sendExtraLore: raw.sendExtraLore === true,
+    }
+  } catch {
+    return empty
+  }
+}
+
+function writeChatConfig({ baseUrl, model, apiKey, sendExtraLore = false }) {
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  const payload = { baseUrl, model, sendExtraLore: !!sendExtraLore }
+  let keyVolatile = false
+  if (apiKey) {
+    if (safeStorage.isEncryptionAvailable()) {
+      payload.encryptedKey = safeStorage.encryptString(apiKey).toString('base64')
+      sessionVolatileKey = ''
+    } else {
+      // Security: NEVER fall back to writing plaintext API keys to disk.
+      sessionVolatileKey = apiKey
+      keyVolatile = true
+    }
+  } else {
+    sessionVolatileKey = ''
+  }
+  writeFileSync(chatConfigFile + '.tmp', JSON.stringify(payload, null, 2), 'utf8')
+  renameSync(chatConfigFile + '.tmp', chatConfigFile)
+  return { keyVolatile }
+}
+
+function countExtraLoreFiles() {
+  let n = 0
+  for (const dir of extraLoreDirs) {
+    if (!dir || !existsSync(dir)) continue
+    try {
+      n += readdirSync(dir).filter((f) => /\.(md|txt)$/i.test(f) && !f.startsWith('.')).length
+    } catch {}
+  }
+  return n
+}
+
+function ensureChatWindow(showWindow = true) {
+  if (chatWin && !chatWin.isDestroyed()) {
+    if (showWindow) {
+      chatWin.show()
+      chatWin.focus()
+    }
+    return chatWin
+  }
+  const area = (display || screen.getPrimaryDisplay()).workArea
+  const cw = 528,
+    ch = 580
+  chatWin = new BrowserWindow({
+    width: cw,
+    height: ch,
+    x: Math.round(area.x + area.width - cw - 36),
+    y: Math.round(area.y + area.height - ch - 36),
+    frame: false,
+    transparent: true,
+    resizable: false,
+    alwaysOnTop: onTop,
+    skipTaskbar: false,
+    show: false,
+    hasShadow: false,
+    webPreferences: prefs('chat-preload'),
+  })
+  chatWin.setIcon(nativeImage.createFromPath(join(base, 'icon.png')))
+  chatWin.on('close', (e) => {
+    if (!quitting) {
+      e.preventDefault()
+      chatWin.hide()
+    }
+  })
+  chatWin.once('ready-to-show', () => {
+    if (showWindow && !selftest && chatWin && !chatWin.isDestroyed()) {
+      chatWin.show()
+      chatWin.focus()
+    }
+  })
+  chatWin.loadFile(join(base, 'chat.html')).catch(() => {})
+  return chatWin
+}
+
 // ---- Jukebox Window & System Loopback ----
 let jukeboxWin = null
 let jukeboxReady = false
 let jukeboxPlaying = false
+let pendingDroppedTracks = []
 
 function sendJukebox(k, p) {
   if (jukeboxWin && !jukeboxWin.isDestroyed() && jukeboxReady) jukeboxWin.webContents.send('jukebox', k, p)
@@ -311,7 +502,7 @@ function buildMenuState() {
   for (const [key, item] of Object.entries(gestures)) {
     if (!item.album) continue
     const sec = item.section ?? 'theatre'
-    if (albumSecs[sec]) albumSecs[sec].push({ key, label: item.label })
+    if (albumSecs[sec]) albumSecs[sec].push({ key, label: skinLabelFor(key, item.label) })
   }
   const availKeys = [
     ...Object.keys(gestures),
@@ -324,6 +515,7 @@ function buildMenuState() {
     canTurn: canTurn(),
     canWalk: !!(sk.hasStride || sk.hasWalk),
     skin: activeSkinId,
+    skinLabels: SKIN_LABELS[activeSkinId] || {},
     skins: skinCatalog.map((s) => ({ id: s.id, name: s.name, status: s.status })),
     albums: albumSecs,
     available,
@@ -341,6 +533,7 @@ function buildMenuState() {
     neglectSleep,
     drinkPrompt,
     fullscreenHide,
+    hotkeyReady: !!fsWatcher?.isRegistered(),
     musicSway,
     gpuAccel,
     intro,
@@ -418,6 +611,7 @@ function setSkin(id, announce = true) {
     send('mode', 'off')
   }
   send('skin', { ...target, announce })
+  sendJukebox('skin', { id: target.id })
   remember()
   return true
 }
@@ -448,9 +642,13 @@ function toggleSetting(key) {
     onTop = !onTop
     win?.setAlwaysOnTop(onTop)
     jukeboxWin?.setAlwaysOnTop(onTop)
-  } else if (key === 'fullscreenHide' && isWin) {
+    chatWin?.setAlwaysOnTop(onTop)
+  } else if (key === 'fullscreenHide') {
     fullscreenHide = !fullscreenHide
     fsWatcher?.setEnabled(fullscreenHide && !selftest)
+  } else if (key === 'toggleHideNow') {
+    fsWatcher?.toggleHidden()
+    return
   } else if (key === 'musicSway' && isWin) {
     musicSway = !musicSway
     if (musicSway) {
@@ -507,8 +705,15 @@ function menu() {
       label: napping() ? '轻声叫醒' : '叫小梵 · 歪头回应',
       click: () => send('act', 'look'),
     },
+    { label: '💬 和小梵聊天（AI）', click: () => ensureChatWindow(true) },
     { label: '🎵 打开点歌台', click: () => ensureJukeboxWindow(true) },
-    { label: '和小梵碰杯', enabled: actionAvailable('toast'), click: () => send('act', 'toast') },
+    {
+      label: activeSkinId === 'goddess' ? '✨ 丰饶赐福' : '和小梵碰杯',
+      enabled: activeSkinId === 'goddess' ? actionAvailable('offer') : actionAvailable('toast'),
+      click: () => send('act', activeSkinId === 'goddess' ? 'offer' : 'toast'),
+    },
+    { label: '🎲 万魔殿幸运杯', click: () => send('act', 'luckyCup') },
+    { label: '🧊 递杯冰水醒酒', click: () => send('act', 'soberIce') },
     { label: `今天陪她喝了 ${drinkCount} 杯`, enabled: false },
     {
       label: '换装形态',
@@ -529,7 +734,7 @@ function menu() {
       .map(([section, title]) => {
         const sub = Object.entries(gestures)
           .filter(([key, item]) => item.album && (item.section ?? 'theatre') === section && actionAvailable(key))
-          .map(([key, item]) => ({ label: item.label, click: () => send('act', key) }))
+          .map(([key, item]) => ({ label: skinLabelFor(key, item.label), click: () => send('act', key) }))
         return sub.length ? { label: title, submenu: sub } : null
       })
       .filter(Boolean),
@@ -640,14 +845,24 @@ function menu() {
       checked: react,
       click: () => toggleSetting('react'),
     },
+    {
+      label: fsWatcher?.isHidden()
+        ? '显示小梵（退出隐身）'
+        : fsWatcher?.isRegistered()
+          ? '暂时隐身小梵（Ctrl+Shift+H）'
+          : '暂时隐身小梵（托盘点击恢复）',
+      click: () => fsWatcher?.toggleHidden(),
+    },
+    {
+      label: fullscreenHide && !fsWatcher?.isRegistered()
+        ? '全屏隐身快捷键（Ctrl+Shift+H 已被其他程序占用）'
+        : '全屏隐身快捷键（Ctrl+Shift+H）',
+      type: 'checkbox',
+      checked: fullscreenHide,
+      click: () => toggleSetting('fullscreenHide'),
+    },
     ...(isWin
       ? [
-          {
-            label: '全屏游戏/视频自动隐藏',
-            type: 'checkbox',
-            checked: fullscreenHide,
-            click: () => toggleSetting('fullscreenHide'),
-          },
           {
             label: '听电脑音乐跟拍摇摆',
             type: 'checkbox',
@@ -948,9 +1163,9 @@ app.whenReady().then(async () => {
   else tray.on('right-click', () => tray.popUpContextMenu(menu()))
   tray.on('click', recall)
 
-  fsWatcher = createFullscreenWatcher((isFullscreen) => {
+  fsWatcher = createFocusHideController(globalShortcut, (isHidden) => {
     if (!win || win.isDestroyed() || selftest || quitting) return
-    if (isFullscreen) {
+    if (isHidden) {
       closeHtmlMenu()
       send('pause', true)
       win.hide()
@@ -958,6 +1173,7 @@ app.whenReady().then(async () => {
       win.showInactive()
       send('pause', false)
     }
+    syncTray()
   })
 
   ipcMain.on('init', () => configure(!intro))
@@ -1045,6 +1261,8 @@ app.whenReady().then(async () => {
       }
     } else if (cmd === 'jukebox') {
       ensureJukeboxWindow(true)
+    } else if (cmd === 'chat') {
+      ensureChatWindow(true)
     } else if (cmd === 'invite') {
       invite()
     } else if (cmd === 'pick') {
@@ -1063,11 +1281,186 @@ app.whenReady().then(async () => {
     }
   })
 
+  // Drag-and-drop audio files onto 小梵 or Jukebox -> queue & play immediately
+  ipcMain.on('drop-audio', (e, paths) => {
+    const validSender = e.sender === win.webContents || (jukeboxWin && e.sender === jukeboxWin.webContents)
+    if (!validSender || !Array.isArray(paths)) return
+    const tracks = []
+    for (const raw of paths.slice(0, 16)) {
+      if (typeof raw !== 'string' || !/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(raw)) continue
+      try {
+        if (!existsSync(raw) || !lstatSync(raw).isFile()) continue
+        tracks.push({
+          id: 'drop_' + Date.now() + '_' + tracks.length,
+          title: basename(raw).replace(/\.[^.]+$/, ''),
+          url: pathToFileURL(raw).href,
+        })
+      } catch {}
+    }
+    if (!tracks.length) return
+    ensureJukeboxWindow(true)
+    if (jukeboxReady) sendJukebox('addDropped', { tracks, autoPlay: true })
+    else pendingDroppedTracks.push(...tracks)
+    send('sayCustom', {
+      text: `收到亲爱的投喂的《${tracks[0].title}》啦！这就给你唱～`,
+      mood: 'normal',
+    })
+  })
+
+  // Optional BYOK / Local-Ollama AI Companion Chat IPC
+  ipcMain.handle('chat-get-config', (e) => {
+    if (!chatWin || e.sender !== chatWin.webContents) return null
+    const cfg = readChatConfig()
+    return {
+      baseUrl: cfg.baseUrl,
+      model: cfg.model,
+      hasKey: cfg.hasKey,
+      sendExtraLore: cfg.sendExtraLore,
+      loreCount: countExtraLoreFiles(),
+      history: chatHistory.slice(-24),
+    }
+  })
+  ipcMain.handle('chat-save-config', (e, next) => {
+    if (!chatWin || e.sender !== chatWin.webContents || !next || typeof next !== 'object') return { ok: false }
+    const norm = normalizeBaseUrl(next.baseUrl || '')
+    if (!norm.ok) return { ok: false, error: norm.error }
+    const model = String(next.model || '').trim()
+    const sendExtraLore = next.sendExtraLore === true
+    const prev = readChatConfig()
+    const { apiKey, urlChanged } = resolveKeyOnSave({
+      prevUrl: prev.baseUrl,
+      nextUrl: norm.url,
+      prevKey: prev.apiKey,
+      inputKey: next.apiKey,
+      keepKey: !!next.keepKey,
+      clearKey: !!next.clearKey,
+    })
+    if (urlChanged || next.clearKey) resetChatSession()
+    const { keyVolatile } = writeChatConfig({ baseUrl: norm.url, model, apiKey, sendExtraLore })
+    return {
+      ok: true,
+      baseUrl: norm.url,
+      model,
+      hasKey: !!apiKey,
+      sendExtraLore,
+      urlChanged,
+      keyVolatile,
+      loreCount: countExtraLoreFiles(),
+    }
+  })
+  ipcMain.handle('chat-clear', (e) => {
+    if (!chatWin || e.sender !== chatWin.webContents) return false
+    resetChatSession()
+    return true
+  })
+  ipcMain.handle('chat-open-lore', (e) => {
+    if (!chatWin || e.sender !== chatWin.webContents) return false
+    mkdirSync(userLoreDir, { recursive: true })
+    const readme = join(userLoreDir, '放这里就能让小梵记住.txt')
+    if (!existsSync(readme)) {
+      writeFileSync(
+        readme,
+        '把关于小梵的同人设定、角色情报或你的称呼习惯保存为 .txt 或 .md 文件放到本目录；\n在聊天窗口 ⚙ 设置里手动勾选「允许将扩展 lore/ 资料随消息发送」后才会生效哦！\n',
+        'utf8',
+      )
+    }
+    shell.openPath(userLoreDir).catch(() => {})
+    return true
+  })
+  ipcMain.on('chat-hide', (e) => {
+    if (chatWin && e.sender === chatWin.webContents) chatWin.hide()
+  })
+  ipcMain.handle('chat-send', async (e, userText) => {
+    if (!chatWin || e.sender !== chatWin.webContents) return { ok: false, error: '无效请求' }
+    const text = String(userText || '').trim().slice(0, 1000)
+    if (!text) return { ok: false, error: '消息不能为空' }
+    const cfg = readChatConfig()
+    if (!cfg.baseUrl || !cfg.model) {
+      return { ok: false, needConfig: true, error: '尚未配置 AI 接口。请先点左上角 ⚙ 选择本地 Ollama 或填写自有 HTTPS API。' }
+    }
+    const norm = normalizeBaseUrl(cfg.baseUrl)
+    if (!norm.ok || !norm.url) {
+      return { ok: false, needConfig: true, error: norm.error || '接口地址无效。' }
+    }
+    const availList = ['smile', 'toast', 'cheersPose', 'heart', 'shush', 'wave', 'offer', 'tipsy', 'pat', 'sip', 'singVocal', 'singKeys']
+      .filter((k) => actionAvailable(k))
+    const systemPrompt = buildSystemPrompt({
+      skinId: activeSkinId,
+      drinkCount,
+      jukeboxPlaying,
+      availableActions: availList,
+      extraLore: cfg.sendExtraLore ? loadExtraLore(extraLoreDirs) : '',
+    })
+    const reqMessages = [
+      { role: 'system', content: systemPrompt },
+      ...chatHistory.slice(-14).map((m) => ({ role: m.role, content: m.content })),
+      { role: 'user', content: text },
+    ]
+    const endpoint = norm.url.endsWith('/chat/completions') ? norm.url : norm.url + '/chat/completions'
+    const myGen = chatSessionGen
+    const ac = new AbortController()
+    activeChatAbort = ac
+    const killer = setTimeout(() => ac.abort(), 30000)
+    try {
+      const headers = { 'Content-Type': 'application/json' }
+      if (cfg.apiKey) headers.Authorization = 'Bearer ' + cfg.apiKey
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        redirect: 'error',
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: reqMessages,
+          temperature: 0.85,
+          max_tokens: 220,
+        }),
+        signal: ac.signal,
+      })
+      const rawBody = await readLimitedResponseText(res, 131072)
+      if (myGen !== chatSessionGen) {
+        return { ok: false, error: '对话已清空或配置已切换，已丢弃过期回复。' }
+      }
+      if (!res.ok) {
+        const snippet = rawBody.slice(0, 140)
+        return { ok: false, error: `接口返回 HTTP ${res.status}${snippet ? '：' + snippet : ''}` }
+      }
+      let data
+      try {
+        data = JSON.parse(rawBody)
+      } catch {
+        return { ok: false, error: '接口返回非 JSON 内容，请确认兼容 OpenAI /chat/completions 协议。' }
+      }
+      const rawReply = String(data?.choices?.[0]?.message?.content || '').trim()
+      if (!rawReply) return { ok: false, error: '模型返回了空内容' }
+      const { action, cleanText } = parseActionReply(rawReply, new Set(availList))
+      const actionLabel = action ? skinLabelFor(action, gestures[action]?.label || action) : ''
+      chatHistory.push({ role: 'user', content: text })
+      chatHistory.push({ role: 'assistant', content: cleanText, actionLabel })
+      if (chatHistory.length > 32) chatHistory = chatHistory.slice(-32)
+      send('sayCustom', { text: cleanText, act: action, mood: action === 'jealous' ? 'pout' : 'normal' })
+      return { ok: true, reply: cleanText, action, actionLabel }
+    } catch (err) {
+      if (myGen !== chatSessionGen) {
+        return { ok: false, error: '请求已取消。' }
+      }
+      return {
+        ok: false,
+        error: err?.name === 'AbortError' ? '连接超时或已取消（30秒），请检查本地 Ollama 或网络。' : '连接失败：' + (err?.message || String(err)),
+      }
+    } finally {
+      clearTimeout(killer)
+      if (activeChatAbort === ac) activeChatAbort = null
+    }
+  })
+
   // Jukebox IPC (strict sender validation)
   ipcMain.on('jukebox-ready', (e) => {
     if (!jukeboxWin || e.sender !== jukeboxWin.webContents) return
     jukeboxReady = true
-    sendJukebox('init', { privateSongs: loadPrivateSongs() })
+    sendJukebox('init', { builtinSongs: loadBuiltinSongs(), privateSongs: loadPrivateSongs(), skin: activeSkinId })
+    if (pendingDroppedTracks.length) {
+      sendJukebox('addDropped', { tracks: pendingDroppedTracks.splice(0), autoPlay: true })
+    }
     if (musicSway && isWin) sendJukebox('sway', true)
   })
   ipcMain.on('jukebox-hide', (e) => {
@@ -1077,7 +1470,8 @@ app.whenReady().then(async () => {
     if (!jukeboxWin || e.sender !== jukeboxWin.webContents || !st || typeof st !== 'object') return
     jukeboxPlaying = !!st.playing
     const style = ['singVocal', 'singKeys', 'singDrums', 'singGuitar'].includes(st.style) ? st.style : 'singVocal'
-    send('jukebox', { playing: jukeboxPlaying, style })
+    const reason = st.reason === 'pause' ? 'pause' : st.reason === 'stop' ? 'stop' : 'update'
+    send('jukebox', { playing: jukeboxPlaying, style, reason })
   })
   ipcMain.on('jukebox-beat', (e, strength) => {
     if (!jukeboxWin || e.sender !== jukeboxWin.webContents) return
@@ -1100,7 +1494,7 @@ app.whenReady().then(async () => {
   ipcMain.once('ready', () => {
     if (intro) invite()
     if (!selftest) {
-      if (fullscreenHide && isWin) fsWatcher.setEnabled(true)
+      if (fullscreenHide) fsWatcher.setEnabled(true)
       if (musicSway && isWin) ensureJukeboxWindow(false)
       idlePoll = setInterval(() => {
         if (!autoSleep || panel || invitation || win.isDestroyed()) return
@@ -1159,6 +1553,7 @@ app.on('before-quit', () => {
   clearTimeout(timer)
   clearTimeout(farewellTimer)
   if (jukeboxWin && !jukeboxWin.isDestroyed()) jukeboxWin.destroy()
+  if (chatWin && !chatWin.isDestroyed()) chatWin.destroy()
   if (menuWin && !menuWin.isDestroyed()) menuWin.destroy()
   tray?.destroy()
 })
@@ -1413,29 +1808,58 @@ async function test() {
   await until(() => label === '待机', 1500)
   console.log('JUKEBOX PASS')
 
-  // 5. Skin switching (goddess -> original -> fan fallback)
+  // 5. Skin switching + Multi-skin Jukebox verification (goddess Lyre/Hymn -> original Stage -> fan fallback)
   if (skinCatalog.some((s) => s.id === 'goddess' && s.status === 'ready')) {
     setSkin('goddess', false)
     await sleep(450)
     if ((await snap()).skin !== 'goddess') throw Error('Goddess skin switch failed')
     const st = buildMenuState()
     if (st.available.peek) throw Error('Unsupported action not hidden in goddess skin')
+    send('jukebox', { playing: true, style: 'singKeys' })
+    await until(() => label.includes('古希腊金竖琴'), 1500)
+    send('jukebox', { playing: false, style: 'singKeys' })
+    await until(() => label === '待机', 1500)
   }
   if (skinCatalog.some((s) => s.id === 'original' && s.status === 'ready')) {
     setSkin('original', false)
     await sleep(450)
     if ((await snap()).skin !== 'original') throw Error('Original skin switch failed')
+    send('jukebox', { playing: true, style: 'singDrums' })
+    await until(() => label.includes('驻唱主唱'), 1500)
+    send('jukebox', { playing: false, style: 'singDrums' })
+    await until(() => label === '待机', 1500)
   }
   setSkin('fan', false)
   await sleep(450)
   if ((await snap()).skin !== 'fan') throw Error('Fallback to fan skin failed')
-  console.log('SKINS PASS')
+  console.log('SKINS + MULTI-SKIN JUKEBOX PASS')
 
-  // 6. Custom HTML menu render & parity check
+  // 6. Community mini-interactions (Lucky Cup + Ice Water Sober)
+  send('act', 'luckyCup')
+  await until(() => label === '幸运杯', 1500)
+  send('act', 'soberIce')
+  await until(() => label === '醒酒中', 1500)
+  send('act', 'idle')
+  await until(() => label === '待机', 1500)
+  console.log('COMMUNITY INTERACTIONS PASS')
+
+  // 7. Optional AI Companion Chat window + offline Lore prompt check (ZERO network call)
+  const promptSample = buildSystemPrompt({ skinId: 'goddess', drinkCount: 2, availableActions: ['smile', 'offer'] })
+  if (!promptSample.includes('丰饶女神') || !promptSample.includes('[ACT:')) {
+    throw Error('AI Lore prompt missing required sections')
+  }
+  ensureChatWindow(false)
+  await new Promise((resolve) => chatWin.webContents.once('did-finish-load', resolve))
+  const chatInputOk = await chatWin.webContents.executeJavaScript('!!document.getElementById("baseUrl") && !!document.getElementById("sendBtn")')
+  if (!chatInputOk) throw Error('AI Chat window controls missing')
+  chatWin.hide()
+  console.log('AI CHAT WINDOW PASS')
+
+  // 8. Custom HTML menu render & parity check
   openHtmlMenu({ x: 300, y: 300 })
   await sleep(500)
   const btnCount = await menuWin.webContents.executeJavaScript('document.querySelectorAll("button").length')
-  if (btnCount < 30) throw Error('HTML menu missing controls: ' + btnCount)
+  if (btnCount < 32) throw Error('HTML menu missing controls: ' + btnCount)
   closeHtmlMenu()
   console.log('HTML MENU PASS:', btnCount, 'controls')
 }

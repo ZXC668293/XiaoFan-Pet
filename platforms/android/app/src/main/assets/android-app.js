@@ -681,16 +681,48 @@
   function renderJbList() {
     if (!jbList) return
     jbList.innerHTML = ''
+    if (!jbTracks.length) {
+      const tip = document.createElement('div')
+      tip.className = 'setting-note'
+      tip.textContent = '点上方按钮导入本机歌曲，小梵就会跟着节拍演唱！'
+      jbList.appendChild(tip)
+      return
+    }
     for (let i = 0; i < jbTracks.length; i++) {
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.className = 'jb-item'
       btn.setAttribute('aria-pressed', String(i === jbIndex && !jbAudio.paused))
-      btn.textContent = jbTracks[i].name
+      const nameSpan = document.createElement('span')
+      nameSpan.textContent = jbTracks[i].name
+      const tagSpan = document.createElement('span')
+      tagSpan.className = 'jb-tag'
+      tagSpan.textContent = jbTracks[i].tag || '本地'
+      btn.append(nameSpan, tagSpan)
       btn.onclick = () => playJbTrack(i)
       jbList.appendChild(btn)
     }
   }
+  async function loadBuiltinSongs() {
+    try {
+      const res = await fetch('./songs/songs.json')
+      if (!res.ok) return
+      const list = await res.json()
+      if (!Array.isArray(list)) return
+      for (const s of list) {
+        if (!s?.file) continue
+        jbTracks.push({
+          name: s.title || s.file.replace(/\.[^.]+$/, ''),
+          url: './songs/' + encodeURIComponent(s.file),
+          tag: s.tag || '原创自训',
+          builtin: true,
+        })
+      }
+      if (jbTracks.length && jbStatus) jbStatus.textContent = `已内置 ${jbTracks.length} 首小梵原创曲，点一下即唱`
+      renderJbList()
+    } catch {}
+  }
+  loadBuiltinSongs()
   function playJbTrack(index) {
     if (!jbTracks.length) {
       if (jbStatus) jbStatus.textContent = '请先点下方按钮导入本机音频文件'
@@ -734,7 +766,7 @@
       if (!files.length) return
       const startAt = jbTracks.length
       for (const f of files) {
-        jbTracks.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f) })
+        jbTracks.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), tag: '本地', builtin: false })
       }
       jbFile.value = ''
       renderJbList()
@@ -784,13 +816,8 @@
       }
     })
   }
-  for (const slot of document.querySelectorAll('[data-jb-slot]')) {
-    slot.addEventListener('click', () => {
-      if (jbStatus) jbStatus.textContent = '内置小梵翻唱曲目 08 线制作中，可先导入本地伴奏试听'
-    })
-  }
   window.addEventListener('pagehide', () => {
-    for (const t of jbTracks) URL.revokeObjectURL(t.url)
+    for (const t of jbTracks) if (!t.builtin && t.url.startsWith('blob:')) URL.revokeObjectURL(t.url)
   })
   if (requestAccessibility) {
     requestAccessibility.addEventListener('click', () => {

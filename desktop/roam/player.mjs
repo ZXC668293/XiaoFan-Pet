@@ -106,6 +106,40 @@ function clipUrlFor(key) {
   return defaultClips.idle
 }
 
+const SKIN_ACTION_LABELS = {
+  goddess: {
+    singVocal: '圣咏主唱',
+    singKeys: '古希腊金竖琴',
+    musicSway: '圣光轻摇',
+    offer: '丰饶赐福',
+    cheersPose: '圣光共饮',
+    heart: '静谧祈愿',
+    smile: '温柔垂眸',
+    wave: '圣光挥手',
+  },
+  original: {
+    singVocal: '驻唱主唱',
+    musicSway: '微醺轻摇',
+    toast: '举杯敬酒',
+    cheersPose: '魅惑碰杯',
+    smile: '托腮坏笑',
+    shush: '嘘·心火保密',
+    heart: '魔焰送心',
+  },
+}
+
+function actionDisplayLabel(key) {
+  return SKIN_ACTION_LABELS[skin.id]?.[key] || gestures[key]?.label || ''
+}
+
+function resolveJukeboxClip(style) {
+  if (skinHasAction(style)) return style
+  if ((style === 'singGuitar' || style === 'singKeys') && skinHasAction('singKeys')) return 'singKeys'
+  if (skinHasAction('singVocal')) return 'singVocal'
+  if (skinHasAction('musicSway')) return 'musicSway'
+  return 'idle'
+}
+
 function applySkin(desc, announce = false, playNow = true) {
   if (!desc || desc.id === 'fan' || desc.status !== 'ready') {
     skin = { id: 'fan', baseUrl: defaultBase, hasStride: true, hasWalk: false, clips: null, theme: 'default' }
@@ -128,8 +162,13 @@ function applySkin(desc, announce = false, playNow = true) {
     current.load()
   }
   if (playNow) {
-    play('idle', announce ? 'skinSwitch' : 'quiet')
-    if (announce) bubble.say('skinSwitch')
+    if (jukeboxState.playing) {
+      startJukeboxPerformance(false)
+      if (announce) bubble.say('skinSwitch')
+    } else {
+      play('idle', announce ? 'skinSwitch' : 'quiet')
+      if (announce) bubble.say('skinSwitch')
+    }
   }
 }
 
@@ -895,6 +934,44 @@ function startFarewell() {
 function act(key) {
   noteInteraction()
   clearDrinkAsk()
+  if (key === 'soberIce') {
+    tipsySwayUntil = 0
+    clearDrinkAsk()
+    const clip = skinHasAction('sober') ? 'sober' : skinHasAction('smile') ? 'smile' : skinHasAction('wave') ? 'wave' : 'idle'
+    play(clip, 'quiet')
+    bubble.sayCustom(
+      skin.theme === 'goddess'
+        ? '清冽的冰泉……呼，神智瞬间清明了许多，谢谢亲爱的。'
+        : '唔哇——好冰！……呼，头脑一下子清醒多啦，谢谢亲爱的递来的冰水！',
+      'normal',
+    )
+    status('醒酒中')
+    return
+  }
+  if (key === 'luckyCup') {
+    const roll = Math.floor(Math.random() * 3)
+    if (roll === 0) {
+      const clip = skinHasAction('cheersPose') ? 'cheersPose' : skinHasAction('offer') ? 'offer' : skinHasAction('toast') ? 'toast' : 'wave'
+      play(clip, 'quiet')
+      bubble.sayCustom(
+        skin.theme === 'goddess'
+          ? '🎲 幸运杯：抽中「金穗花蜜露」！愿今日的丰盈与好运常伴亲爱的。'
+          : '🎲 万魔殿幸运杯：抽中「微醺玫瑰特调」！今天运气超好，这杯敬亲爱的！',
+        'normal',
+      )
+    } else if (roll === 1) {
+      const clip = skinHasAction('smile') ? 'smile' : skinHasAction('toast') ? 'toast' : 'wave'
+      play(clip, 'quiet')
+      bubble.sayCustom('🎲 万魔殿幸运杯：抽中「无酒精气泡莓果」！放心干杯，这次绝对不会醉哦～', 'normal')
+    } else {
+      const clip = skinHasAction('tipsy') ? 'tipsy' : skinHasAction('cheersPose') ? 'cheersPose' : skinHasAction('heart') ? 'heart' : 'wave'
+      tipsySwayUntil = performance.now() + 5500
+      play(clip, 'quiet')
+      bubble.sayCustom('🎲 万魔殿幸运杯：抽中「双倍万魔殿秘酿」！唔…脸一下子热起来了，亲爱的扶我一下嘛…', 'dream')
+    }
+    status('幸运杯')
+    return
+  }
   if (key === 'farewell') return startFarewell()
   if (key === 'sleep' || key === 'nap') return startNap(key)
   if (key === 'yawn') {
@@ -1111,7 +1188,7 @@ function play(key, line = key, invited = false, follow = null, forceLoop = false
         ? '明天见'
         : line === 'more'
           ? '再摸摸我嘛'
-          : (gestures[key]?.label ??
+          : (actionDisplayLabel(key) ||
             {
               yawn: '打哈欠',
               sleep: doze === 'nap' ? '打盹中' : '睡着了',
@@ -1126,7 +1203,7 @@ function play(key, line = key, invited = false, follow = null, forceLoop = false
               look: '歪头回应',
               tipsy: '我才没醉',
               call: '轻声招呼',
-            }[key] ?? '待机'),
+            }[key] || '待机'),
   )
   if (key === 'idle') next()
   const tick = (_, meta) => {
@@ -1207,10 +1284,10 @@ function play(key, line = key, invited = false, follow = null, forceLoop = false
 function startJukeboxPerformance(announce = true) {
   clearDrinkAsk()
   clearTimeout(shortIdleTimer)
-  const key = skinHasAction(jukeboxState.style) ? jukeboxState.style : 'idle'
+  const key = resolveJukeboxClip(jukeboxState.style)
   play(key, announce ? 'jukeboxStart' : 'quiet', false, null, true)
   if (announce) bubble.say('jukeboxStart')
-  status('点歌台 · ' + (gestures[key]?.label || '演出中'))
+  status('点歌台 · ' + (actionDisplayLabel(key) || '演出中'))
 }
 
 function startSwayLoop() {
@@ -1723,8 +1800,9 @@ if (native) {
       if (jukeboxState.playing) {
         if (!wasPlaying || prevStyle !== jukeboxState.style) startJukeboxPerformance(!wasPlaying)
       } else if (wasPlaying) {
-        play('idle', 'jukeboxStop')
-        bubble.say('jukeboxStop')
+        const isPause = p?.reason === 'pause'
+        play('idle', isPause ? 'quiet' : 'jukeboxStop')
+        if (!isPause) bubble.say('jukeboxStop')
       }
     }
     if (key === 'beat') {
@@ -1740,6 +1818,13 @@ if (native) {
     if (key === 'dialogues') bubble.enable(p)
     if (key === 'go') walk(p)
     if (key === 'home') home()
+    if (key === 'sayCustom' && p && typeof p === 'object') {
+      noteInteraction()
+      if (p.act && skinHasAction(p.act) && !asleep() && !jukeboxState.playing) {
+        play(p.act, 'quiet')
+      }
+      bubble.sayCustom(p.text, p.mood)
+    }
     if (key === 'act') act(p)
     if (key === 'turnNow') turnNow()
     if (key === 'choose') {
@@ -1758,6 +1843,15 @@ if (native) {
     e.preventDefault()
     if (!pointer) native.menu()
   }
+  window.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  })
+  window.addEventListener('drop', (e) => {
+    e.preventDefault()
+    const files = [...(e.dataTransfer?.files || [])]
+    if (files.length && native.dropAudio) native.dropAudio(files)
+  })
   native.init()
 } else {
   const bg = document.getElementById('sky')
@@ -1904,6 +1998,7 @@ if (native) {
       beatPulseAt = performance.now()
     },
     act: (k) => act(k),
+    sayCustom: (text, mood) => bubble.sayCustom(text, mood),
     go: (p) => walk(p),
     home: () => home(),
     turnNow: () => turnNow(),

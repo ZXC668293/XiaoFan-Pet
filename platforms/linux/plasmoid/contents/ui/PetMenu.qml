@@ -194,6 +194,16 @@ Rectangle {
                     }
                     PinkButton {
                         Layout.fillWidth: true
+                        text: "万魔殿幸运杯"
+                        onClicked: root.actRequested("luckyCup")
+                    }
+                    PinkButton {
+                        Layout.fillWidth: true
+                        text: "递杯冰水醒酒"
+                        onClicked: root.actRequested("soberIce")
+                    }
+                    PinkButton {
+                        Layout.fillWidth: true
                         text: "爱心邀请"
                         onClicked: root.inviteRequested()
                     }
