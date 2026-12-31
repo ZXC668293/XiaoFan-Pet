@@ -69,8 +69,8 @@ cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
   -J "$BUILD_DIR/gen" \
   --min-sdk-version 33 \
   --target-sdk-version 35 \
-  --version-code 8 \
-  --version-name "0.2.9-android.8" \
+  --version-code 9 \
+  --version-name "0.3.0-android.9" \
   -0 wav -0 webm -0 webp -0 png
 
 mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)

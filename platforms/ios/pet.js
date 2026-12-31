@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // icon-color: pink; icon-glyph: heart;
-// 小梵桌宠 0.2.9 • GPL-3.0-only (code) • Breeze Blue
+// 小梵桌宠 0.3.0 • GPL-3.0-only (code) • Breeze Blue
 // 有声体验包的合成语音仅供非商用试用，角色与音频不按源代码许可分发。
 // 《酒鬼女神的酒诡》非官方同人。角色与素材不随程序授权。
 // 项目 ZXC668293/XiaoFan-Pet，开发目录 platforms/ios。
