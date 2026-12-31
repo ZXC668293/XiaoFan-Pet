@@ -93,6 +93,10 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
         if (path.isEmpty() || path.contains("..") || path.contains('\\')) return false
         if (path in PetWebViewFactory.allowedRoots) return true
         if (path.startsWith("voices/")) return Regex("voices/[A-Za-z0-9_]+[.]wav").matches(path)
+        if (path.startsWith("ui/")) return Regex("ui/[A-Za-z0-9_-]+[.]png").matches(path)
+        if (path.startsWith("skins/")) {
+            return Regex("skins/[a-z0-9_-]+/(?:skin[.]json|hit-masks[.]json|clips/[A-Za-z0-9_-]+[.]webm)").matches(path)
+        }
         if (!path.startsWith("clips/")) return false
         return path.endsWith(".webm", true) || path.endsWith(".webp", true)
     }

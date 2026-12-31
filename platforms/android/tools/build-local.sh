@@ -58,6 +58,8 @@ cp "$APP_DIR/src/main/assets/android-app.js" "$STAGE_DIR/"
 cp "$WEB_DIR/player.js" "$STAGE_DIR/"
 cp "$WEB_DIR/icon.png" "$STAGE_DIR/"
 if [ -d "$WEB_DIR/voices" ]; then cp -R "$WEB_DIR/voices" "$STAGE_DIR/"; fi
+if [ -d "$WEB_DIR/ui" ]; then cp -R "$WEB_DIR/ui" "$STAGE_DIR/"; fi
+if [ -d "$WEB_DIR/skins" ]; then cp -R "$WEB_DIR/skins" "$STAGE_DIR/"; fi
 cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
 
 "$AAPT" package -f \
@@ -67,7 +69,7 @@ cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
   -I "$ANDROID_JAR" \
   -F "$BUILD_DIR/resources.apk" \
   -J "$BUILD_DIR/gen" \
-  --min-sdk-version 33 \
+  --min-sdk-version 26 \
   --target-sdk-version 35 \
   --version-code 9 \
   --version-name "0.3.0-android.9" \
@@ -81,7 +83,7 @@ mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)
   -include-runtime \
   -d "$BUILD_DIR/app.jar"
 
-"$D8" --lib "$ANDROID_JAR" --min-api 33 --output "$BUILD_DIR/dex" "$BUILD_DIR/app.jar"
+"$D8" --lib "$ANDROID_JAR" --min-api 26 --output "$BUILD_DIR/dex" "$BUILD_DIR/app.jar"
 
 (
   cd "$BUILD_DIR/dex"

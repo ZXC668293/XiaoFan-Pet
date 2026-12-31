@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.xiaofan.pet.theatre"
-        minSdk = 33
+        minSdk = 26
         targetSdk = 35
         versionCode = 9
         versionName = "0.3.0-android.9"

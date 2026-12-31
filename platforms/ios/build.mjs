@@ -31,6 +31,15 @@ const presets = {
   cheerJump: [0, 3.75],
   snowWish: [0.9, 4.92],
 }
+// Exact 8x6 ActionGallery.webp cell order (41 actions)
+const galleryOrder = [
+  'peek', 'pointerHug', 'stretch', 'powerHug', 'pawPrint', 'magicKey', 'glassTrick', 'joystick',
+  'hopGreet', 'nuzzleDash', 'catEars', 'rabbit', 'popcorn', 'diary', 'popUp', 'starPick',
+  'cheerJump', 'snowWish', 'teaseStep', 'offer', 'savor', 'startle', 'balance', 'sober',
+  'piano', 'greet', 'paint', 'glare', 'wink', 'snuggle', 'dash', 'catch',
+  'singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway', 'cheersPose', 'singAlong', 'openArms',
+  'toastCheer',
+]
 const actions = [
   ...Object.entries(presets).map(([key, range]) => {
     const { stem, label } = gestures[key]
@@ -41,6 +50,10 @@ const actions = [
     const { stem, label, out } = gestures[key]
     const index = ['piano', 'glare'].includes(key) ? 2 : 1
     return [key, stem, 0, (out + 1) / hz, label, lines[key][index - 1], cues[key][index]]
+  }),
+  ...['singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway', 'cheersPose', 'singAlong', 'toastCheer'].map((key) => {
+    const { stem, label, out } = gestures[key]
+    return [key, stem, 0, Math.min((out + 1) / hz, 4.8), label, lines[key][0], cues[key][1]]
   }),
   ['jealous', 'jealous', 0.3, 4.3, '吃醋了', '哼，你刚才在看谁呀？', 'jealous_01'],
   ['smile', '36-Smile', 1.7, 4.5, '夸夸她', '嘿嘿，再夸我一次嘛。', 'smile'],
@@ -112,6 +125,7 @@ const frames = actions.map(([key, stem, start, duration, title, text, wav]) => {
     +(((displacement(frame).x - peak / 2) * 100) / 1440).toFixed(3)) : undefined
   return {
     key,
+    thumb: galleryOrder.indexOf(key),
     walk,
     title,
     text: Object.keys(audio).length ? captions[wav] : text,
@@ -119,7 +133,7 @@ const frames = actions.map(([key, stem, start, duration, title, text, wav]) => {
     audio: Object.keys(audio).length ? audio : null,
   }
 })
-if (frames.length !== 32 || new Set(frames.map((a) => a.key)).size !== 32) throw Error('Invalid iOS albums')
+if (frames.length !== 40 || new Set(frames.map((a) => a.key)).size !== 40) throw Error('Invalid iOS albums')
 const page = readFileSync(src + 'room.html', 'utf8')
   .replace('/*GALLERY*/', () => base64(readFileSync('assets/clips/frames/ActionGallery.webp')))
   .replace('/*ACTIONS*/[]', () => JSON.stringify(frames))

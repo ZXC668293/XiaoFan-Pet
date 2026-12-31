@@ -36,7 +36,11 @@
 
       <section id="menuPanel" aria-label="桌宠操作菜单" hidden>
         <header id="menuHeader">
-          <div class="title">小梵桌宠<small>操作菜单</small></div>
+          <div class="title">
+            <img src="./ui/rabbit-64.png" class="header-rabbit left" alt="" aria-hidden="true" onerror="this.hidden=true" />
+            <span class="title-center"><span>小梵桌宠</span><small>0.3.0</small></span>
+            <img src="./ui/rabbit-64.png" class="header-rabbit right" alt="" aria-hidden="true" onerror="this.hidden=true" />
+          </div>
           <button id="menuClose" type="button" aria-label="关闭菜单">×</button>
         </header>
 
@@ -53,6 +57,9 @@
           <button type="button" class="category-tab" role="tab" data-category="action" aria-selected="false">
             动作
           </button>
+          <button type="button" class="category-tab" role="tab" data-category="jukebox" aria-selected="false">
+            点歌
+          </button>
           <button type="button" class="category-tab" role="tab" data-category="move" aria-selected="false">
             走动
           </button>
@@ -62,9 +69,10 @@
         </nav>
 
         <div id="actionGroups" role="group" aria-label="动作分组" hidden>
-          <button type="button" data-group="tricks" aria-pressed="true">桌面把戏</button>
-          <button type="button" data-group="moments" aria-pressed="false">奇遇时刻</button>
-          <button type="button" data-group="theatre" aria-pressed="false">小梵剧场</button>
+          <button type="button" data-group="tricks" aria-pressed="true">把戏</button>
+          <button type="button" data-group="moments" aria-pressed="false">奇遇</button>
+          <button type="button" data-group="theatre" aria-pressed="false">剧场</button>
+          <button type="button" data-group="stage" aria-pressed="false">舞台</button>
           <button type="button" data-group="daily" aria-pressed="false">日常</button>
         </div>
         <div id="menuContent">
@@ -88,27 +96,39 @@
             <button type="button" class="menu-row" data-act="magicKey" data-section="tricks"><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 0.00000%"></span>变出金钥匙</button>
             <button type="button" class="menu-row" data-act="glassTrick" data-section="tricks"><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 0.00000%"></span>倒扣玻璃杯</button>
             <button type="button" class="menu-row" data-act="joystick" data-section="tricks"><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 0.00000%"></span>摇杆夹娃娃</button>
-            <button type="button" class="menu-row" data-act="catEars" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 33.33333%"></span>变出猫耳</button>
-            <button type="button" class="menu-row" data-act="rabbit" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 33.33333%"></span>长出兔耳</button>
-            <button type="button" class="menu-row" data-act="popcorn" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 33.33333%"></span>偷吃爆米花</button>
-            <button type="button" class="menu-row" data-act="diary" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 33.33333%"></span>偷翻日记</button>
-            <button type="button" class="menu-row" data-act="popUp" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 33.33333%"></span>探头登场</button>
-            <button type="button" class="menu-row" data-act="starPick" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 33.33333%"></span>摘星送你</button>
-            <button type="button" class="menu-row" data-act="cheerJump" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 33.33333%"></span>跳起来欢呼</button>
-            <button type="button" class="menu-row" data-act="snowWish" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 33.33333%"></span>圣诞星愿</button>
-            <button type="button" class="menu-row" data-act="offer" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 66.66667%"></span>歪头敬你一杯</button>
-            <button type="button" class="menu-row" data-act="savor" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 66.66667%"></span>闭眼回味</button>
-            <button type="button" class="menu-row" data-act="startle" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 66.66667%"></span>吓一跳</button>
-            <button type="button" class="menu-row" data-act="balance" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 66.66667%"></span>单脚站稳</button>
-            <button type="button" class="menu-row" data-act="sober" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 66.66667%"></span>突然回神</button>
-            <button type="button" class="menu-row" data-act="piano" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 66.66667%"></span>钢琴独奏</button>
-            <button type="button" class="menu-row" data-act="greet" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 66.66667%"></span>爱心招手</button>
-            <button type="button" class="menu-row" data-act="paint" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 66.66667%"></span>画一片星空</button>
-            <button type="button" class="menu-row" data-act="glare" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 100.00000%"></span>转身赌气</button>
-            <button type="button" class="menu-row" data-act="wink" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 100.00000%"></span>眨眼暗号</button>
-            <button type="button" class="menu-row" data-act="snuggle" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 100.00000%"></span>蹭蹭冒心</button>
-            <button type="button" class="menu-row" data-act="dash" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 100.00000%"></span>小跳急刹</button>
-            <button type="button" class="menu-row" data-act="catch" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 100.00000%"></span>抓住小箭头</button>
+            <button type="button" class="menu-row" data-act="hopGreet" data-section="tricks"><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 20.00000%"></span>探头跳上</button>
+            <button type="button" class="menu-row" data-act="nuzzleDash" data-section="tricks"><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 20.00000%"></span>蹭头抢跑</button>
+            <button type="button" class="menu-row" data-act="catEars" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 20.00000%"></span>变出猫耳</button>
+            <button type="button" class="menu-row" data-act="rabbit" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 20.00000%"></span>长出兔耳</button>
+            <button type="button" class="menu-row" data-act="popcorn" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 20.00000%"></span>偷吃爆米花</button>
+            <button type="button" class="menu-row" data-act="diary" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 20.00000%"></span>偷翻日记</button>
+            <button type="button" class="menu-row" data-act="popUp" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 20.00000%"></span>探头登场</button>
+            <button type="button" class="menu-row" data-act="starPick" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 20.00000%"></span>摘星送你</button>
+            <button type="button" class="menu-row" data-act="cheerJump" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 40.00000%"></span>跳起来欢呼</button>
+            <button type="button" class="menu-row" data-act="snowWish" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 40.00000%"></span>圣诞星愿</button>
+            <button type="button" class="menu-row" data-act="teaseStep" data-section="moments" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 40.00000%"></span>俏皮靠近</button>
+            <button type="button" class="menu-row" data-act="offer" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 40.00000%"></span>歪头敬你一杯</button>
+            <button type="button" class="menu-row" data-act="savor" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 40.00000%"></span>闭眼回味</button>
+            <button type="button" class="menu-row" data-act="startle" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 40.00000%"></span>吓一跳</button>
+            <button type="button" class="menu-row" data-act="balance" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 40.00000%"></span>单脚站稳</button>
+            <button type="button" class="menu-row" data-act="sober" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 40.00000%"></span>突然回神</button>
+            <button type="button" class="menu-row" data-act="piano" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 60.00000%"></span>钢琴独奏</button>
+            <button type="button" class="menu-row" data-act="greet" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 60.00000%"></span>爱心招手</button>
+            <button type="button" class="menu-row" data-act="paint" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 60.00000%"></span>画一片星空</button>
+            <button type="button" class="menu-row" data-act="glare" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 60.00000%"></span>转身赌气</button>
+            <button type="button" class="menu-row" data-act="wink" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 60.00000%"></span>眨眼暗号</button>
+            <button type="button" class="menu-row" data-act="snuggle" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 60.00000%"></span>蹭蹭冒心</button>
+            <button type="button" class="menu-row" data-act="dash" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 60.00000%"></span>小跳急刹</button>
+            <button type="button" class="menu-row" data-act="catch" data-section="theatre" hidden><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 60.00000%"></span>抓住小箭头</button>
+            <button type="button" class="menu-row" data-act="singVocal" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 80.00000%"></span>活力主唱</button>
+            <button type="button" class="menu-row" data-act="singKeys" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 14.28571% 80.00000%"></span>键盘手小梵</button>
+            <button type="button" class="menu-row" data-act="singDrums" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 28.57143% 80.00000%"></span>架子鼓独奏</button>
+            <button type="button" class="menu-row" data-act="singGuitar" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 42.85714% 80.00000%"></span>电吉他狂欢</button>
+            <button type="button" class="menu-row" data-act="musicSway" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 57.14286% 80.00000%"></span>闭眼轻摇</button>
+            <button type="button" class="menu-row" data-act="cheersPose" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 71.42857% 80.00000%"></span>举杯致意</button>
+            <button type="button" class="menu-row" data-act="singAlong" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 85.71429% 80.00000%"></span>开心跟唱</button>
+            <button type="button" class="menu-row" data-act="openArms" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 100.00000% 80.00000%"></span>张臂邀舞</button>
+            <button type="button" class="menu-row" data-act="toastCheer" data-section="stage" hidden><span class="action-icon" aria-hidden="true" style="background-position: 0.00000% 100.00000%"></span>举杯比耶</button>
             <button type="button" class="menu-row" data-act="entry" data-section="daily" hidden>落地问候</button>
             <button type="button" class="menu-row" data-act="sip" data-section="daily" hidden>喝一口</button>
             <button type="button" class="menu-row" data-act="pat" data-section="daily" hidden>摸摸头</button>
@@ -126,6 +146,45 @@
             <button type="button" class="menu-row" data-act="tour" data-section="daily" hidden>斜向连续改道</button>
           </div>
 
+          <div class="menu-page" data-page="jukebox" hidden>
+            <div class="jb-hero">
+              <img src="./ui/rabbit-64.png" class="left" alt="" aria-hidden="true" onerror="this.hidden=true" />
+              <div class="jb-meta">
+                <div id="jbTitle" class="jb-title">小梵点歌台 · 准备就绪</div>
+                <div id="jbStatus" class="jb-sub">导入本机音频即可跟随节拍开唱</div>
+              </div>
+              <img src="./ui/rabbit-64.png" class="right" alt="" aria-hidden="true" onerror="this.hidden=true" />
+            </div>
+            <div class="setting-card">
+              <div class="jb-controls">
+                <button id="jbPlay" type="button" class="jb-btn primary">播放</button>
+                <button id="jbNext" type="button" class="jb-btn">下一首</button>
+                <button id="jbStop" type="button" class="jb-btn">停止</button>
+              </div>
+              <input id="jbVolume" class="jb-vol" type="range" min="0" max="100" value="70" aria-label="点歌台音量" />
+              <div class="jb-styles" role="group" aria-label="演唱动作">
+                <button type="button" class="jb-style" data-jb-style="random" aria-pressed="true">随机轮换</button>
+                <button type="button" class="jb-style" data-jb-style="singVocal" aria-pressed="false">活力主唱</button>
+                <button type="button" class="jb-style" data-jb-style="singKeys" aria-pressed="false">键盘弹唱</button>
+                <button type="button" class="jb-style" data-jb-style="singDrums" aria-pressed="false">敲鼓打拍</button>
+                <button type="button" class="jb-style" data-jb-style="singGuitar" aria-pressed="false">吉他弹唱</button>
+                <button type="button" class="jb-style" data-jb-style="musicSway" aria-pressed="false">节拍晃动</button>
+              </div>
+            </div>
+            <input id="jbFile" type="file" accept="audio/*" multiple hidden />
+            <button id="jbImport" type="button" class="menu-row primary">＋ 导入本机歌曲（仅本次播放）</button>
+            <div id="jbList" class="jb-list"></div>
+            <div class="setting-card">
+              <div class="setting-label">内置原唱位（小梵音色）</div>
+              <div class="jb-list">
+                <button type="button" class="jb-item" data-jb-slot="1"><span>内置曲目 01 · 小梵独唱位</span><span class="jb-tag">08 制作中</span></button>
+                <button type="button" class="jb-item" data-jb-slot="2"><span>内置曲目 02 · 小梵独唱位</span><span class="jb-tag">08 制作中</span></button>
+                <button type="button" class="jb-item" data-jb-slot="3"><span>内置曲目 03 · 小梵独唱位</span><span class="jb-tag">08 制作中</span></button>
+              </div>
+              <div class="setting-note">公开版不含版权音频；本地导入的歌曲仅在内存中播放，不会上传或留存。</div>
+            </div>
+          </div>
+
           <div class="menu-page" data-page="move" hidden>
             <button type="button" class="menu-row" data-mode="free" aria-pressed="false">自由散步</button>
             <button type="button" class="menu-row" data-mode="rail" aria-pressed="false">沿底边走</button>
@@ -135,6 +194,16 @@
           </div>
 
           <div class="menu-page" data-page="settings" hidden>
+            <div class="setting-card">
+              <div class="setting-label">换装形态</div>
+              <div class="skin-grid" id="skinGrid" role="group" aria-label="换装形态">
+                <button type="button" class="skin-chip" data-skin="fan" aria-pressed="true">Q版·小梵</button>
+                <button type="button" class="skin-chip" data-skin="original" aria-pressed="false">原版服装</button>
+                <button type="button" class="skin-chip" data-skin="goddess" aria-pressed="false">丰饶女神</button>
+              </div>
+              <div class="setting-note">丰饶女神形态附带淡金圣洁气泡与隐藏台词。</div>
+            </div>
+
             <div class="setting-card">
               <div class="setting-row">
                 <div class="setting-label">桌宠大小<small id="sizeValue">100%</small></div>
@@ -181,6 +250,30 @@
                   <div class="setting-note">只控制文字显示，配音可单独开关。</div>
                 </div>
                 <button id="dialoguesToggle" type="button" class="toggle" role="switch" aria-checked="true">
+                  已开启
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">短待机自己玩耍</div>
+                  <div class="setting-note">空闲 25–50 秒后会随机做个小动作。</div>
+                </div>
+                <button id="shortIdleToggle" type="button" class="toggle" role="switch" aria-checked="true">
+                  已开启
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">定时讨酒小剧场</div>
+                  <div class="setting-note">每隔数分钟弹出小酒杯，点她碰杯（饮酒为角色设定，未成年人请勿饮酒）。</div>
+                </div>
+                <button id="drinkPromptToggle" type="button" class="toggle" role="switch" aria-checked="true">
                   已开启
                 </button>
               </div>

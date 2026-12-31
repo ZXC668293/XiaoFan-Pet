@@ -201,6 +201,20 @@ class MainActivity : Activity(), PetHost {
         prefs.menuY = value
     }
 
+    override fun setSkin(id: String) {
+        prefs.skin = id
+    }
+
+    override fun setShortIdle(enabled: Boolean) {
+        prefs.shortIdle = enabled
+    }
+
+    override fun setDrinkPrompt(enabled: Boolean) {
+        prefs.drinkPrompt = enabled
+    }
+
+    override fun moveOverlayBy(dx: Float, dy: Float) = Unit
+
     override fun requestAccessibility() {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread

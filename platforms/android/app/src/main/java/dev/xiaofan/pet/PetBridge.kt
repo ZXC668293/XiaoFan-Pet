@@ -10,6 +10,10 @@ interface PetHost {
     fun setDialogues(enabled: Boolean)
     fun setVoiceEnabled(enabled: Boolean)
     fun setMenuY(value: Float)
+    fun setSkin(id: String)
+    fun setShortIdle(enabled: Boolean)
+    fun setDrinkPrompt(enabled: Boolean)
+    fun moveOverlayBy(dx: Float, dy: Float)
     fun requestAccessibility()
     fun useOverlayMode()
     fun openOverlaySettings()
@@ -54,6 +58,26 @@ class PetBridge(private val host: PetHost) {
     @JavascriptInterface
     fun setMenuY(value: Float) {
         if (value.isFinite()) host.setMenuY(value)
+    }
+
+    @JavascriptInterface
+    fun setSkin(id: String) {
+        if (Regex("^[a-z0-9_-]{1,32}$").matches(id)) host.setSkin(id)
+    }
+
+    @JavascriptInterface
+    fun setShortIdle(enabled: Boolean) {
+        host.setShortIdle(enabled)
+    }
+
+    @JavascriptInterface
+    fun setDrinkPrompt(enabled: Boolean) {
+        host.setDrinkPrompt(enabled)
+    }
+
+    @JavascriptInterface
+    fun moveOverlayBy(dx: Float, dy: Float) {
+        if (dx.isFinite() && dy.isFinite()) host.moveOverlayBy(dx, dy)
     }
 
     @JavascriptInterface

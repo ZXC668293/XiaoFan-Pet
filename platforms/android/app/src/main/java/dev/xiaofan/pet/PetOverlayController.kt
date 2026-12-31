@@ -24,12 +24,16 @@ class PetOverlayController(
     private val density = service.resources.displayMetrics.density
     private val mainHandler = Handler(Looper.getMainLooper())
     private val windowManager = service.getSystemService(WindowManager::class.java)
+    private val supportsTouchRegion = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     private var webView: WebView? = null
     private var params: WindowManager.LayoutParams? = null
     private var attached = false
     private var visible = false
     private var touchApplyScheduled = false
     private var lastSafe = PetSafeArea()
+    private var compactX = -1
+    private var compactY = -1
+    private var compactFull = false
     @Volatile private var safe = PetSafeArea()
     @Volatile private var petRegion = Region()
     @Volatile private var uiRegion = Region()
@@ -90,6 +94,7 @@ class PetOverlayController(
     fun onConfigurationChanged(@Suppress("UNUSED_PARAMETER") configuration: Configuration) {
         val next = WindowInsetsUtils.fromWindowMetrics(service, maximum = true)
         updateSafeArea(next)
+        if (!supportsTouchRegion) applyCompactBounds(force = true)
         if (visible) syncPage()
     }
 
@@ -106,20 +111,49 @@ class PetOverlayController(
         }
     }
 
+    private fun compactSizePx(): Pair<Int, Int> {
+        val dm = service.resources.displayMetrics
+        val minDim = minOf(dm.widthPixels, dm.heightPixels)
+        val basePet = (minDim * 0.42f).coerceAtMost(320f * density)
+        val petPx = (basePet * prefs.scale).coerceIn(96f * density, minDim * 0.72f)
+        val w = (petPx + 36f * density).toInt()
+        val h = (petPx + 128f * density).toInt()
+        return w to h
+    }
+
     private fun createLayoutParams(): WindowManager.LayoutParams {
         val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        val width: Int
+        val height: Int
+        if (supportsTouchRegion) {
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+        } else {
+            val (cw, ch) = compactSizePx()
+            width = cw
+            height = ch
+        }
         val layout = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
+            width,
+            height,
             windowType,
             flags,
             PixelFormat.TRANSLUCENT,
         )
         layout.gravity = Gravity.TOP or Gravity.START
+        if (!supportsTouchRegion) {
+            val dm = service.resources.displayMetrics
+            if (compactX < 0 || compactY < 0) {
+                compactX = ((dm.widthPixels - width) * 0.5f).toInt().coerceAtLeast(0)
+                compactY = (dm.heightPixels - height - (safe.bottom * density).toInt()).coerceAtLeast(0)
+            }
+            layout.x = compactX
+            layout.y = compactY
+        }
         layout.alpha = windowAlpha
         layout.windowAnimations = 0
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -131,6 +165,40 @@ class PetOverlayController(
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         return layout
+    }
+
+    // Android 8.0-12 (API 26-32) public-API compact overlay fallback:
+    // No hidden reflection, keeps targetSdk=35 intact. Expands to MATCH_PARENT only while menus/dialogs are open.
+    private fun applyCompactBounds(force: Boolean = false) {
+        if (supportsTouchRegion) return
+        val view = webView ?: return
+        val layout = params ?: return
+        if (!attached || !view.isAttachedToWindow) return
+        val wantFull = fullScreenTouch
+        val dm = service.resources.displayMetrics
+        if (wantFull) {
+            if (!force && compactFull) return
+            compactFull = true
+            layout.width = WindowManager.LayoutParams.MATCH_PARENT
+            layout.height = WindowManager.LayoutParams.MATCH_PARENT
+            layout.x = 0
+            layout.y = 0
+        } else {
+            val (cw, ch) = compactSizePx()
+            val clampedX = compactX.coerceIn(0, (dm.widthPixels - cw).coerceAtLeast(0))
+            val clampedY = compactY.coerceIn(0, (dm.heightPixels - ch).coerceAtLeast(0))
+            if (!force && !compactFull && layout.width == cw && layout.height == ch && layout.x == clampedX && layout.y == clampedY) {
+                return
+            }
+            compactFull = false
+            compactX = clampedX
+            compactY = clampedY
+            layout.width = cw
+            layout.height = ch
+            layout.x = compactX
+            layout.y = compactY
+        }
+        runCatching { windowManager?.updateViewLayout(view, layout) }
     }
 
     private fun updateSafeArea(next: PetSafeArea) {
@@ -160,6 +228,10 @@ class PetOverlayController(
             touchApplyScheduled = false
             val current = webView ?: return@post
             if (!current.isAttachedToWindow) return@post
+            if (!supportsTouchRegion) {
+                applyCompactBounds()
+                return@post
+            }
             val region = if (fullScreenTouch) {
                 Region(0, 0, current.width, current.height)
             } else {
@@ -171,6 +243,8 @@ class PetOverlayController(
         }
     }
 
+    // Performance optimization: coalesce 4-row vertical bands to cut JNI Region.op calls by ~75%
+    // while keeping tight touch accuracy around the sprite silhouette.
     private fun buildMaskRegion(maskBase64: String, originX: Float, originY: Float, size: Float): Region {
         if (maskBase64.isBlank()) return Region()
         val bytes = try {
@@ -184,21 +258,28 @@ class PetOverlayController(
         val left0 = originX * density
         val top0 = originY * density
         val rows = minOf(64, (bytes.size + 7) / 8)
-        for (row in 0 until rows) {
-            var col = 0
-            while (col < 64) {
-                if (!maskBit(bytes, row, col)) {
-                    col++
-                    continue
+        val step = 4
+        var row = 0
+        while (row < rows) {
+            val endRow = minOf(rows, row + step)
+            var minCol = 64
+            var maxCol = -1
+            for (r in row until endRow) {
+                for (col in 0 until 64) {
+                    if (maskBit(bytes, r, col)) {
+                        if (col < minCol) minCol = col
+                        if (col > maxCol) maxCol = col
+                    }
                 }
-                val start = col
-                while (col < 64 && maskBit(bytes, row, col)) col++
-                val left = kotlin.math.floor(left0 + start * cell).toInt()
+            }
+            if (maxCol >= minCol) {
+                val left = kotlin.math.floor(left0 + minCol * cell).toInt()
                 val top = kotlin.math.floor(top0 + row * cell).toInt()
-                val right = kotlin.math.ceil(left0 + col * cell).toInt()
-                val bottom = kotlin.math.ceil(top0 + (row + 1) * cell).toInt()
+                val right = kotlin.math.ceil(left0 + (maxCol + 1) * cell).toInt()
+                val bottom = kotlin.math.ceil(top0 + endRow * cell).toInt()
                 region.op(Rect(left, top, right, bottom), Region.Op.UNION)
             }
+            row += step
         }
         return region
     }
@@ -243,6 +324,7 @@ class PetOverlayController(
 
     override fun setScale(scale: Float) {
         prefs.scale = scale
+        if (!supportsTouchRegion) mainHandler.post { applyCompactBounds(force = true) }
     }
 
     override fun setAlwaysOnTop(enabled: Boolean) {
@@ -259,6 +341,27 @@ class PetOverlayController(
 
     override fun setMenuY(value: Float) {
         prefs.menuY = value
+    }
+
+    override fun setSkin(id: String) {
+        prefs.skin = id
+    }
+
+    override fun setShortIdle(enabled: Boolean) {
+        prefs.shortIdle = enabled
+    }
+
+    override fun setDrinkPrompt(enabled: Boolean) {
+        prefs.drinkPrompt = enabled
+    }
+
+    override fun moveOverlayBy(dx: Float, dy: Float) {
+        if (supportsTouchRegion) return
+        mainHandler.post {
+            compactX += Math.round(dx * density)
+            compactY += Math.round(dy * density)
+            applyCompactBounds()
+        }
     }
 
     override fun requestAccessibility() {
@@ -306,13 +409,14 @@ class PetOverlayController(
     }
 
     override fun onPetTouch(maskFrame: String, originX: Float, originY: Float, size: Float) {
+        if (!supportsTouchRegion) return
         petRegion = buildMaskRegion(maskFrame, originX, originY, size)
         applyTouchRegion()
     }
 
     override fun onUiTouch(rectsJson: String, fullScreen: Boolean) {
         fullScreenTouch = fullScreen
-        uiRegion = if (fullScreen) Region() else buildUiRegion(rectsJson)
+        uiRegion = if (fullScreen || !supportsTouchRegion) Region() else buildUiRegion(rectsJson)
         applyTouchRegion()
     }
 }

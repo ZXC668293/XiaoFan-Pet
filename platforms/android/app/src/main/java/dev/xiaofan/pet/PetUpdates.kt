@@ -4,8 +4,11 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import org.json.JSONArray
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import kotlin.concurrent.thread
@@ -14,7 +17,11 @@ import kotlin.concurrent.thread
 internal class PetUpdates(private val activity: Activity) {
     private val prefs = activity.getSharedPreferences("version", 0)
     private val repo = PetReleases.REPO
-    private val installed = activity.packageManager.getPackageInfo(activity.packageName, 0).longVersionCode
+    private val installed = run {
+        val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+        else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }
     private var busy = false
     private val visible get() = !activity.isFinishing && !activity.isDestroyed &&
         !activity.isChangingConfigurations && activity.hasWindowFocus()
@@ -72,10 +79,22 @@ internal class PetUpdates(private val activity: Activity) {
         conn.setRequestProperty("User-Agent", "XiaoFan-Pet")
         val releases = try {
             kotlin.check(conn.responseCode == 200)
-            val bytes = conn.inputStream.use { it.readNBytes(4194305) }
+            val bytes = conn.inputStream.use { readAtMost(it, 4194305) }
             kotlin.check(bytes.size <= 4194304)
             JSONArray(String(bytes, Charsets.UTF_8))
         } finally { conn.disconnect() }
         return PetReleases.choose(releases, installed)
+    }
+
+    // API 26 compatible bounded stream reader (avoids Java 11 / API 33 InputStream.readNBytes).
+    private fun readAtMost(input: InputStream, max: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (out.size() < max) {
+            val n = input.read(buf, 0, minOf(buf.size, max - out.size()))
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 }

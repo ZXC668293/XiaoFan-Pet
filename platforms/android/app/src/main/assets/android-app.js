@@ -32,6 +32,9 @@
   const sizeUp = document.getElementById('sizeUp')
   const alwaysTopToggle = document.getElementById('alwaysTopToggle')
   const dialoguesToggle = document.getElementById('dialoguesToggle')
+  const shortIdleToggle = document.getElementById('shortIdleToggle')
+  const drinkPromptToggle = document.getElementById('drinkPromptToggle')
+  const skinGrid = document.getElementById('skinGrid')
   const modeLabel = document.getElementById('modeLabel')
   const modeNote = document.getElementById('modeNote')
   const requestAccessibility = document.getElementById('requestAccessibility')
@@ -41,6 +44,7 @@
   const quickSettings = document.getElementById('quickSettings')
   const hiddenHome = document.getElementById('home')
   const hiddenReverse = document.getElementById('reverse')
+  const petCanvas = document.getElementById('fan')
   const overlayPage = new URLSearchParams(location.search).get('overlay') === '1'
 
   const versions = document.getElementById('versions')
@@ -50,16 +54,22 @@
   let nativeState = {
     mode: overlayPage ? 'overlay' : 'inapp',
     isOverlay: overlayPage,
+    compactOverlay: false,
     scale: 1,
     alwaysOnTop: true,
     dialogues: true,
     voiceEnabled: false,
+    skin: 'fan',
+    shortIdle: true,
+    drinkPrompt: true,
     menuY: 0.35,
     accessibilityEnabled: false,
     useAccessibility: false,
     overlayAllowed: false,
     petEnabled: true,
   }
+  const skinCache = new Map()
+  let activeSkinId = 'fan'
   let safe = { top: 0, right: 0, bottom: 0, left: 0 }
   let menuOpen = false
   let currentCategory = 'interact'
@@ -147,6 +157,13 @@
     if (sizeValue) sizeValue.textContent = percent + '%'
     updateToggle(alwaysTopToggle, nativeState.alwaysOnTop, ['已开启', '已关闭'])
     updateToggle(dialoguesToggle, nativeState.dialogues, ['已开启', '已关闭'])
+    updateToggle(shortIdleToggle, nativeState.shortIdle !== false, ['已开启', '已关闭'])
+    updateToggle(drinkPromptToggle, nativeState.drinkPrompt !== false, ['已开启', '已关闭'])
+    if (skinGrid) {
+      for (const btn of skinGrid.querySelectorAll('[data-skin]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.skin === (nativeState.skin || 'fan')))
+      }
+    }
 
     const labels = {
       accessibility: '无障碍悬浮',
@@ -157,6 +174,9 @@
     if (modeNote) {
       if (!nativeState.alwaysOnTop) {
         modeNote.textContent = '已关闭置顶，离开应用后小梵会隐藏。'
+      } else if (nativeState.compactOverlay) {
+        modeNote.textContent =
+          '已启用 Android 8–12 兼容悬浮窗：按住小梵可跨应用拖动位置，点击右侧手柄展开菜单。'
       } else if (nativeState.mode === 'accessibility') {
         modeNote.textContent = '已连接无障碍服务，离开应用后小梵会悬浮显示。'
       } else if (nativeState.mode === 'overlay') {
@@ -196,7 +216,7 @@
   })
 
   function setCategory(category) {
-    const next = ['interact', 'action', 'move', 'settings'].includes(category) ? category : 'interact'
+    const next = ['interact', 'action', 'jukebox', 'move', 'settings'].includes(category) ? category : 'interact'
     currentCategory = next
     actionGroups.hidden = next !== 'action'
     for (const tab of categoryTabs.querySelectorAll('[data-category]')) {
@@ -209,6 +229,33 @@
       if (on) page.scrollTop = 0
     }
     if (next === 'settings') refreshSettingsUi()
+  }
+
+  async function applySkinChoice(id, announce = false) {
+    const target = id || 'fan'
+    if (!fanApp || typeof fanApp.setSkin !== 'function') return
+    if (target === 'fan') {
+      activeSkinId = 'fan'
+      fanApp.setSkin({ id: 'fan' }, announce)
+      return
+    }
+    try {
+      let cached = skinCache.get(target)
+      if (!cached) {
+        const metaRes = await fetch('./skins/' + target + '/skin.json')
+        if (!metaRes.ok) return
+        const meta = await metaRes.json()
+        let masks = null
+        try {
+          const mRes = await fetch('./skins/' + target + '/hit-masks.json')
+          if (mRes.ok) masks = await mRes.json()
+        } catch {}
+        cached = { ...meta, id: target, baseUrl: './skins/' + target + '/clips/', masks }
+        skinCache.set(target, cached)
+      }
+      activeSkinId = target
+      fanApp.setSkin(cached, announce)
+    } catch {}
   }
 
   function openMenu(category) {
@@ -239,25 +286,42 @@
     if (!fanApp || typeof fanApp.configure !== 'function') return
     const width = window.innerWidth
     const height = window.innerHeight
-    const safeWidth = Math.max(1, width - safe.left - safe.right)
-    const safeHeight = Math.max(1, height - safe.top - safe.bottom)
-    const base = Math.min(safeWidth * 0.42, safeHeight * 0.55, 320)
-    const widthLimit = safeWidth * 0.8
-    const heightLimit = safeHeight * 0.8
-    const petWidth = Math.max(40, Math.min(base * nativeState.scale, widthLimit, heightLimit))
-    const key = [width, height, safe.top, safe.right, safe.bottom, safe.left, Math.round(petWidth * 10) / 10].join(
-      '|',
-    )
+    const compact = !!nativeState.compactOverlay && !menuOpen
+    const safeWidth = Math.max(1, compact ? width : width - safe.left - safe.right)
+    const safeHeight = Math.max(1, compact ? height : height - safe.top - safe.bottom)
+    let petWidth
+    if (compact) {
+      petWidth = Math.max(40, Math.min(safeWidth * 0.88, safeHeight * 0.72))
+    } else {
+      const base = Math.min(safeWidth * 0.42, safeHeight * 0.55, 320)
+      const widthLimit = safeWidth * 0.8
+      const heightLimit = safeHeight * 0.8
+      petWidth = Math.max(40, Math.min(base * nativeState.scale, widthLimit, heightLimit))
+    }
+    const key = [
+      compact ? 1 : 0,
+      width,
+      height,
+      safe.top,
+      safe.right,
+      safe.bottom,
+      safe.left,
+      Math.round(petWidth * 10) / 10,
+    ].join('|')
     if (!force && key === lastLayoutKey) {
       positionHandle()
       return
     }
     lastLayoutKey = key
 
-    const area = { x: safe.left, y: safe.top, width: safeWidth, height: safeHeight }
+    const area = compact
+      ? { x: 0, y: 0, width: safeWidth, height: safeHeight }
+      : { x: safe.left, y: safe.top, width: safeWidth, height: safeHeight }
     const previous = fanApp.review ? fanApp.review() : null
     let at
-    if (previous && previous.area && previous.at) {
+    if (compact) {
+      at = { x: area.width * 0.5, y: area.height - 6 }
+    } else if (previous && previous.area && previous.at) {
       const px = (previous.at.x - previous.area.x) / previous.area.width
       const py = (previous.at.y - previous.area.y) / previous.area.height
       at = {
@@ -297,6 +361,9 @@
     body.classList.toggle('overlay', !!nativeState.isOverlay)
     applyDialogues()
     applyVoice()
+    if (fanApp?.setShortIdle) fanApp.setShortIdle(nativeState.shortIdle !== false)
+    if (fanApp?.setDrinkPrompt) fanApp.setDrinkPrompt(nativeState.drinkPrompt !== false)
+    if ((nativeState.skin || 'fan') !== activeSkinId) applySkinChoice(nativeState.skin || 'fan', false)
     layoutIfNeeded()
     positionHandle()
   }
@@ -322,7 +389,8 @@
   }
 
   function sendPetTouch(now, review) {
-    if (!bridge || !nativeState.isOverlay || typeof bridge.setPetTouch !== 'function') return
+    if (!bridge || !nativeState.isOverlay || nativeState.compactOverlay || typeof bridge.setPetTouch !== 'function')
+      return
     if (!review) return
     const key = [
       review.maskFrame,
@@ -332,7 +400,8 @@
       review.active,
     ].join('|')
     if (key === lastPetKey) return
-    if (now - lastPetSentAt < 80) return
+    const throttleMs = review.active === 'idle' || review.active === 'sleep' ? 150 : 80
+    if (now - lastPetSentAt < throttleMs) return
     lastPetKey = key
     lastPetSentAt = now
     call('setPetTouch', review.maskFrame || '', review.maskOriginX, review.maskOriginY, review.maskSize)
@@ -478,6 +547,251 @@
       applyDialogues()
     })
   }
+  if (shortIdleToggle) {
+    shortIdleToggle.addEventListener('click', () => {
+      nativeState.shortIdle = nativeState.shortIdle === false
+      call('setShortIdle', nativeState.shortIdle)
+      if (fanApp?.setShortIdle) fanApp.setShortIdle(nativeState.shortIdle)
+      refreshSettingsUi()
+    })
+  }
+  if (drinkPromptToggle) {
+    drinkPromptToggle.addEventListener('click', () => {
+      nativeState.drinkPrompt = nativeState.drinkPrompt === false
+      call('setDrinkPrompt', nativeState.drinkPrompt)
+      if (fanApp?.setDrinkPrompt) fanApp.setDrinkPrompt(nativeState.drinkPrompt)
+      refreshSettingsUi()
+    })
+  }
+  if (skinGrid) {
+    skinGrid.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-skin]')
+      if (!btn) return
+      const id = btn.dataset.skin || 'fan'
+      nativeState.skin = id
+      call('setSkin', id)
+      applySkinChoice(id, true)
+      refreshSettingsUi()
+      closeMenu()
+    })
+  }
+
+  // Android 8.0-12 compact overlay drag relay: dragging the pet moves the native overlay window.
+  if (petCanvas) {
+    let compactDrag = null
+    petCanvas.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!nativeState.compactOverlay || menuOpen || !e.isPrimary) return
+        compactDrag = { id: e.pointerId, lastX: e.screenX, lastY: e.screenY, moved: false }
+      },
+      true,
+    )
+    petCanvas.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!compactDrag || compactDrag.id !== e.pointerId) return
+        const dx = e.screenX - compactDrag.lastX
+        const dy = e.screenY - compactDrag.lastY
+        if (!compactDrag.moved && Math.hypot(dx, dy) < 6) return
+        compactDrag.moved = true
+        compactDrag.lastX = e.screenX
+        compactDrag.lastY = e.screenY
+        call('moveOverlayBy', dx, dy)
+        e.stopPropagation()
+      },
+      true,
+    )
+    const endCompactDrag = (e) => {
+      if (compactDrag && compactDrag.id === e.pointerId) compactDrag = null
+    }
+    petCanvas.addEventListener('pointerup', endCompactDrag, true)
+    petCanvas.addEventListener('pointercancel', endCompactDrag, true)
+  }
+
+  // Built-in Android Jukebox (session-only local import via ObjectURL + WebAudio beat pulse + voice ducking)
+  const jbFile = document.getElementById('jbFile')
+  const jbImport = document.getElementById('jbImport')
+  const jbList = document.getElementById('jbList')
+  const jbTitle = document.getElementById('jbTitle')
+  const jbStatus = document.getElementById('jbStatus')
+  const jbPlay = document.getElementById('jbPlay')
+  const jbNext = document.getElementById('jbNext')
+  const jbStop = document.getElementById('jbStop')
+  const jbVolume = document.getElementById('jbVolume')
+  const jbStyles = ['singVocal', 'singKeys', 'singDrums', 'singGuitar']
+  const jbAudio = new Audio()
+  jbAudio.preload = 'metadata'
+  let jbTracks = []
+  let jbIndex = -1
+  let jbStyleMode = 'random'
+  let jbBaseVol = 0.7
+  let jbVoiceActive = false
+  let jbCtx = null
+  let jbAnalyser = null
+  let jbBins = null
+  let jbAvgEnergy = 0
+  let jbLastBeat = 0
+  let jbBeatRaf = 0
+
+  function syncJbVol() {
+    jbAudio.volume = clamp(jbBaseVol * (jbVoiceActive ? 0.3 : 1), 0, 1)
+  }
+  window.__FAN_ON_VOICE__ = (active) => {
+    jbVoiceActive = !!active
+    syncJbVol()
+  }
+  function pickJbStyle() {
+    if (jbStyleMode !== 'random') return jbStyleMode
+    return jbStyles[Math.floor(Math.random() * jbStyles.length)]
+  }
+  function ensureJbAnalyser() {
+    if (jbAnalyser) return
+    const AC = window.AudioContext || window.webkitAudioContext
+    if (!AC) return
+    try {
+      jbCtx = new AC()
+      const src = jbCtx.createMediaElementSource(jbAudio)
+      jbAnalyser = jbCtx.createAnalyser()
+      jbAnalyser.fftSize = 256
+      jbBins = new Uint8Array(jbAnalyser.frequencyBinCount)
+      src.connect(jbAnalyser)
+      jbAnalyser.connect(jbCtx.destination)
+    } catch {}
+  }
+  function pumpJbBeat() {
+    if (jbAudio.paused || jbAudio.ended) {
+      jbBeatRaf = 0
+      return
+    }
+    if (jbAnalyser && jbBins) {
+      jbAnalyser.getByteFrequencyData(jbBins)
+      let sum = 0
+      for (let i = 1; i < 16; i++) sum += jbBins[i]
+      const e = sum / 15
+      jbAvgEnergy = jbAvgEnergy * 0.9 + e * 0.1
+      const now = performance.now()
+      if (e > jbAvgEnergy * 1.28 && e > 92 && now - jbLastBeat > 260) {
+        jbLastBeat = now
+        if (fanApp?.pulseBeat) fanApp.pulseBeat()
+      }
+    }
+    jbBeatRaf = requestAnimationFrame(pumpJbBeat)
+  }
+  function renderJbList() {
+    if (!jbList) return
+    jbList.innerHTML = ''
+    for (let i = 0; i < jbTracks.length; i++) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'jb-item'
+      btn.setAttribute('aria-pressed', String(i === jbIndex && !jbAudio.paused))
+      btn.textContent = jbTracks[i].name
+      btn.onclick = () => playJbTrack(i)
+      jbList.appendChild(btn)
+    }
+  }
+  function playJbTrack(index) {
+    if (!jbTracks.length) {
+      if (jbStatus) jbStatus.textContent = '请先点下方按钮导入本机音频文件'
+      return
+    }
+    jbIndex = ((index % jbTracks.length) + jbTracks.length) % jbTracks.length
+    const track = jbTracks[jbIndex]
+    jbAudio.src = track.url
+    syncJbVol()
+    ensureJbAnalyser()
+    if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
+    jbAudio.play().then(() => {
+      if (jbTitle) jbTitle.textContent = track.name
+      if (jbStatus) jbStatus.textContent = '正在演唱 · 节拍联动已开启'
+      if (jbPlay) jbPlay.textContent = '暂停'
+      if (fanApp?.setJukebox) fanApp.setJukebox({ playing: true, style: pickJbStyle() })
+      renderJbList()
+      if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
+    }).catch(() => {
+      if (jbStatus) jbStatus.textContent = '音频解码失败，请换一首 MP3/WAV/OGG'
+    })
+  }
+  function stopJb() {
+    jbAudio.pause()
+    jbAudio.currentTime = 0
+    if (jbBeatRaf) cancelAnimationFrame(jbBeatRaf)
+    jbBeatRaf = 0
+    if (jbPlay) jbPlay.textContent = '播放'
+    if (jbStatus) jbStatus.textContent = jbTracks.length ? '已停止播放' : '导入本机音频即可跟随节拍开唱'
+    if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: 'singVocal' })
+    renderJbList()
+  }
+  jbAudio.addEventListener('ended', () => {
+    if (jbTracks.length > 1) playJbTrack(jbIndex + 1)
+    else stopJb()
+  })
+  if (jbImport && jbFile) {
+    jbImport.onclick = () => jbFile.click()
+    jbFile.onchange = () => {
+      const files = [...(jbFile.files || [])]
+      if (!files.length) return
+      const startAt = jbTracks.length
+      for (const f of files) {
+        jbTracks.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f) })
+      }
+      jbFile.value = ''
+      renderJbList()
+      playJbTrack(startAt)
+    }
+  }
+  if (jbPlay) {
+    jbPlay.onclick = () => {
+      if (!jbTracks.length) return jbFile?.click()
+      if (jbAudio.paused) {
+        if (jbIndex < 0) playJbTrack(0)
+        else {
+          if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
+          jbAudio.play().then(() => {
+            jbPlay.textContent = '暂停'
+            if (jbStatus) jbStatus.textContent = '正在演唱 · 节拍联动已开启'
+            if (fanApp?.setJukebox) fanApp.setJukebox({ playing: true, style: pickJbStyle() })
+            if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
+            renderJbList()
+          }).catch(() => {})
+        }
+      } else {
+        jbAudio.pause()
+        jbPlay.textContent = '播放'
+        if (jbStatus) jbStatus.textContent = '已暂停'
+        if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: 'singVocal' })
+        renderJbList()
+      }
+    }
+  }
+  if (jbNext) jbNext.onclick = () => playJbTrack(jbIndex + 1)
+  if (jbStop) jbStop.onclick = stopJb
+  if (jbVolume) {
+    jbVolume.oninput = () => {
+      jbBaseVol = clamp(Number(jbVolume.value) / 100, 0, 1)
+      syncJbVol()
+    }
+  }
+  for (const btn of document.querySelectorAll('[data-jb-style]')) {
+    btn.addEventListener('click', () => {
+      jbStyleMode = btn.dataset.jbStyle || 'random'
+      for (const b of document.querySelectorAll('[data-jb-style]')) {
+        b.setAttribute('aria-pressed', String(b === btn))
+      }
+      if (!jbAudio.paused && fanApp?.setJukebox) {
+        fanApp.setJukebox({ playing: true, style: pickJbStyle() })
+      }
+    })
+  }
+  for (const slot of document.querySelectorAll('[data-jb-slot]')) {
+    slot.addEventListener('click', () => {
+      if (jbStatus) jbStatus.textContent = '内置小梵翻唱曲目 08 线制作中，可先导入本地伴奏试听'
+    })
+  }
+  window.addEventListener('pagehide', () => {
+    for (const t of jbTracks) URL.revokeObjectURL(t.url)
+  })
   if (requestAccessibility) {
     requestAccessibility.addEventListener('click', () => {
       call('requestAccessibility')

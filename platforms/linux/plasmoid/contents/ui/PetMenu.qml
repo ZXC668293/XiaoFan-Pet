@@ -57,7 +57,9 @@ Rectangle {
         { label: "盖个爪印", key: "pawPrint" },
         { label: "变出金钥匙", key: "magicKey" },
         { label: "倒扣玻璃杯", key: "glassTrick" },
-        { label: "摇杆夹娃娃", key: "joystick" }
+        { label: "摇杆夹娃娃", key: "joystick" },
+        { label: "探头跳上", key: "hopGreet" },
+        { label: "蹭头抢跑", key: "nuzzleDash" }
     ]
     readonly property var momentsActions: [
         { label: "变出猫耳", key: "catEars" },
@@ -67,7 +69,24 @@ Rectangle {
         { label: "探头登场", key: "popUp" },
         { label: "摘星送你", key: "starPick" },
         { label: "跳起来欢呼", key: "cheerJump" },
-        { label: "圣诞星愿", key: "snowWish" }
+        { label: "圣诞星愿", key: "snowWish" },
+        { label: "俏皮靠近", key: "teaseStep" }
+    ]
+    readonly property var stageActions: [
+        { label: "活力主唱", key: "singVocal" },
+        { label: "键盘手小梵", key: "singKeys" },
+        { label: "架子鼓独奏", key: "singDrums" },
+        { label: "电吉他狂欢", key: "singGuitar" },
+        { label: "闭眼轻摇", key: "musicSway" },
+        { label: "举杯致意", key: "cheersPose" },
+        { label: "开心跟唱", key: "singAlong" },
+        { label: "张臂邀舞", key: "openArms" },
+        { label: "举杯比耶", key: "toastCheer" }
+    ]
+    readonly property var skinActions: [
+        { label: "Q版·小梵", key: "skin:fan" },
+        { label: "原版服装", key: "skin:original" },
+        { label: "丰饶女神", key: "skin:goddess" }
     ]
     readonly property var theatreActions: [
         { label: "歪头敬你一杯", key: "offer" },
@@ -87,6 +106,8 @@ Rectangle {
     readonly property var moreActions: [
         { label: "日语配音", key: "toggleVoice" },
         { label: "切换音色 · 3 / 2", key: "toggleBank" },
+        { label: "短待机开关", key: "toggleShortIdle" },
+        { label: "定时讨酒开关", key: "toggleDrinkPrompt" },
         { label: "再来一次登场", key: "entry" },
         { label: "提起演示", key: "lift" },
         { label: "我才没醉", key: "tipsy" },
@@ -256,6 +277,54 @@ Rectangle {
                     rowSpacing: 4
                     Repeater {
                         model: root.theatreActions
+                        delegate: PinkButton {
+                            Layout.fillWidth: true
+                            text: modelData.label
+                            font.pixelSize: 12
+                            implicitHeight: 28
+                            onClicked: root.actRequested(modelData.key)
+                        }
+                    }
+                }
+
+                Text {
+                    text: "舞台与唱歌"
+                    font.bold: true
+                    font.pixelSize: 13
+                    color: "#8f3b65"
+                    topPadding: 4
+                }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: 5
+                    rowSpacing: 4
+                    Repeater {
+                        model: root.stageActions
+                        delegate: PinkButton {
+                            Layout.fillWidth: true
+                            text: modelData.label
+                            font.pixelSize: 12
+                            implicitHeight: 28
+                            onClicked: root.actRequested(modelData.key)
+                        }
+                    }
+                }
+
+                Text {
+                    text: "换装形态"
+                    font.bold: true
+                    font.pixelSize: 13
+                    color: "#8f3b65"
+                    topPadding: 4
+                }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 3
+                    columnSpacing: 5
+                    rowSpacing: 4
+                    Repeater {
+                        model: root.skinActions
                         delegate: PinkButton {
                             Layout.fillWidth: true
                             text: modelData.label

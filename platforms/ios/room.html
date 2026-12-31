@@ -40,7 +40,13 @@ nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 nav button{font-size:14px;padding:2px 4px;display:flex;align-items:center;justify-content:flex-start;gap:6px;line-height:1.15;min-height:48px;border-radius:14px;text-align:left}
 nav button[hidden]{display:none}
 nav .classic{justify-content:center}
-.thumb{width:44px;aspect-ratio:1;flex-shrink:0;background:url("data:image/webp;base64,/*GALLERY*/") no-repeat;background-size:800% 400%}
+.thumb{width:44px;aspect-ratio:1;flex-shrink:0;background:url("data:image/webp;base64,/*GALLERY*/") no-repeat;background-size:800% 600%}
+#orbit{position:absolute;top:14%;left:50%;width:124px;height:38px;margin-left:-62px;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}
+#orbit.on{opacity:1}
+.cup{position:absolute;left:50%;top:50%;font-size:18px;margin:-10px 0 0 -10px;animation:orbitCup 3s linear infinite}
+.cup.c2{animation-delay:-1s}.cup.c3{animation-delay:-2s}
+@keyframes orbitCup{0%{transform:translate(44px,0) scale(.92);opacity:.95}25%{transform:translate(0,12px) scale(1.08);opacity:1}50%{transform:translate(-44px,0) scale(.92);opacity:.9}75%{transform:translate(0,-12px) scale(.76);opacity:.62}100%{transform:translate(44px,0) scale(.92);opacity:.95}}
+@media(prefers-reduced-motion:reduce){.cup{animation:none}}
 @media(max-height:760px),(max-width:350px) {
  main{padding:max(10px,env(safe-area-inset-top)) 14px max(8px,env(safe-area-inset-bottom));gap:9px}
  h1{font-size:20px}#stage{min-height:201px}
@@ -67,12 +73,12 @@ nav .classic{justify-content:center}
 </style></head>
 <body><main>
 <header><div><small>XIAOFAN　/　PET</small><h1>小梵的口袋剧场</h1></div><button id="sound" aria-pressed="false">语音 · 关</button></header>
-<section id="stage"><div id="speech" aria-live="polite"></div><button id="pet" aria-label="点小梵，换个动作"><img id="actor" alt="小梵"></button><p id="tip">点点小梵，换个动作</p></section>
+<section id="stage"><div id="speech" aria-live="polite"></div><div id="orbit" aria-hidden="true"><span class="cup c1">🍸</span><span class="cup c2">🍸</span><span class="cup c3">🍸</span></div><button id="pet" aria-label="点小梵，换个动作"><img id="actor" alt="小梵"></button><p id="tip">点点小梵，换个动作</p></section>
 <section id="collection">
-<div role="group" id="albums" aria-label="动作分组"><button>桌面把戏</button><button>奇遇时刻</button><button>小梵剧场</button><button>日常</button></div>
+<div role="group" id="albums" aria-label="动作分组"><button>把戏</button><button>奇遇</button><button>剧场</button><button>舞台</button><button>日常</button></div>
 <nav aria-label="选择动作"></nav>
 </section>
-<footer>《酒鬼女神的酒诡》非官方同人</footer></main>
+<footer>《酒鬼女神的酒诡》非官方同人 · 饮酒为角色设定，未成年人请勿饮酒</footer></main>
 <script>
 const actions=/*ACTIONS*/[]
 const by=id=>document.getElementById(id), buttons=document.querySelector('nav'), sound=by('sound')
@@ -148,7 +154,8 @@ function act(i){
  current=i
  const a=actions[i]
  by('speech').textContent=a.text
- by('tip').textContent='点点小梵，换个动作'
+ by('tip').textContent=Math.floor(i/8)===3?'舞台表演模式 · 内置点歌台 08 制作中':'点点小梵，换个动作'
+ by('orbit').classList.toggle('on',a.key==='yawn'||a.key==='sip')
  const img=by('actor'),pet=by('pet')
  if(travel){travel.cancel();travel=null}
  pet.classList.toggle('walk',!!a.walk)
@@ -164,10 +171,10 @@ function act(i){
 }
 for(const [i,a] of actions.entries()){
  const button=document.createElement('button');button.textContent=a.title
- if(i<16){
+ if(a.thumb>=0){
   const thumb=document.createElement('span')
   thumb.className='thumb';thumb.setAttribute('aria-hidden','true')
-  thumb.style.backgroundPosition=((i%8)/7*100)+'% '+(Math.floor(i/8)/3*100)+'%'
+  thumb.style.backgroundPosition=((a.thumb%8)/7*100)+'% '+(Math.floor(a.thumb/8)/5*100)+'%'
   button.prepend(thumb)
  }else button.className='classic'
  button.onclick=()=>act(i);buttons.appendChild(button)

@@ -46,6 +46,18 @@ class PetPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_OVERLAY_PROMPTED, false)
         set(value) = prefs.edit().putBoolean(KEY_OVERLAY_PROMPTED, value).apply()
 
+    var skin: String
+        get() = prefs.getString(KEY_SKIN, "fan") ?: "fan"
+        set(value) = prefs.edit().putString(KEY_SKIN, value).apply()
+
+    var shortIdle: Boolean
+        get() = prefs.getBoolean(KEY_SHORT_IDLE, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHORT_IDLE, value).apply()
+
+    var drinkPrompt: Boolean
+        get() = prefs.getBoolean(KEY_DRINK_PROMPT, true)
+        set(value) = prefs.edit().putBoolean(KEY_DRINK_PROMPT, value).apply()
+
     fun register(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -66,5 +78,8 @@ class PetPrefs(context: Context) {
         const val KEY_FIRST_RUN_DONE = "first_run_done"
         const val KEY_AWAITING_ACCESSIBILITY = "awaiting_accessibility"
         const val KEY_OVERLAY_PROMPTED = "overlay_prompted"
+        const val KEY_SKIN = "skin"
+        const val KEY_SHORT_IDLE = "short_idle"
+        const val KEY_DRINK_PROMPT = "drink_prompt"
     }
 }
