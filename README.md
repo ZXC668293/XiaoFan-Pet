@@ -100,6 +100,12 @@ npm start
 - [协作规范](CONTRIBUTING.md)列出开发分支和合入流程。参与手机端开发请阅读 [Android 开发指南](https://github.com/ZXC668293/XiaoFan-Pet/tree/android-dev/platforms/android)。Linux 三种分发形式的构建说明见 [Linux 版](platforms/linux/README.md)，平台计划见[跨平台计划](docs/platforms.md)。
 - [版本记录](CHANGELOG.md)和[发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases)列明版本范围。历史发行标签保持不变，请根据平台选择源码分支。
 
+## 社区衍生项目
+
+[小梵桌宠 · AI 对话版（Windows）](https://github.com/DSH130/XiaoFan-Pet/tree/ai-update) 由 DSH130 独立开发和维护，支持接入 AI 服务与小梵聊天。使用说明和问题反馈请前往作者仓库。
+
+> 试用提醒：该版本可能与原版共用本机设置。试用前请先退出原版并备份设置。
+
 ## 许可
 
 本项目原创程序采用 [GNU General Public License v3.0 only](LICENSE)（`GPL-3.0-only`）。你可以使用、修改、再发布和商用，无须事先向维护者申请。分发程序及其修改版时须遵守 GPLv3，提供相应的完整源码或符合协议的获取方式。角色和非代码素材、第三方组件的权利见[版权与素材说明](COPYRIGHT.md)。
