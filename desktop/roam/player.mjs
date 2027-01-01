@@ -17,6 +17,7 @@ import {
   hitDrinkPrompt,
   drawGoddessAuraBack,
   drawGoddessAuraFront,
+  drawSkinActionAccent,
 } from './overlays.mjs'
 
 const native = window.roam
@@ -220,6 +221,7 @@ let flingFrame = 0
 let dizzyUntil = 0
 let dizzyAnchor = [384, 72]
 let dragSamples = []
+let dragTilt = 0
 
 // Beat squash pulse & jukebox / system music sway state
 let beatPulseAt = -1000
@@ -242,6 +244,10 @@ let perfDraws = 0
 let perfSkips = 0
 
 const SHORT_IDLE_POOL = ['stretch', 'sip', 'popcorn', 'diary', 'teaseStep', 'savor', 'wink', 'singAlong']
+const SKIN_SHORT_IDLE_POOLS = {
+  original: ['toast', 'smile', 'shush', 'wave'],
+  goddess: ['offer', 'heart', 'smile', 'wave'],
+}
 const names = ['向右', '向左', '向前', '往远处', '右下', '左下', '右上', '左上']
 
 function status(msg) {
@@ -323,12 +329,24 @@ function media(key) {
   return video
 }
 
+function activeSkinAccent(actKey) {
+  if (skin.id === 'original') {
+    if (actKey === 'heart') return 'originalHeart'
+    if (actKey === 'cheersPose' || (actKey === 'toast' && clinkAt >= 0)) return 'originalCheers'
+  } else if (skin.theme === 'goddess') {
+    if (actKey === 'offer' || actKey === 'cheersPose') return 'goddessBless'
+  }
+  return ''
+}
+
 function hasDynamicOverlay(now) {
   if (skin.theme === 'goddess') return true
   const actKey = current?.dataset.action
-  if (actKey === 'sleep' || actKey === 'toast') return true
+  if (actKey === 'sleep' || actKey === 'toast' || activeSkinAccent(actKey)) return true
   if (actKey === 'wake' && wakeScatterAt && now - wakeScatterAt < 460) return true
   if (drinkAsking) return true
+  if (drag && !skin.hasStride) return true
+  if (Math.abs(dragTilt) > 0.002) return true
   if (now < dizzyUntil) return true
   if (now < tipsySwayUntil) return true
   if (now - beatPulseAt < 150) return true
@@ -368,6 +386,18 @@ function render(el, stamp = el.currentTime, footOffset = 0) {
     const rem = Math.min(1, (tipsySwayUntil - now) / 1000)
     rot = Math.sin(now * 0.0085) * 0.045 * rem
   }
+  if (!reduced.matches) {
+    if (drag && !skin.hasStride) {
+      rot += dragTilt + Math.sin(now * 0.011) * 0.032
+      scaleY *= 1.022
+      scaleX *= 0.985
+    } else if (Math.abs(dragTilt) > 0.002) {
+      dragTilt *= 0.82
+      rot += dragTilt
+    } else {
+      dragTilt = 0
+    }
+  }
 
   host.clearRect(0, 0, pet.width, pet.height)
   if (skin.theme === 'goddess') {
@@ -376,7 +406,7 @@ function render(el, stamp = el.currentTime, footOffset = 0) {
   host.save()
   if (scaleX !== 1 || scaleY !== 1 || rot !== 0) {
     const pivotX = pet.width * 0.5
-    const pivotY = (pet.height * 695) / 768 + baseline
+    const pivotY = drag && !skin.hasStride ? (pet.height * 175) / 768 : (pet.height * 695) / 768 + baseline
     host.translate(pivotX, pivotY)
     if (rot) host.rotate(rot)
     host.scale(scaleX, scaleY)
@@ -387,10 +417,14 @@ function render(el, stamp = el.currentTime, footOffset = 0) {
   if (skin.theme === 'goddess') {
     drawGoddessAuraFront(host, pet.width, now, reduced.matches)
   }
+  const accent = activeSkinAccent(actKey)
+  if (accent) {
+    drawSkinActionAccent(host, pet.width, accent, now, reduced.matches)
+  }
 
   // Draw active canvas overlays on top
   if (actKey === 'sleep') {
-    const [ax, ay] = sleepHeadAnchor(fIdx)
+    const [ax, ay] = sleepHeadAnchor(fIdx, skin.id)
     const fade = Math.min(1, (now - sleepStartAt) / 450)
     drawOrbit(host, pet.width, {
       kind: 'glasses',
@@ -403,7 +437,7 @@ function render(el, stamp = el.currentTime, footOffset = 0) {
     })
   } else if (actKey === 'wake' && wakeScatterAt && now - wakeScatterAt < 450) {
     const scatter = (now - wakeScatterAt) / 450
-    const [ax, ay] = sleepHeadAnchor(0)
+    const [ax, ay] = sleepHeadAnchor(0, skin.id)
     drawOrbit(host, pet.width, {
       kind: 'glasses',
       cx: ax,
@@ -564,8 +598,9 @@ function scheduleShortIdle() {
 }
 
 function triggerShortIdle() {
-  const pool = SHORT_IDLE_POOL.filter((k) => skinHasAction(k) && k !== lastShortIdleKey)
-  const fallback = SHORT_IDLE_POOL.filter((k) => skinHasAction(k))
+  const basePool = SKIN_SHORT_IDLE_POOLS[skin.id] || SHORT_IDLE_POOL
+  const pool = basePool.filter((k) => skinHasAction(k) && k !== lastShortIdleKey)
+  const fallback = basePool.filter((k) => skinHasAction(k))
   const list = pool.length ? pool : fallback
   if (!list.length) return false
   const pick = list[Math.floor(Math.random() * list.length)]
@@ -934,17 +969,17 @@ function startFarewell() {
 function act(key) {
   noteInteraction()
   clearDrinkAsk()
+  if (key === 'dropAudio') {
+    bubble.say('dropAudio')
+    return
+  }
   if (key === 'soberIce') {
     tipsySwayUntil = 0
     clearDrinkAsk()
     const clip = skinHasAction('sober') ? 'sober' : skinHasAction('smile') ? 'smile' : skinHasAction('wave') ? 'wave' : 'idle'
-    play(clip, 'quiet')
-    bubble.sayCustom(
-      skin.theme === 'goddess'
-        ? '清冽的冰泉……呼，神智瞬间清明了许多，谢谢亲爱的。'
-        : '唔哇——好冰！……呼，头脑一下子清醒多啦，谢谢亲爱的递来的冰水！',
-      'normal',
-    )
+    const line = skin.theme === 'goddess' ? 'soberIceGoddess' : 'soberIce'
+    play(clip, line)
+    bubble.say(line)
     status('醒酒中')
     return
   }
@@ -952,22 +987,18 @@ function act(key) {
     const roll = Math.floor(Math.random() * 3)
     if (roll === 0) {
       const clip = skinHasAction('cheersPose') ? 'cheersPose' : skinHasAction('offer') ? 'offer' : skinHasAction('toast') ? 'toast' : 'wave'
-      play(clip, 'quiet')
-      bubble.sayCustom(
-        skin.theme === 'goddess'
-          ? '🎲 幸运杯：抽中「金穗花蜜露」！愿今日的丰盈与好运常伴亲爱的。'
-          : '🎲 万魔殿幸运杯：抽中「微醺玫瑰特调」！今天运气超好，这杯敬亲爱的！',
-        'normal',
-      )
+      const line = skin.theme === 'goddess' ? 'goddessBless' : 'luckyCupRose'
+      play(clip, line)
+      bubble.say(line)
     } else if (roll === 1) {
       const clip = skinHasAction('smile') ? 'smile' : skinHasAction('toast') ? 'toast' : 'wave'
-      play(clip, 'quiet')
-      bubble.sayCustom('🎲 万魔殿幸运杯：抽中「无酒精气泡莓果」！放心干杯，这次绝对不会醉哦～', 'normal')
+      play(clip, 'luckyCupBerry')
+      bubble.say('luckyCupBerry')
     } else {
       const clip = skinHasAction('tipsy') ? 'tipsy' : skinHasAction('cheersPose') ? 'cheersPose' : skinHasAction('heart') ? 'heart' : 'wave'
       tipsySwayUntil = performance.now() + 5500
-      play(clip, 'quiet')
-      bubble.sayCustom('🎲 万魔殿幸运杯：抽中「双倍万魔殿秘酿」！唔…脸一下子热起来了，亲爱的扶我一下嘛…', 'dream')
+      play(clip, 'luckyCupDouble')
+      bubble.say('luckyCupDouble')
     }
     status('幸运杯')
     return
@@ -997,15 +1028,14 @@ function act(key) {
     play('wave', line)
   } else if (key === 'entry') play('entry', entryLineForTime())
   else {
-    // Goddess skin hidden divine caption easter egg on wish/praise actions
+    // Goddess skin serene bespoke voices (avoid forcing hyped Q-chibi lines onto gentle sacred poses)
     let line = key
-    if (
-      skin.theme === 'goddess' &&
-      !selftestMode &&
-      ['starPick', 'snowWish', 'smile'].includes(key) &&
-      Math.random() < 0.5
-    ) {
-      line = 'goddessWish'
+    if (skin.theme === 'goddess' && !selftestMode) {
+      if (key === 'singKeys') line = 'goddessLyre'
+      else if (key === 'singVocal') line = 'goddessHymn'
+      else if (key === 'offer') line = 'goddessBless'
+      else if (key === 'heart') line = 'goddessPray'
+      else if (['starPick', 'snowWish', 'smile'].includes(key) && Math.random() < 0.5) line = 'goddessWish'
     }
     play(key, line)
   }
@@ -1081,6 +1111,13 @@ function cupAction(x, y) {
     py = (y * 768) / w
   if (key === 'idle' && skin.id === 'fan' && silhouette === masks.idle && Math.hypot(px - 223, py - 350) < 45)
     return 'toast'
+  if (key === 'idle' && skin.id === 'original' && Math.hypot(px - 244, py - 200) < 46)
+    return 'toast'
+  if (key === 'toast' && skin.id === 'original') {
+    if (Math.hypot(px - 215, py - 180) > 54) return ''
+    const i = offset / 512
+    return i >= 6 && i <= 64 && clinkAt < 0 ? 'cheers' : 'hold'
+  }
   if (key !== 'toast' || silhouette !== masks.toast) return ''
   const i = offset / 512
   const [cx, cy, rim] = cup[i]
@@ -1105,18 +1142,21 @@ function observe(yes) {
   clearTimeout(hoverTimer)
   if (!yes || !react || pointer || paused || choosing || jukeboxState.playing || swayActive || current?.dataset.action !== 'idle')
     return
-  if (!skinHasAction('look')) return
+  if (!skinHasAction('look') && !skinHasAction('wave')) return
   if (performance.now() - lastLook < 14000) return
   hoverTimer = setTimeout(() => {
     if (pointer || paused || !react || choosing || jukeboxState.playing || swayActive || current?.dataset.action !== 'idle')
       return
     lastLook = performance.now()
-    play('look', 'look', true)
+    play(skinHasAction('look') ? 'look' : 'wave', 'look', true)
   }, 1100)
 }
 
 function play(key, line = key, invited = false, follow = null, forceLoop = false) {
-  if (!skinHasAction(key)) key = 'idle'
+  if (!skinHasAction(key)) {
+    if (key === 'look' && skinHasAction('wave')) key = 'wave'
+    else key = 'idle'
+  }
   settle()
   cancel(true)
   clinkAt = -1
@@ -1236,7 +1276,9 @@ function play(key, line = key, invited = false, follow = null, forceLoop = false
       if (doze === 'nap' && breaths >= 2) return wake()
     }
     lastTime = meta.mediaTime
-    if (!choosing) bubble.show(Math.round(meta.mediaTime * hz))
+    const curFrame = Math.round(meta.mediaTime * hz)
+    // Non-Q skins use shorter 60-76f clips, so trigger speech/bubble reliably at 0.25s instead of Q-chibi's 66-76f offsets
+    if (!choosing) bubble.show(skin.id === 'fan' ? curFrame : curFrame >= 6 ? Math.max(curFrame, 999) : curFrame)
     let y = key === 'tipsy' ? -4 : 0
     if (key === 'entry') {
       const desired = dropY(Math.round(meta.mediaTime * hz), area.y, floor, w)
@@ -1262,7 +1304,7 @@ function play(key, line = key, invited = false, follow = null, forceLoop = false
       if (!native && !matchStep(take.frame)) document.querySelector('#reverse').hidden = true
     }
     render(el, meta.mediaTime, y)
-    if (key === 'toast' && !choosing) {
+    if (key === 'toast' && skin.id === 'fan' && !choosing) {
       const i = offset / 512
       shine(host, pet.width, i, clinkAt, reduced.matches)
       if (i >= gestures.toast.until + 8 && clinkAt === -1 && !missed && !pointer) {
@@ -1285,8 +1327,15 @@ function startJukeboxPerformance(announce = true) {
   clearDrinkAsk()
   clearTimeout(shortIdleTimer)
   const key = resolveJukeboxClip(jukeboxState.style)
-  play(key, announce ? 'jukeboxStart' : 'quiet', false, null, true)
-  if (announce) bubble.say('jukeboxStart')
+  const line = !announce
+    ? 'quiet'
+    : skin.theme === 'goddess'
+      ? key === 'singKeys'
+        ? 'goddessLyre'
+        : 'goddessHymn'
+      : 'jukeboxStart'
+  play(key, line, false, null, true)
+  if (announce) bubble.say(line)
   status('点歌台 · ' + (actionDisplayLabel(key) || '演出中'))
 }
 
@@ -1565,7 +1614,7 @@ function startFling(vx, vy) {
         position({ x, y: box.bottom }, true)
         fling = null
         beatPulseAt = now
-        dizzyAnchor = [384, 72]
+        dizzyAnchor = skin.id === 'fan' ? [384, 72] : [384, 58]
         dizzyUntil = now + 1600
         play('idle', 'dizzy')
         bubble.say('dizzy')
@@ -1631,7 +1680,16 @@ pet.onpointermove = (e) => {
   pointer.dx = e.screenX - pointer.x
   pointer.dy = e.screenY - pointer.y
   if (!drag && Math.hypot(pointer.dx, pointer.dy) > 4) grip()
-  else if (drag) position(bound(pointer.from.x + pointer.dx, pointer.from.y + pointer.dy, area, w))
+  else if (drag) {
+    if (!skin.hasStride && dragSamples.length >= 2) {
+      const a = dragSamples[dragSamples.length - 2]
+      const b = dragSamples[dragSamples.length - 1]
+      const dt = Math.max(8, b.t - a.t)
+      const targetTilt = Math.max(-0.18, Math.min(0.18, -((b.x - a.x) / dt) * 0.14))
+      dragTilt = dragTilt * 0.65 + targetTilt * 0.35
+    }
+    position(bound(pointer.from.x + pointer.dx, pointer.from.y + pointer.dy, area, w))
+  }
 }
 
 function up(e) {
@@ -1691,6 +1749,8 @@ function up(e) {
     return play('heart')
   if (take || stride || skinWalk) turnNow()
   else if (skinHasAction('pat') || skinHasAction('sip')) act(e.offsetY < w * 0.43 ? 'pat' : 'sip')
+  else if (skin.theme === 'goddess') act(e.offsetY < w * 0.45 ? 'smile' : 'offer')
+  else if (skinHasAction('smile') && skinHasAction('toast')) act(e.offsetY < w * 0.45 ? 'smile' : 'toast')
   else act('wave')
 }
 

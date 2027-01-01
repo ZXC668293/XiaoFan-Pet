@@ -1301,10 +1301,7 @@ app.whenReady().then(async () => {
     ensureJukeboxWindow(true)
     if (jukeboxReady) sendJukebox('addDropped', { tracks, autoPlay: true })
     else pendingDroppedTracks.push(...tracks)
-    send('sayCustom', {
-      text: `收到亲爱的投喂的《${tracks[0].title}》啦！这就给你唱～`,
-      mood: 'normal',
-    })
+    send('act', 'dropAudio')
   })
 
   // Optional BYOK / Local-Ollama AI Companion Chat IPC

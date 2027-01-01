@@ -5,84 +5,105 @@ import sleepTrack from './sleep-track.json' with { type: 'json' }
 // 2. Dizzy orbiting 3 golden stars (reusing the same 3D perspective orbit math)
 // 3. Timed drink-request bouncing mini cocktail glass prompt (with hit test)
 
-function drawCocktailGlass(ctx, x, y, sc, alpha) {
+// Iconic luminous pink crystal shot/tumbler glass matching 正面.png & game lore
+function drawCocktailGlass(ctx, x, y, sc, alpha, tilt = 0) {
   ctx.save()
   ctx.translate(x, y)
+  ctx.rotate(tilt)
   ctx.scale(sc, sc)
   ctx.globalAlpha = alpha
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
 
-  // Soft warm glow behind glass
+  // Soft rosy luminous halo behind the glass
+  const halo = ctx.createRadialGradient(0, -2, 3, 0, -2, 22)
+  halo.addColorStop(0, 'rgba(255, 86, 152, 0.38)')
+  halo.addColorStop(0.55, 'rgba(255, 145, 192, 0.16)')
+  halo.addColorStop(1, 'rgba(255, 145, 192, 0)')
   ctx.beginPath()
-  ctx.arc(0, -6, 17, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(255, 165, 200, 0.22)'
+  ctx.arc(0, -2, 22, 0, Math.PI * 2)
+  ctx.fillStyle = halo
   ctx.fill()
 
-  // Pink cocktail liquid inside V-bowl
+  // Outer crystal glass body (slightly flared thick-bottom shot tumbler like 正面.png)
   ctx.beginPath()
-  ctx.moveTo(-11, -13)
-  ctx.quadraticCurveTo(0, -10.5, 11, -13)
-  ctx.lineTo(1.5, -1)
-  ctx.lineTo(-1.5, -1)
+  ctx.moveTo(-12.5, -16)
+  ctx.lineTo(-9.2, 13.5)
+  ctx.quadraticCurveTo(0, 16.8, 9.2, 13.5)
+  ctx.lineTo(12.5, -16)
   ctx.closePath()
-  ctx.fillStyle = '#ff6b9f'
+  ctx.fillStyle = 'rgba(255, 240, 247, 0.34)'
   ctx.fill()
 
-  // Liquid surface meniscus highlight
+  // Heavy clear glass base block at bottom
   ctx.beginPath()
-  ctx.ellipse(0, -13, 11, 2.5, 0, 0, Math.PI * 2)
-  ctx.fillStyle = '#ffb8d4'
+  ctx.moveTo(-9.4, 8.8)
+  ctx.quadraticCurveTo(0, 11.4, 9.4, 8.8)
+  ctx.lineTo(9.0, 13.5)
+  ctx.quadraticCurveTo(0, 16.6, -9.0, 13.5)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(255, 228, 240, 0.72)'
   ctx.fill()
 
-  // Cute tiny bubble inside liquid
+  // Luminous ruby-pink cocktail liquid inside
+  const liq = ctx.createLinearGradient(0, -10.5, 0, 10)
+  liq.addColorStop(0, '#ff6aa8')
+  liq.addColorStop(0.45, '#ff2d78')
+  liq.addColorStop(1, '#d8155d')
   ctx.beginPath()
-  ctx.arc(3.5, -8.5, 1.8, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'
+  ctx.moveTo(-10.6, -9.6)
+  ctx.quadraticCurveTo(0, -7.2, 10.6, -9.6)
+  ctx.lineTo(8.3, 8.6)
+  ctx.quadraticCurveTo(0, 11.0, -8.3, 8.6)
+  ctx.closePath()
+  ctx.fillStyle = liq
   ctx.fill()
 
-  // Glass V-bowl outline
+  // Bright pink liquid meniscus surface
   ctx.beginPath()
-  ctx.moveTo(-13.5, -17)
-  ctx.lineTo(-1.5, 0)
-  ctx.lineTo(1.5, 0)
-  ctx.lineTo(13.5, -17)
-  ctx.strokeStyle = '#52223d'
-  ctx.lineWidth = 2.6
-  ctx.stroke()
-
-  // Glass rim ellipse
-  ctx.beginPath()
-  ctx.ellipse(0, -17, 13.5, 3, 0, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(255, 245, 250, 0.35)'
+  ctx.ellipse(0, -9.6, 10.5, 2.5, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffc0dc'
   ctx.fill()
-  ctx.strokeStyle = '#52223d'
-  ctx.lineWidth = 2.2
-  ctx.stroke()
 
-  // Stem & base
+  // Tiny fizz sparkles inside liquid
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
   ctx.beginPath()
-  ctx.moveTo(0, 0)
-  ctx.lineTo(0, 13)
-  ctx.strokeStyle = '#52223d'
-  ctx.lineWidth = 2.6
-  ctx.stroke()
-
-  ctx.beginPath()
-  ctx.ellipse(0, 13.5, 8.5, 2.6, 0, 0, Math.PI * 2)
-  ctx.fillStyle = '#ffe9f2'
+  ctx.arc(3.6, -3.5, 1.7, 0, Math.PI * 2)
+  ctx.arc(-2.5, 2.2, 1.2, 0, Math.PI * 2)
   ctx.fill()
-  ctx.strokeStyle = '#52223d'
-  ctx.lineWidth = 2.2
+
+  // Crisp anime glass body outline
+  ctx.beginPath()
+  ctx.moveTo(-12.5, -16)
+  ctx.lineTo(-9.2, 13.5)
+  ctx.quadraticCurveTo(0, 16.8, 9.2, 13.5)
+  ctx.lineTo(12.5, -16)
+  ctx.strokeStyle = '#471a33'
+  ctx.lineWidth = 2.4
   ctx.stroke()
 
-  // White specular highlight streak on glass bowl
+  // Top crystal glass rim ellipse
   ctx.beginPath()
-  ctx.moveTo(-9, -14.5)
-  ctx.lineTo(-3.5, -5.5)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
-  ctx.lineWidth = 2
+  ctx.ellipse(0, -16, 12.5, 3.0, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(255, 248, 252, 0.45)'
+  ctx.fill()
+  ctx.strokeStyle = '#471a33'
+  ctx.lineWidth = 2.1
   ctx.stroke()
+
+  // Crisp vertical white specular reflection along left crystal wall
+  ctx.beginPath()
+  ctx.moveTo(-8.4, -12.5)
+  ctx.lineTo(-6.3, 7.5)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)'
+  ctx.lineWidth = 2.1
+  ctx.stroke()
+
+  // Subtle top-right rim glint star
+  ctx.beginPath()
+  ctx.arc(7.6, -15.5, 1.6, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
 
   ctx.restore()
 }
@@ -138,7 +159,9 @@ function orbitItems(cx, cy, rx, ry, baseAngle, count, scatter = 0) {
   return items
 }
 
-export function sleepHeadAnchor(frameIndex) {
+export function sleepHeadAnchor(frameIndex, skinId = 'fan') {
+  if (skinId === 'original') return [384, 152]
+  if (skinId === 'goddess') return [384, 134]
   const list = sleepTrack.frames
   if (!list || !list.length) return [384, 72]
   const idx = ((Math.round(frameIndex) % list.length) + list.length) % list.length
@@ -159,15 +182,16 @@ export function drawOrbit(ctx, width, opts) {
   if (fade <= 0.01 || scatter >= 0.99) return
   const s = width / 768
   const angle = reduced ? 0.55 : ((nowMs % periodMs) / periodMs) * Math.PI * 2
-  const rx = kind === 'stars' ? 112 : 98
-  const ry = kind === 'stars' ? 24 : 21
+  const rx = kind === 'stars' ? 112 : 106
+  const ry = kind === 'stars' ? 24 : 23
   const items = orbitItems(cx, cy, rx, ry, angle, 3, scatter)
   ctx.save()
   ctx.scale(s, s)
   for (const it of items) {
     const a = Math.max(0, Math.min(1, it.alpha * fade))
     if (kind === 'glasses') {
-      drawCocktailGlass(ctx, it.x, it.y, it.sc * 1.15, a)
+      const tilt = reduced ? 0.08 : Math.sin(it.a * 2) * 0.14
+      drawCocktailGlass(ctx, it.x, it.y, it.sc * 1.38, a, tilt)
     } else {
       drawStar(ctx, it.x, it.y, it.sc * 1.15, a, reduced ? 0 : it.a * 1.5)
     }
@@ -208,8 +232,8 @@ export function drawDrinkPrompt(ctx, width, nowMs, progress = 0, reduced = false
     ctx.stroke()
   }
 
-  // Mini glass inside badge
-  drawCocktailGlass(ctx, cx, cy + 4, 1.48 * pulse, 1)
+  // Mini pink crystal glass inside badge
+  drawCocktailGlass(ctx, cx, cy + 2, 1.55 * pulse, 1, -0.06)
 
   // Tiny sparkle dot
   ctx.beginPath()
@@ -318,6 +342,77 @@ export function drawGoddessAuraFront(ctx, width, nowMs, reduced = false) {
     const y = 630 - p * 490
     const alpha = Math.sin(p * Math.PI) * 0.82
     if (alpha > 0.04) drawFourPointStar(ctx, x, y, r * (0.7 + 0.3 * Math.sin(p * Math.PI)), alpha)
+  }
+  ctx.restore()
+}
+
+function drawMiniHeart(ctx, x, y, sc, alpha, color = '#ff4d8f') {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(sc, sc)
+  ctx.globalAlpha = alpha
+  ctx.beginPath()
+  ctx.moveTo(0, 6)
+  ctx.bezierCurveTo(-12, -4, -10, -14, 0, -6)
+  ctx.bezierCurveTo(10, -14, 12, -4, 0, 6)
+  ctx.closePath()
+  ctx.fillStyle = color
+  ctx.fill()
+  ctx.lineWidth = 1.6
+  ctx.strokeStyle = '#fff0f6'
+  ctx.stroke()
+  ctx.restore()
+}
+
+// Bespoke lightweight canvas particle accents to differentiate shared poses on original & goddess skins
+export function drawSkinActionAccent(ctx, width, kind, nowMs, reduced = false) {
+  if (reduced || !kind) return
+  const s = width / 768
+  const t = nowMs * 0.001
+  ctx.save()
+  ctx.scale(s, s)
+  if (kind === 'originalHeart') {
+    const seeds = [
+      [518, 220, 0.0, 0.65, 1.05, '#ff4588'],
+      [482, 240, 0.28, 0.58, 0.85, '#ff85b3'],
+      [545, 250, 0.56, 0.72, 0.92, '#ff2d75'],
+      [300, 210, 0.16, 0.55, 0.8, '#ff6ea3'],
+      [455, 195, 0.75, 0.62, 0.78, '#ffb0d0'],
+    ]
+    for (const [bx, by, ph, sp, sc, col] of seeds) {
+      const p = (t * sp + ph) % 1
+      const x = bx + Math.sin(t * 2.8 + ph * 12) * 18
+      const y = by - p * 120
+      const a = Math.sin(p * Math.PI) * 0.92
+      if (a > 0.05) drawMiniHeart(ctx, x, y, sc * (0.75 + 0.35 * Math.sin(p * Math.PI)), a, col)
+    }
+  } else if (kind === 'originalCheers') {
+    const cx = 215
+    const cy = 162
+    for (let i = 0; i < 6; i++) {
+      const p = (t * 0.95 + i * 0.17) % 1
+      const ang = -Math.PI * 0.85 + (i / 5) * Math.PI * 1.15
+      const r = 18 + p * 68
+      const a = Math.sin(p * Math.PI) * 0.95
+      if (a > 0.05) drawFourPointStar(ctx, cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 8.5 * (1 - p * 0.45), a)
+    }
+  } else if (kind === 'goddessBless') {
+    const seeds = [
+      [250, 340, 0.0, 0.55, 12],
+      [518, 340, 0.18, 0.52, 12],
+      [310, 290, 0.36, 0.6, 10],
+      [458, 290, 0.54, 0.58, 10],
+      [384, 260, 0.72, 0.65, 13],
+      [210, 300, 0.88, 0.48, 9],
+      [558, 300, 0.42, 0.48, 9],
+    ]
+    for (const [bx, by, ph, sp, r] of seeds) {
+      const p = (t * sp + ph) % 1
+      const x = bx + Math.sin(t * 2.0 + ph * 9) * 24
+      const y = by - p * 165
+      const a = Math.sin(p * Math.PI) * 0.95
+      if (a > 0.05) drawFourPointStar(ctx, x, y, r * (0.65 + 0.4 * Math.sin(p * Math.PI)), a)
+    }
   }
   ctx.restore()
 }

@@ -87,6 +87,16 @@ export const cues = {
   skinSwitch: [0, 'say_skinSwitch_1', 'say_skinSwitch_2'],
   goddessWish: [0, 'say_goddessWish_1', 'say_goddessWish_2'],
   ruleTrick: [0, 'say_ruleTrick_1', 'say_ruleTrick_2'],
+  luckyCupRose: [0, 'say_luckyCup_rose'],
+  luckyCupBerry: [0, 'say_luckyCup_berry'],
+  luckyCupDouble: [0, 'say_luckyCup_double'],
+  soberIce: [0, 'say_soberIce_1'],
+  soberIceGoddess: [0, 'say_soberIce_goddess'],
+  dropAudio: [0, 'say_dropAudio_1', 'say_dropAudio_2'],
+  goddessLyre: [0, 'say_goddessLyre_1', 'say_goddessLyre_2'],
+  goddessHymn: [0, 'say_goddessHymn_1'],
+  goddessBless: [0, 'say_goddessBless_1', 'say_goddessBless_2'],
+  goddessPray: [0, 'say_goddessPray_1', 'say_goddessPray_2'],
 }
 export const voiceFiles = Object.values(cues).flatMap((v) => v.slice(1))
 export function makePicker(random = Math.random) {

@@ -1,20 +1,20 @@
 [
   {
-    "id": "song1_hoshizora",
-    "file": "01_Hoshizora_Kanpai.mp3",
-    "title": "星空干杯夜（小梵自训原创）",
-    "tag": "原创自训"
+    "id": "01_Hoshizora_Kanpai",
+    "title": "星空干杯夜（星空乾杯ナイト）",
+    "tag": "原创自训 · P2 酒馆热场摇滚",
+    "file": "01_Hoshizora_Kanpai.mp3"
   },
   {
-    "id": "song2_shiroibara",
-    "file": "02_Shiroi_Bara_Hymn.mp3",
-    "title": "白玫瑰与金麦穗（女神圣咏原创）",
-    "tag": "原创自训"
+    "id": "02_Shiroi_Bara_Hymn",
+    "title": "白玫瑰与金麦穗（白薔薇と黄金の麦穂）",
+    "tag": "原创自训 · P2 丰饶女神圣咏",
+    "file": "02_Shiroi_Bara_Hymn.mp3"
   },
   {
-    "id": "song3_mayonaka",
-    "file": "03_Mayonaka_Step.mp3",
-    "title": "午夜桌面小步舞（小梵自训原创）",
-    "tag": "原创自训"
+    "id": "03_Mayonaka_Step",
+    "title": "午夜桌面小步舞（真夜中デスクステップ）",
+    "tag": "原创自训 · P2 午夜爵士流行",
+    "file": "03_Mayonaka_Step.mp3"
   }
 ]

@@ -90,7 +90,7 @@ export function dialogue(parent, native, speech) {
       ms = Math.max(2100 + text.length * 75, speech.durationMs() + 430)
     node.dataset.mood = ['ignored', 'jealous', 'hesitate', 'poke', 'missed', 'drinkTimeout', 'dizzy', 'ruleTrick'].includes(action)
       ? 'pout'
-      : ['yawn', 'wake', 'bye', 'farewell', 'lateNight', 'drinkStage3'].includes(action)
+      : ['yawn', 'wake', 'bye', 'farewell', 'lateNight', 'drinkStage3', 'luckyCupDouble'].includes(action)
         ? 'dream'
         : 'normal'
     node.dataset.action = action
