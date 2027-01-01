@@ -197,12 +197,12 @@ h2{margin:0 0 10px;font-size:18px;color:#5a223c}
 <h1>小梵桌宠 · iPhone 傻瓜安装指南</h1>
 <p class="sub">完全离线、零广告、零后台权限。下面两种方法任选一种，推荐第一种「2步免安装版」！</p>
 <section class="card">
-  <span class="badge">⭐ 方式一：单文件网页版（待上线 Safari 后 2 步添主屏）</span>
-  <h2>免安装网页版（含 180×180 图标与内置原创曲）</h2>
-  <div class="step"><div class="num">1</div><div><b>电脑或安卓浏览器试玩</b>：直接打开旁边的 <b>小梵桌宠-iPhone免安装版.html</b> 即可完整体验 40 个动作、日语配音与内置原创曲。</div></div>
-  <div class="step"><div class="num">2</div><div><b>iPhone 添到主屏幕</b>：请通过 <b>Safari 访问发布后的在线静态网页地址</b>（尚未部署前，本包内 HTML 供本地预览；iOS 微信/「文件」App 预览本地 HTML 可能限制脚本运行），在 Safari 点底部 <b>📤 分享</b> → <b>「添加到主屏幕」</b> 即可免装任何软件出现桌面图标！</div></div>
-  <a class="btn" href="./小梵桌宠-iPhone免安装版.html">▶ 本地浏览器立即预览网页版</a>
-  <p class="note">注：网页版目前为本地构建成品，待主创后续部署为在线网页链接后即可在 iPhone Safari 一键添加到主屏幕。</p>
+  <span class="badge">⭐ 方式一：iPhone Safari 2 步免安装版（推荐）</span>
+  <h2>免安装网页版（含 180×180 图标、发光粉色小酒杯与内置原创曲）</h2>
+  <div class="step"><div class="num">1</div><div><b>iPhone 用 Safari 打开在线入口</b>：访问 <a href="https://zxc668293.github.io/XiaoFan-Pet/">https://zxc668293.github.io/XiaoFan-Pet/</a>（电脑或安卓浏览器也可直接打开旁边的 <b>小梵桌宠-iPhone免安装版.html</b> 本地试玩）。</div></div>
+  <div class="step"><div class="num">2</div><div><b>2 步添到主屏幕</b>：在 iPhone <b>Safari</b> 点底部 <b>📤 分享</b> → <b>「添加到主屏幕」</b>，无需安装任何第三方 App，桌面立刻出现 180×180 小梵图标，点开全屏体验 40 个动作、日语配音与内置原创曲！</div></div>
+  <a class="btn" href="https://zxc668293.github.io/XiaoFan-Pet/">▶ 打开在线版（Safari 2 步添主屏）</a>
+  <p class="note">提示：iOS 微信内置浏览或「文件」App 直接预览本地 HTML 可能限制脚本执行，请通过 Safari 访问在线入口；想在 iPhone 完全离线直玩请使用下方方式二。已完成浏览器模拟验证，尚待 iPhone 真机实测。</p>
 </section>
 <section class="card">
   <span class="badge alt">⭐ 方式二：iPhone 本机离线直玩（无需联网部署）</span>

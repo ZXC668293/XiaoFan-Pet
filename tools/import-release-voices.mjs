@@ -1,4 +1,4 @@
-// Restore the optional 0.2.9 runtime samples from an unpacked official release.
+// Restore the optional 0.3.0 runtime samples from an unpacked official release.
 // This never downloads media or uses a voice account. Do not overwrite an existing pack.
 import { readFileSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import expected from './voice-digests.json' with { type: 'json' }
 import { voiceFiles } from '../desktop/roam/perform.mjs'
 
-assert.equal(process.argv.length, 3, 'Pass the voices directory of the unpacked v0.2.9 release')
+assert.equal(process.argv.length, 3, 'Pass the voices directory of the unpacked v0.3.0 release')
 const src = resolve(process.argv[2])
 const dst = resolve('assets/voices')
 assert(lstatSync(src).isDirectory() && lstatSync('assets').isDirectory(), 'Expected real directories')
