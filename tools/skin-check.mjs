@@ -13,13 +13,20 @@ assert.equal(byId.fan?.status, 'ready')
 assert.equal(byId.original?.status, 'ready')
 assert.equal(byId.goddess?.status, 'ready')
 assert.equal(byId.goddess?.theme, 'goddess')
-assert.equal(Object.keys(byId.original.clips).length, 15)
-assert.equal(Object.keys(byId.goddess.clips).length, 15)
-assert.equal(byId.original.clips.singVocal, 'singVocal.webm')
-assert.equal(byId.goddess.clips.singVocal, 'singVocal.webm')
-assert.equal(byId.goddess.clips.singKeys, 'singKeys.webm')
-assert(byId.original.masks && Object.keys(byId.original.masks).length >= 15)
-assert(byId.goddess.masks && Object.keys(byId.goddess.masks).length >= 15)
+assert.equal(Object.keys(byId.original.clips).length, 40)
+assert.equal(Object.keys(byId.goddess.clips).length, 41)
+for (const walkKey of ['walkRight', 'walkLeft', 'walkDown', 'walkUp', 'walkDownRight', 'walkDownLeft', 'walkUpRight', 'walkUpLeft']) {
+  assert.equal(byId.original.clips[walkKey], `${walkKey}.webm`, `original missing ${walkKey}`)
+  assert.equal(byId.goddess.clips[walkKey], `${walkKey}.webm`, `goddess missing ${walkKey}`)
+}
+for (const origKey of ['pat', 'sip', 'tipsy', 'jealous', 'glassTrick', 'magicKey', 'toastCheer', 'singVocal']) {
+  assert.equal(byId.original.clips[origKey], `${origKey}.webm`, `original missing ${origKey}`)
+}
+for (const godKey of ['pat', 'sip', 'starPick', 'openArms', 'magicKey', 'paint', 'singVocal', 'singKeys']) {
+  assert.equal(byId.goddess.clips[godKey], `${godKey}.webm`, `goddess missing ${godKey}`)
+}
+assert(byId.original.masks && Object.keys(byId.original.masks).length >= 40)
+assert(byId.goddess.masks && Object.keys(byId.goddess.masks).length >= 41)
 
 // 1b. Verify AI Companion Lore & [ACT:...] parser
 const pG = buildSystemPrompt({ skinId: 'goddess', drinkCount: 3, availableActions: ['offer', 'singKeys'] })

@@ -3,7 +3,7 @@ import captions from './captions.json' with { type: 'json' }
 import { ground, size } from '../../tools/fan/directions.mjs'
 
 // Reserve equal room above and below. The canvas and hit masks keep their original size.
-export const margin = 78
+export const margin = 136
 // A single set of keys drives spoken captions and the silent fallback.
 // Both modes keep all the original replies, including direct movement controls.
 export const lines = Object.fromEntries(
@@ -76,27 +76,41 @@ export function dialogue(parent, native, speech) {
     loc = { at, w, area }
     if (node.hidden) return
     const top = at.y - (w * ground) / size
-    const below = top - area.y < margin && at.y + margin <= area.y + area.height
+    const h = node.offsetHeight
+    const need = Math.max(margin, h + 14)
+    const below = top - area.y < need && at.y + need <= area.y + area.height
     node.classList.toggle('below', below)
     const x = native ? w / 2 : at.x
     const y = native ? margin : top
     node.style.left = x + 'px'
-    node.style.top = (below ? y + (w * ground) / size + 10 : y - node.offsetHeight - 5) + 'px'
+    let bubbleTop = below ? y + (w * ground) / size + 10 : y - h - 5
+    if (native) {
+      const winH = w + 2 * margin
+      bubbleTop = below ? Math.min(winH - h - 8, bubbleTop) : Math.max(6, bubbleTop)
+    } else if (parent?.clientHeight) {
+      bubbleTop = Math.max(6, Math.min(parent.clientHeight - h - 8, bubbleTop))
+      const bw = node.offsetWidth
+      if (bw && parent.clientWidth) {
+        node.style.left = Math.max(bw / 2 + 6, Math.min(parent.clientWidth - bw / 2 - 6, x)) + 'px'
+      }
+    }
+    node.style.top = bubbleTop + 'px'
   }
   function display(action, caption) {
     if (!enabled || !loc || !lines[action]) return
     hide()
     const text = caption || pick(action),
       ms = Math.max(2100 + text.length * 75, speech.durationMs() + 430)
-    node.dataset.mood = ['ignored', 'jealous', 'hesitate', 'poke', 'missed', 'drinkTimeout', 'dizzy', 'ruleTrick'].includes(action)
+    node.dataset.mood = ['ignored', 'jealous', 'hesitate', 'poke', 'missed', 'drinkTimeout', 'dizzy', 'ruleTrick', 'luckyCupWater'].includes(action)
       ? 'pout'
-      : ['yawn', 'wake', 'bye', 'farewell', 'lateNight', 'drinkStage3', 'luckyCupDouble'].includes(action)
+      : ['yawn', 'wake', 'bye', 'farewell', 'lateNight', 'drinkStage3', 'luckyCupSpiritus'].includes(action)
         ? 'dream'
         : 'normal'
     node.dataset.action = action
     node.style.setProperty('--fan-time', ms + 'ms')
-    node.style.setProperty('--fan-font', Math.min(17, Math.max(14, loc.w * 0.061)) + 'px')
-    node.style.maxWidth = Math.min(loc.w - 18, 280) + 'px'
+    const fontPx = text.length > 26 ? Math.min(15.5, Math.max(12.5, loc.w * 0.054)) : Math.min(17, Math.max(14, loc.w * 0.061))
+    node.style.setProperty('--fan-font', fontPx + 'px')
+    node.style.maxWidth = (native ? Math.min(loc.w - 14, 292) : Math.min(Math.max(loc.w + 24, 236), 304)) + 'px'
     node.textContent = text
     void node.offsetWidth
     node.hidden = false
@@ -145,8 +159,9 @@ export function dialogue(parent, native, speech) {
     node.dataset.mood = mood === 'pout' || mood === 'dream' ? mood : 'normal'
     node.dataset.action = 'custom'
     node.style.setProperty('--fan-time', ms + 'ms')
-    node.style.setProperty('--fan-font', Math.min(16, Math.max(13, loc.w * 0.056)) + 'px')
-    node.style.maxWidth = Math.min(Math.max(loc.w - 14, 240), 300) + 'px'
+    const fontPx = clipped.length > 56 ? Math.min(14.5, Math.max(12, loc.w * 0.05)) : Math.min(16, Math.max(13, loc.w * 0.056))
+    node.style.setProperty('--fan-font', fontPx + 'px')
+    node.style.maxWidth = (native ? Math.min(loc.w - 12, 300) : Math.min(Math.max(loc.w + 24, 240), 310)) + 'px'
     node.textContent = clipped
     void node.offsetWidth
     node.hidden = false

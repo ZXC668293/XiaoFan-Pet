@@ -112,20 +112,59 @@ const SKIN_ACTION_LABELS = {
     singVocal: '圣咏主唱',
     singKeys: '古希腊金竖琴',
     musicSway: '圣光轻摇',
-    offer: '丰饶赐福',
     cheersPose: '圣光共饮',
+    openArms: '羽翼怀抱',
+    offer: '丰饶赐福',
     heart: '静谧祈愿',
     smile: '温柔垂眸',
     wave: '圣光挥手',
+    pat: '垂首受抚',
+    sip: '轻抿甘露',
+    look: '圣洁凝视',
+    savor: '甘露回味',
+    sober: '清泉醒神',
+    starPick: '捧星赐愿',
+    snowWish: '圣夜星愿',
+    teaseStep: '轻羽靠近',
+    cheerJump: '圣光欢欣',
+    magicKey: '圣域金钥',
+    pointerHug: '轻护光标',
+    peek: '羽翼轻掩',
+    paint: '描绘星轨',
+    greet: '圣光迎候',
+    glare: '轻嗔别过头',
+    wink: '圣光微眨',
+    snuggle: '羽翼轻拥',
+    jealous: '微嗔吃醋',
+    poke: '轻触脸颊',
   },
   original: {
     singVocal: '驻唱主唱',
     musicSway: '微醺轻摇',
     toast: '举杯敬酒',
     cheersPose: '魅惑碰杯',
+    toastCheer: '举杯比耶',
+    openArms: '微醺邀舞',
     smile: '托腮坏笑',
     shush: '嘘·心火保密',
     heart: '魔焰送心',
+    pat: '享受摸头',
+    sip: '仰头小酌',
+    look: '歪头眨眼',
+    tipsy: '微醺摇晃',
+    savor: '闭眼品酒',
+    sober: '微醺回神',
+    glare: '叉腰赌气',
+    wink: '眨眼暗号',
+    snuggle: '撒娇贴贴',
+    jealous: '叉腰吃醋',
+    poke: '戳脸吃惊',
+    glassTrick: '酒诡倒扣杯',
+    magicKey: '万魔殿金钥',
+    peek: '指缝偷看',
+    teaseStep: '吧台贴近',
+    starPick: '恶魔摘星',
+    cheerJump: '微醺欢呼',
   },
 }
 
@@ -245,8 +284,8 @@ let perfSkips = 0
 
 const SHORT_IDLE_POOL = ['stretch', 'sip', 'popcorn', 'diary', 'teaseStep', 'savor', 'wink', 'singAlong']
 const SKIN_SHORT_IDLE_POOLS = {
-  original: ['toast', 'smile', 'shush', 'wave'],
-  goddess: ['offer', 'heart', 'smile', 'wave'],
+  original: ['sip', 'toast', 'smile', 'wink', 'savor', 'glassTrick', 'teaseStep', 'shush'],
+  goddess: ['offer', 'starPick', 'paint', 'savor', 'wink', 'heart', 'smile', 'wave'],
 }
 const names = ['向右', '向左', '向前', '往远处', '右下', '左下', '右上', '左上']
 
@@ -331,10 +370,12 @@ function media(key) {
 
 function activeSkinAccent(actKey) {
   if (skin.id === 'original') {
-    if (actKey === 'heart') return 'originalHeart'
-    if (actKey === 'cheersPose' || (actKey === 'toast' && clinkAt >= 0)) return 'originalCheers'
+    if (actKey === 'heart' || actKey === 'snuggle') return 'originalHeart'
+    if (actKey === 'cheersPose' || actKey === 'toastCheer' || actKey === 'magicKey' || (actKey === 'toast' && clinkAt >= 0))
+      return 'originalCheers'
   } else if (skin.theme === 'goddess') {
-    if (actKey === 'offer' || actKey === 'cheersPose') return 'goddessBless'
+    if (actKey === 'offer' || actKey === 'cheersPose' || actKey === 'starPick' || actKey === 'openArms' || actKey === 'magicKey' || actKey === 'paint')
+      return 'goddessBless'
   }
   return ''
 }
@@ -677,7 +718,7 @@ function next() {
       } else {
         const point = () => ({
           x: area.x + Math.random() * area.width,
-          y: skin.hasStride ? area.y + Math.random() * area.height : at.y,
+          y: area.y + Math.random() * area.height,
         })
         let p
         for (let n = 0; n < 20; n++) {
@@ -725,44 +766,124 @@ function limits() {
   return { left: a.x, right: b.x, top: a.y, bottom: b.y }
 }
 
-// Simple horizontal walker for skins with walkLeft/walkRight clips (leaves stride.mjs untouched)
-function beginSkinWalk(goal, response = 'go') {
+// Full 2D 8-direction walker for custom/built-in skins (supports single target or multi-waypoint queue)
+const SKIN_DIR_FROM_LEG = {
+  '07-Walk-Right': 'right',
+  '08-Walk-Left': 'left',
+  '09-Walk-Down': 'down',
+  '10-Walk-Up': 'up',
+  '11-Walk-DownRight': 'downRight',
+  '12-Walk-DownLeft': 'downLeft',
+  '13-Walk-UpRight': 'upRight',
+  '14-Walk-UpLeft': 'upLeft',
+}
+
+const SKIN_WALK_CLIP = {
+  right: 'walkRight',
+  left: 'walkLeft',
+  down: 'walkDown',
+  up: 'walkUp',
+  downRight: 'walkDownRight',
+  downLeft: 'walkDownLeft',
+  upRight: 'walkUpRight',
+  upLeft: 'walkUpLeft',
+}
+
+function resolveSkinWalkClip(heading, dx, dy) {
+  const exact = SKIN_WALK_CLIP[heading]
+  if (exact && skinHasAction(exact)) return exact
+  // Graceful fallback for external MOD skins that only provide left/right or 4-way walk clips
+  if (heading === 'downRight' || heading === 'upRight') {
+    if (skinHasAction('walkRight')) return 'walkRight'
+  }
+  if (heading === 'downLeft' || heading === 'upLeft') {
+    if (skinHasAction('walkLeft')) return 'walkLeft'
+  }
+  if (heading === 'down' && skinHasAction('walkDown')) return 'walkDown'
+  if (heading === 'up' && skinHasAction('walkUp')) return 'walkUp'
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'walkRight' : 'walkLeft'
+  return dx >= 0 ? 'walkRight' : 'walkLeft'
+}
+
+function beginSkinWalk(goalOrWaypoints, response = 'go') {
   doze = ''
   cancel(true)
-  const target = bound(goal.x, at.y, area, w)
-  const dx = target.x - at.x
-  if (Math.abs(dx) < 3) return play('idle')
-  const key = dx >= 0 ? 'walkRight' : 'walkLeft'
+  const rawList = Array.isArray(goalOrWaypoints) ? goalOrWaypoints : [goalOrWaypoints]
+  const waypoints = rawList.map((pt) => bound(pt.x, pt.y, area, w))
+  while (waypoints.length && Math.hypot(waypoints[0].x - at.x, waypoints[0].y - at.y) < 3) waypoints.shift()
+  if (!waypoints.length) return play('idle')
+
   const token = generation
-  const el = media(key)
-  current = el
-  el.loop = true
-  el.playbackRate = 1
+  let curEl = null
+  let curClip = ''
+  let segStartAt = performance.now()
+  let lastHeading = ''
+
+  const bindSegment = (target) => {
+    const dx = target.x - at.x
+    const dy = target.y - at.y
+    const dir = direction(dx, dy)
+    const heading = SKIN_DIR_FROM_LEG[dir?.name] || (dx >= 0 ? 'right' : 'left')
+    const clipKey = resolveSkinWalkClip(heading, dx, dy)
+    if (clipKey !== curClip || !curEl) {
+      curClip = clipKey
+      curEl = media(clipKey)
+      current = curEl
+      curEl.loop = true
+      curEl.playbackRate = 1
+      curEl.play().catch(() => {})
+    }
+    if (heading !== lastHeading) {
+      lastHeading = heading
+      status('步行 · ' + (titles[heading] || '走动') + ' · 走动')
+    }
+    segStartAt = performance.now()
+  }
+
   bubble.start(response)
   bubble.show(0)
-  status('步行 · ' + (dx >= 0 ? '向右 · 走动' : '向左 · 走动'))
-  const speed = w * 0.62 // px/s
+  bindSegment(waypoints[0])
+  if (!native) {
+    const rev = document.querySelector('#reverse')
+    if (rev) rev.hidden = false
+  }
+
+  const baseSpeed = w * 0.64 // px/s
   let lastT = performance.now()
-  skinWalk = { goal: target, token }
+  skinWalk = { goal: waypoints[waypoints.length - 1], waypoints, token }
+
   const step = (now) => {
     if (!skinWalk || skinWalk.token !== generation) return
-    const dt = Math.min(0.05, (now - lastT) / 1000)
+    const dt = Math.min(0.05, Math.max(0.004, (now - lastT) / 1000))
     lastT = now
     if (!paused && !choosing) {
-      const rem = target.x - at.x
-      const mv = Math.sign(rem) * Math.min(Math.abs(rem), speed * dt)
-      position({ x: at.x + mv, y: at.y })
-      render(el, el.currentTime, 0)
-      if (Math.abs(target.x - at.x) <= 1.5) {
+      const target = skinWalk.waypoints[0]
+      const dx = target.x - at.x
+      const dy = target.y - at.y
+      const dist = Math.hypot(dx, dy)
+      if (dist <= 2.0) {
         position(target, true)
-        skinWalk = null
-        play('idle')
-        return
+        skinWalk.waypoints.shift()
+        if (!skinWalk.waypoints.length) {
+          skinWalk = null
+          if (!native) {
+            const rev = document.querySelector('#reverse')
+            if (rev) rev.hidden = true
+          }
+          play('idle')
+          return
+        }
+        bindSegment(skinWalk.waypoints[0])
+      } else {
+        const accel = Math.min(1, Math.max(0.35, (now - segStartAt) / 160))
+        const decel = skinWalk.waypoints.length === 1 ? Math.min(1, Math.max(0.35, dist / (baseSpeed * 0.18))) : 1
+        const stepDist = Math.min(dist, baseSpeed * accel * decel * dt)
+        position({ x: at.x + (dx / dist) * stepDist, y: at.y + (dy / dist) * stepDist })
+        if (curEl) render(curEl, curEl.currentTime, 0)
       }
     }
     skinWalkFrame = requestAnimationFrame(step)
   }
-  el.play().catch(() => {})
   skinWalkFrame = requestAnimationFrame(step)
 }
 
@@ -865,7 +986,7 @@ function strideDemo() {
   const sign = box.right - start.x >= start.x - box.left ? 1 : -1
   const target = bound(start.x + sign * w * 1.47, start.y, area, w)
   if (Math.abs(target.x - at.x) < 3) return play('idle')
-  if (!skin.hasStride) return skin.hasWalk ? beginSkinWalk(target, 'demo') : play('idle')
+  if (!skin.hasStride) return skin.hasWalk ? beginSkinWalk([target, start], 'demo') : play('idle')
   const out = planStride(start, target, w)
   const back = planStride(target, start, w)
   if (!native) document.querySelector('#marker').hidden = true
@@ -966,6 +1087,19 @@ function startFarewell() {
   requestAnimationFrame(fly)
 }
 
+// 8 canonical in-game drinks from PUKEY GODDESS SHOT TRICK (dialogue.txt SYS_02BOT_*)
+const LUCKY_CUPS = [
+  { line: 'luckyCupLucifer', clips: ['toastCheer', 'cheersPose', 'toast', 'offer'] },
+  { line: 'luckyCupAsmodeus', clips: ['savor', 'smile', 'toast', 'offer'] },
+  { line: 'luckyCupBelphegor', clips: ['savor', 'cheersPose', 'smile', 'offer'] },
+  { line: 'luckyCupMammon', clips: ['toastCheer', 'wink', 'cheersPose', 'offer'] },
+  { line: 'luckyCupBeelzebub', clips: ['cheersPose', 'toast', 'savor', 'offer'] },
+  { line: 'luckyCupSatan', clips: ['toastCheer', 'cheersPose', 'toast', 'offer'] },
+  { line: 'luckyCupSpiritus', clips: ['tipsy', 'cheersPose', 'heart', 'offer'], tipsy: true },
+  { line: 'luckyCupWater', clips: ['glare', 'sober', 'jealous', 'smile'], sober: true },
+]
+let lastLuckyIdx = -1
+
 function act(key) {
   noteInteraction()
   clearDrinkAsk()
@@ -984,22 +1118,15 @@ function act(key) {
     return
   }
   if (key === 'luckyCup') {
-    const roll = Math.floor(Math.random() * 3)
-    if (roll === 0) {
-      const clip = skinHasAction('cheersPose') ? 'cheersPose' : skinHasAction('offer') ? 'offer' : skinHasAction('toast') ? 'toast' : 'wave'
-      const line = skin.theme === 'goddess' ? 'goddessBless' : 'luckyCupRose'
-      play(clip, line)
-      bubble.say(line)
-    } else if (roll === 1) {
-      const clip = skinHasAction('smile') ? 'smile' : skinHasAction('toast') ? 'toast' : 'wave'
-      play(clip, 'luckyCupBerry')
-      bubble.say('luckyCupBerry')
-    } else {
-      const clip = skinHasAction('tipsy') ? 'tipsy' : skinHasAction('cheersPose') ? 'cheersPose' : skinHasAction('heart') ? 'heart' : 'wave'
-      tipsySwayUntil = performance.now() + 5500
-      play(clip, 'luckyCupDouble')
-      bubble.say('luckyCupDouble')
-    }
+    let idx = Math.floor(Math.random() * LUCKY_CUPS.length)
+    if (idx === lastLuckyIdx) idx = (idx + 1 + Math.floor(Math.random() * (LUCKY_CUPS.length - 1))) % LUCKY_CUPS.length
+    lastLuckyIdx = idx
+    const pick = LUCKY_CUPS[idx]
+    const clip = pick.clips.find((c) => skinHasAction(c)) || 'wave'
+    if (pick.tipsy) tipsySwayUntil = performance.now() + 5500
+    if (pick.sober) tipsySwayUntil = 0
+    play(clip, pick.line)
+    bubble.say(pick.line)
     status('幸运杯')
     return
   }
@@ -1013,7 +1140,23 @@ function act(key) {
   }
   if (key === 'tour') {
     settle()
-    if (!skin.hasStride) return strideDemo()
+    if (!skin.hasStride) {
+      if (!skin.hasWalk) return play('idle')
+      const box = limits()
+      const cx = Math.min(Math.max(at.x, box.left + w * 0.65), box.right - w * 0.65)
+      const cy = Math.min(Math.max(at.y, box.top + w * 0.65), box.bottom - w * 0.65)
+      const rx = Math.min(w * 0.95, Math.max(w * 0.45, (box.right - box.left) * 0.28))
+      const ry = Math.min(w * 0.65, Math.max(w * 0.35, (box.bottom - box.top) * 0.26))
+      const pts = [
+        { x: cx + rx, y: cy + ry },
+        { x: cx + rx * 0.4, y: cy - ry },
+        { x: cx - rx, y: cy - ry * 0.6 },
+        { x: cx - rx * 0.3, y: cy + ry },
+        { x: at.x, y: at.y },
+      ]
+      if (!native) document.querySelector('#marker').hidden = true
+      return beginSkinWalk(pts, 'tour')
+    }
     const seq = planTour(at, w, limits())
     if (!seq.length) return strideDemo()
     if (!native) document.querySelector('#marker').hidden = true
@@ -1033,9 +1176,10 @@ function act(key) {
     if (skin.theme === 'goddess' && !selftestMode) {
       if (key === 'singKeys') line = 'goddessLyre'
       else if (key === 'singVocal') line = 'goddessHymn'
-      else if (key === 'offer') line = 'goddessBless'
-      else if (key === 'heart') line = 'goddessPray'
-      else if (['starPick', 'snowWish', 'smile'].includes(key) && Math.random() < 0.5) line = 'goddessWish'
+      else if (['offer', 'openArms', 'cheerJump', 'greet'].includes(key)) line = 'goddessBless'
+      else if (['heart', 'magicKey', 'paint'].includes(key)) line = 'goddessPray'
+      else if (key === 'sober') line = 'soberIceGoddess'
+      else if (['starPick', 'snowWish', 'smile', 'peek', 'pointerHug'].includes(key) && Math.random() < 0.6) line = 'goddessWish'
     }
     play(key, line)
   }
@@ -1081,8 +1225,13 @@ function cancel(toVideo = false) {
 
 function turnNow() {
   if (skinWalk) {
-    const dir = skinWalk.goal.x >= at.x ? -1 : 1
-    return beginSkinWalk({ x: at.x + dir * w * 1.2, y: at.y }, 'reverse')
+    const curGoal = skinWalk.waypoints?.[0] || skinWalk.goal
+    const dx = curGoal.x - at.x
+    const dy = curGoal.y - at.y
+    const len = Math.hypot(dx, dy) || 1
+    const dest = bound(at.x - (dx / len) * w * 1.25, at.y - (dy / len) * w * 1.25, area, w)
+    if (Math.hypot(dest.x - at.x, dest.y - at.y) < 3) return stopStride()
+    return beginSkinWalk(dest, 'reverse')
   }
   if (stride) {
     if (stride.stopping) return
@@ -1489,12 +1638,38 @@ function drawTile(img, side, i, dy) {
 
 function grab(demo = false) {
   if (!skin.hasStride) {
-    // Non-stride skins still allow dragging while staying in idle pose
-    drag = !demo
-    if (!demo) {
+    // Non-stride skins still allow dragging (and lifted wiggle demo) with smooth pendulum tilt
+    if (demo) {
+      cancel(true)
+      const el = media('idle')
+      current = el
+      el.loop = true
+      el.play().catch(() => {})
+      drag = true
+      dragTilt = 0.08
       bubble.say('lift')
       status('被提起来了')
+      const token = generation
+      const startT = performance.now()
+      const wiggle = (now) => {
+        if (token !== generation) return
+        const elap = now - startT
+        dragTilt = Math.sin(elap * 0.012) * 0.11
+        render(el, el.currentTime, -16 * Math.sin(Math.min(1, elap / 1600) * Math.PI))
+        if (elap >= 1600) {
+          drag = false
+          dragTilt = 0
+          play('idle')
+          return
+        }
+        liftFrame = requestAnimationFrame(wiggle)
+      }
+      liftFrame = requestAnimationFrame(wiggle)
+      return
     }
+    drag = true
+    bubble.say('lift')
+    status('被提起来了')
     return
   }
   if (demo) settle()

@@ -232,8 +232,10 @@ const canTurn = () =>
 function actionAvailable(key) {
   const sk = currentSkin()
   if (sk.id === 'fan' || !sk.clips) return true
+  if (key === 'demo' || key === 'tour') return !!(sk.hasStride || sk.hasWalk)
+  if (key === 'lift') return true
   if (['yawn', 'nap', 'sleep', 'wake', 'bye', 'wave', 'entry', 'idle', 'look'].includes(key)) {
-    const mapped = key === 'nap' ? 'sleep' : key === 'bye' ? 'wave' : key === 'look' ? 'wave' : key
+    const mapped = key === 'nap' ? 'sleep' : key === 'bye' ? 'wave' : key === 'look' ? (sk.clips.look ? 'look' : 'wave') : key
     return !!sk.clips[mapped] || !!sk.clips.idle
   }
   return !!sk.clips[key]
@@ -244,20 +246,59 @@ const SKIN_LABELS = {
     singVocal: '圣咏主唱',
     singKeys: '古希腊金竖琴',
     musicSway: '圣光轻摇',
-    offer: '丰饶赐福',
     cheersPose: '圣光共饮',
+    openArms: '羽翼怀抱',
+    offer: '丰饶赐福',
     heart: '静谧祈愿',
     smile: '温柔垂眸',
     wave: '圣光挥手',
+    pat: '垂首受抚',
+    sip: '轻抿甘露',
+    look: '圣洁凝视',
+    savor: '甘露回味',
+    sober: '清泉醒神',
+    starPick: '捧星赐愿',
+    snowWish: '圣夜星愿',
+    teaseStep: '轻羽靠近',
+    cheerJump: '圣光欢欣',
+    magicKey: '圣域金钥',
+    pointerHug: '轻护光标',
+    peek: '羽翼轻掩',
+    paint: '描绘星轨',
+    greet: '圣光迎候',
+    glare: '轻嗔别过头',
+    wink: '圣光微眨',
+    snuggle: '羽翼轻拥',
+    jealous: '微嗔吃醋',
+    poke: '轻触脸颊',
   },
   original: {
     singVocal: '驻唱主唱',
     musicSway: '微醺轻摇',
     toast: '举杯敬酒',
     cheersPose: '魅惑碰杯',
+    toastCheer: '举杯比耶',
+    openArms: '微醺邀舞',
     smile: '托腮坏笑',
     shush: '嘘·心火保密',
     heart: '魔焰送心',
+    pat: '享受摸头',
+    sip: '仰头小酌',
+    look: '歪头眨眼',
+    tipsy: '微醺摇晃',
+    savor: '闭眼品酒',
+    sober: '微醺回神',
+    glare: '叉腰赌气',
+    wink: '眨眼暗号',
+    snuggle: '撒娇贴贴',
+    jealous: '叉腰吃醋',
+    poke: '戳脸吃惊',
+    glassTrick: '酒诡倒扣杯',
+    magicKey: '万魔殿金钥',
+    peek: '指缝偷看',
+    teaseStep: '吧台贴近',
+    starPick: '恶魔摘星',
+    cheerJump: '微醺欢呼',
   },
 }
 
@@ -1582,7 +1623,7 @@ async function test() {
   const caption = () =>
     win.webContents.executeJavaScript(`(() => {
     const b=document.querySelector('#fan-dialogue'),r=b.getBoundingClientRect()
-    return b.hidden ? null : {text:b.textContent,action:b.dataset.action,top:r.top,bottom:r.bottom,through:getComputedStyle(b).pointerEvents}
+    return b.hidden ? null : {text:b.textContent,action:b.dataset.action,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,through:getComputedStyle(b).pointerEvents}
   })()`)
   await sleep(2150)
   const introLine = await caption()
@@ -1805,13 +1846,23 @@ async function test() {
   await until(() => label === '待机', 1500)
   console.log('JUKEBOX PASS')
 
-  // 5. Skin switching + Multi-skin Jukebox verification (goddess Lyre/Hymn -> original Stage -> fan fallback)
+  // 5. Skin switching + Multi-skin Jukebox + 2D Free Walking verification (goddess & original -> fan fallback)
+  const wa = display.workArea
   if (skinCatalog.some((s) => s.id === 'goddess' && s.status === 'ready')) {
     setSkin('goddess', false)
     await sleep(450)
     if ((await snap()).skin !== 'goddess') throw Error('Goddess skin switch failed')
     const st = buildMenuState()
-    if (st.available.peek) throw Error('Unsupported action not hidden in goddess skin')
+    if (st.available.joystick) throw Error('Unsupported action not hidden in goddess skin')
+    if (!st.available.starPick || !st.available.tour) throw Error('Goddess expanded actions or 2D tour missing')
+    const beforeG = (await snap()).at
+    send('go', { x: beforeG.x + 90, y: Math.max(wa.y + 120, beforeG.y - 150) })
+    await until(() => label.startsWith('步行 ·') && (label.includes('右上') || label.includes('往远处')), 1800)
+    await sleep(520)
+    const afterG = (await snap()).at
+    if (Math.abs(afterG.y - beforeG.y) < 12) throw Error(`Goddess 2D walk did not move vertically: ${beforeG.y} -> ${afterG.y}`)
+    send('act', 'idle')
+    await until(() => label === '待机', 1500)
     send('jukebox', { playing: true, style: 'singKeys' })
     await until(() => label.includes('古希腊金竖琴'), 1500)
     send('jukebox', { playing: false, style: 'singKeys' })
@@ -1821,6 +1872,16 @@ async function test() {
     setSkin('original', false)
     await sleep(450)
     if ((await snap()).skin !== 'original') throw Error('Original skin switch failed')
+    const stO = buildMenuState()
+    if (!stO.available.glassTrick || !stO.available.tour) throw Error('Original expanded actions or 2D tour missing')
+    const beforeO = (await snap()).at
+    send('go', { x: beforeO.x - 90, y: Math.min(wa.y + wa.height, beforeO.y + 120) })
+    await until(() => label.startsWith('步行 ·') && (label.includes('左下') || label.includes('向前')), 1800)
+    await sleep(450)
+    const afterO = (await snap()).at
+    if (Math.abs(afterO.y - beforeO.y) < 12) throw Error(`Original 2D walk did not move vertically: ${beforeO.y} -> ${afterO.y}`)
+    send('act', 'idle')
+    await until(() => label === '待机', 1500)
     send('jukebox', { playing: true, style: 'singDrums' })
     await until(() => label.includes('驻唱主唱'), 1500)
     send('jukebox', { playing: false, style: 'singDrums' })
@@ -1829,16 +1890,25 @@ async function test() {
   setSkin('fan', false)
   await sleep(450)
   if ((await snap()).skin !== 'fan') throw Error('Fallback to fan skin failed')
-  console.log('SKINS + MULTI-SKIN JUKEBOX PASS')
+  console.log('SKINS + 2D WALK + MULTI-SKIN JUKEBOX PASS')
 
-  // 6. Community mini-interactions (Lucky Cup + Ice Water Sober)
+  // 6. Community mini-interactions (Lucky Cup + multi-line bubble bounds + Ice Water Sober)
   send('act', 'luckyCup')
   await until(() => label === '幸运杯', 1500)
+  await sleep(180)
+  const lc = await caption()
+  if (!lc || lc.top < 6 || lc.bottom > margin || lc.left < 4 || lc.right > w - 4)
+    throw Error('LuckyCup bubble clipped: ' + JSON.stringify(lc))
+  send('sayCustom', { text: '🎲 万魔殿幸运杯：抽中度数 9 的「地狱生命之水」！唔…有点上头了，亲爱的扶我一下…', mood: 'dream' })
+  await sleep(120)
+  const lcMax = await caption()
+  if (!lcMax || lcMax.top < 6 || lcMax.left < 4 || lcMax.right > w - 4)
+    throw Error('Longest LuckyCup bubble clipped: ' + JSON.stringify(lcMax))
   send('act', 'soberIce')
   await until(() => label === '醒酒中', 1500)
   send('act', 'idle')
   await until(() => label === '待机', 1500)
-  console.log('COMMUNITY INTERACTIONS PASS')
+  console.log('COMMUNITY INTERACTIONS PASS', { lcTop: Math.round(lc.top), lcMaxTop: Math.round(lcMax.top), margin })
 
   // 7. Optional AI Companion Chat window + offline Lore prompt check (ZERO network call)
   const promptSample = buildSystemPrompt({ skinId: 'goddess', drinkCount: 2, availableActions: ['smile', 'offer'] })

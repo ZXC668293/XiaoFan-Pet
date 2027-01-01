@@ -231,11 +231,28 @@
     if (next === 'settings') refreshSettingsUi()
   }
 
+  function syncSkinActionButtons(skinDesc) {
+    const clips = skinDesc && skinDesc.id !== 'fan' ? skinDesc.clips || {} : null
+    const alwaysOk = new Set(['idle', 'entry', 'yawn', 'nap', 'sleep', 'wake', 'bye', 'wave', 'look', 'lift', 'demo', 'tour', 'luckyCup', 'soberIce', 'invite'])
+    for (const btn of document.querySelectorAll('[data-act]')) {
+      const k = btn.dataset.act
+      if (!clips) {
+        btn.disabled = false
+        btn.style.display = ''
+        continue
+      }
+      const ok = alwaysOk.has(k) || !!clips[k]
+      btn.disabled = !ok
+      btn.style.display = ok ? '' : 'none'
+    }
+  }
+
   async function applySkinChoice(id, announce = false) {
     const target = id || 'fan'
     if (!fanApp || typeof fanApp.setSkin !== 'function') return
     if (target === 'fan') {
       activeSkinId = 'fan'
+      syncSkinActionButtons({ id: 'fan' })
       fanApp.setSkin({ id: 'fan' }, announce)
       return
     }
@@ -254,6 +271,7 @@
         skinCache.set(target, cached)
       }
       activeSkinId = target
+      syncSkinActionButtons(cached)
       fanApp.setSkin(cached, announce)
     } catch {}
   }
