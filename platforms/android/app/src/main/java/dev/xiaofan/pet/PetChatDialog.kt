@@ -37,7 +37,6 @@ internal class PetChatDialog(
     private val pink = Color.parseColor("#ffc2dc")
     private val white = Color.parseColor("#fff4f9")
     private val muted = Color.parseColor("#d7c8e2")
-    private val width = LinearLayout.LayoutParams.MATCH_PARENT
     private val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
     private val history = mutableListOf<ChatApi.Turn>()
     private var target = store.url
@@ -76,7 +75,14 @@ internal class PetChatDialog(
         orientation = if (row) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         if (row) gravity = Gravity.CENTER_VERTICAL
     }
-    private fun LinearLayout.put(v: View, w: Int = width, h: Int = wrap, weight: Float = 0f, gap: Int = 0) {
+    // The receiver's measured width is zero before the first layout pass.
+    private fun LinearLayout.put(
+        v: View,
+        w: Int = LinearLayout.LayoutParams.MATCH_PARENT,
+        h: Int = wrap,
+        weight: Float = 0f,
+        gap: Int = 0,
+    ) {
         addView(v, LinearLayout.LayoutParams(w, h, weight).apply { topMargin = dp(gap) })
     }
     private fun label(s: String, size: Int = 15, color: Int = muted, bold: Boolean = false) =
@@ -147,7 +153,7 @@ internal class PetChatDialog(
         column.put(notice, gap = 8)
         scroller.addView(content)
         content.setPadding(0, dp(4), dp(4), dp(16))
-        column.put(scroller, width, 0, 1f, 8)
+        column.put(scroller, h = 0, weight = 1f, gap = 8)
         column.put(footer, gap = 6)
         close.setOnClickListener { dismiss() }
         settings.setOnClickListener {
