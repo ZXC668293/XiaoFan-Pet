@@ -207,7 +207,7 @@
         modeNote.textContent = '已连接无障碍服务，离开应用后小梵会悬浮显示。'
       } else if (nativeState.mode === 'overlay') {
         modeNote.textContent =
-          '普通悬浮已获授权，离开应用后小梵会略微透明。'
+          '普通悬浮已获授权，可在桌面直接调整小梵透明度。'
       } else if (nativeState.alwaysOnTop) {
         modeNote.textContent =
           '当前只在应用内显示。请在下方选择悬浮方式，或检查所需权限。'
@@ -510,6 +510,7 @@
     safe = readSafe()
     updateSafeVariables()
     body.classList.toggle('overlay', !!nativeState.isOverlay)
+    body.classList.toggle('bounded-overlay', !!nativeState.boundedOverlay)
     applyDialogues()
     applyVoice()
     if (fanApp?.setShortIdle) fanApp.setShortIdle(nativeState.shortIdle !== false)
@@ -528,6 +529,21 @@
     let rects = []
     if (fullScreen) {
       key = 'full'
+    } else if (nativeState.boundedOverlay) {
+      // The native edge button stays on screen independently. Report only the
+      // visible player and speech bubble, in stable screen-space coordinates.
+      const bubble = document.getElementById('fan-dialogue')
+      for (const node of [petCanvas, bubble]) {
+        if (!node || node.hidden) continue
+        const r = node.getBoundingClientRect()
+        if (!r.width || !r.height) continue
+        const pad = node === bubble ? 13 : 3
+        rects.push({
+          x: Math.floor(r.left) - pad, y: Math.floor(r.top) - pad,
+          w: Math.ceil(r.width) + pad * 2 + 1, h: Math.ceil(r.height) + pad * 2 + 1,
+        })
+      }
+      key = 'pet:' + JSON.stringify(rects)
     } else {
       const rect = menuHandle.getBoundingClientRect()
       rects = [{ x: rect.left, y: rect.top, w: rect.width, h: rect.height }]
@@ -540,7 +556,7 @@
   }
 
   function sendPetTouch(now, review) {
-    if (!bridge || !nativeState.isOverlay || nativeState.compactOverlay || typeof bridge.setPetTouch !== 'function')
+    if (!bridge || !nativeState.isOverlay || nativeState.compactOverlay || nativeState.boundedOverlay || typeof bridge.setPetTouch !== 'function')
       return
     if (!review) return
     const key = [

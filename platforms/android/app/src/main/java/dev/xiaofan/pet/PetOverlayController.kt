@@ -18,13 +18,14 @@ import org.json.JSONArray
 class PetOverlayController(
     private val service: android.app.Service,
     private val windowType: Int,
-    private val windowAlpha: Float,
 ) : PetHost {
     private val prefs = PetPrefs(service)
     private val density = service.resources.displayMetrics.density
     private val mainHandler = Handler(Looper.getMainLooper())
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val supportsTouchRegion = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    private val bounded = supportsTouchRegion && windowType == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+    private var viewport: PetViewport? = null
     private var webView: WebView? = null
     private var params: WindowManager.LayoutParams? = null
     private var attached = false
@@ -50,13 +51,19 @@ class PetOverlayController(
             val layout = params ?: return
             try {
                 val manager = windowManager ?: return
-                manager.addView(view, layout)
+                manager.addView(viewport?.container ?: view, layout)
                 attached = true
             } catch (_: RuntimeException) {
                 return
             }
         }
-        view.visibility = View.VISIBLE
+        try {
+            viewport?.show(safe)
+        } catch (_: RuntimeException) {
+            destroy()
+            return
+        }
+        (viewport?.container ?: view).visibility = View.VISIBLE
         view.onResume()
         visible = true
         applyTouchRegion()
@@ -67,8 +74,9 @@ class PetOverlayController(
         if (!visible) return
         visible = false
         webView?.onPause()
-        webView?.visibility = View.GONE
-        clearTouchRegion()
+        viewport?.hide()
+        (viewport?.container ?: webView)?.visibility = View.GONE
+        if (viewport == null) clearTouchRegion()
     }
 
     fun destroy() {
@@ -79,12 +87,14 @@ class PetOverlayController(
                 view.onPause()
             } catch (_: RuntimeException) {
             }
-            view.visibility = View.GONE
+            (viewport?.container ?: view).visibility = View.GONE
             runCatching { view.removeJavascriptInterface("xiaofan") }
             if (attached) {
-                runCatching { windowManager?.removeViewImmediate(view) }
+                runCatching { windowManager?.removeViewImmediate(viewport?.container ?: view) }
                 attached = false
             }
+            viewport?.destroy()
+            viewport = null
             runCatching { view.destroy() }
         }
         webView = null
@@ -94,6 +104,7 @@ class PetOverlayController(
     fun onConfigurationChanged(@Suppress("UNUSED_PARAMETER") configuration: Configuration) {
         val next = WindowInsetsUtils.fromWindowMetrics(service, maximum = true)
         updateSafeArea(next)
+        viewport?.resize(next)
         if (!supportsTouchRegion) applyCompactBounds(force = true)
         if (visible) syncPage()
     }
@@ -105,6 +116,11 @@ class PetOverlayController(
         val view = PetWebViewFactory.create(service, this, overlay = true)
         webView = view
         params = createLayoutParams()
+        if (bounded) {
+            val manager = requireNotNull(windowManager)
+            viewport = PetViewport(service, manager, view, prefs, requireNotNull(params), createLayoutParams())
+            return
+        }
         view.setOnApplyWindowInsetsListener { _, insets ->
             updateSafeArea(WindowInsetsUtils.fromInsets(service, insets))
             insets
@@ -154,7 +170,8 @@ class PetOverlayController(
             layout.x = compactX
             layout.y = compactY
         }
-        layout.alpha = windowAlpha
+        // Only #fan fades. The menu, button and dialogues stay fully legible.
+        layout.alpha = 1f
         layout.windowAnimations = 0
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             layout.fitInsetsTypes = 0
@@ -227,7 +244,11 @@ class PetOverlayController(
         mainHandler.post {
             touchApplyScheduled = false
             val current = webView ?: return@post
-            if (!current.isAttachedToWindow) return@post
+            if (!current.isAttachedToWindow || !visible) return@post
+            if (bounded) {
+                viewport?.update(uiRegion.bounds, fullScreenTouch)
+                return@post
+            }
             if (!supportsTouchRegion) {
                 applyCompactBounds()
                 return@post
@@ -318,7 +339,7 @@ class PetOverlayController(
         return region
     }
 
-    override fun stateJson(): String = PetState.stateJson(service, prefs, isOverlay = true)
+    override fun stateJson(): String = PetState.stateJson(service, prefs, isOverlay = true, boundedOverlay = bounded)
 
     override fun safeAreaJson(): String = PetState.safeAreaJson(safe)
 
@@ -440,7 +461,7 @@ class PetOverlayController(
     }
 
     override fun onPetTouch(maskFrame: String, originX: Float, originY: Float, size: Float) {
-        if (!supportsTouchRegion) return
+        if (!supportsTouchRegion || bounded) return
         petRegion = buildMaskRegion(maskFrame, originX, originY, size)
         applyTouchRegion()
     }

@@ -13,8 +13,8 @@ android {
         applicationId = "dev.xiaofan.pet.theatre"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.3.1-android.12"
+        versionCode = 13
+        versionName = "0.3.1-android.13"
     }
 
     sourceSets {

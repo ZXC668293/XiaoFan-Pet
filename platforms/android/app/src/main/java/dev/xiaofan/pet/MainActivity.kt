@@ -161,7 +161,7 @@ class MainActivity : Activity(), PetHost {
         prefs.overlayPrompted = true
         AlertDialog.Builder(this)
             .setTitle("小梵桌宠·剧场")
-            .setMessage("普通悬浮需要“显示在其他应用上层”权限，小梵会略微透明。也可以只在应用内使用。")
+            .setMessage("普通悬浮需要“显示在其他应用上层”权限。可在设置里调整小梵透明度。也可以只在应用内使用。")
             .setPositiveButton("去设置") { _, _ ->
                 PermissionUtils.openOverlaySettings(this)
             }

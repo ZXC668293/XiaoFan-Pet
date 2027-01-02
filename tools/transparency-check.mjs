@@ -14,7 +14,7 @@ assert(existsSync(join(web, 'player.js')), 'Build the web player first')
 const browser = await chromium.launch({ executablePath, args: ['--mute-audio'] })
 try {
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024]]) {
-    for (const overlay of [0, 1]) {
+    for (const overlay of [0, 1, 2]) {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true })
       const errors = []
       page.setDefaultTimeout(9000)
@@ -32,16 +32,21 @@ try {
         })
       }
       await page.addInitScript((mode) => {
-        window.prefs = { mode, isOverlay: mode !== 'inapp', scale: 1, dialogues: true }
+        window.prefs = { mode, isOverlay: mode !== 'inapp', boundedOverlay: mode === 'bounded', scale: 1, dialogues: true }
         window.xiaofan = {
           state: () => JSON.stringify(window.prefs),
           setPetTransparency: (n) => { window.prefs.petTransparency = n },
-          setUiTouch() {},
+          setUiTouch(rects, full) { window.windowBounds = { rects: JSON.parse(rects), full } },
         }
-      }, overlay ? 'overlay' : 'inapp')
-      await page.goto(pathToFileURL(join(shell, 'android.html')).href + '?overlay=' + overlay)
+      }, overlay === 2 ? 'bounded' : overlay ? 'overlay' : 'inapp')
+      await page.goto(pathToFileURL(join(shell, 'android.html')).href + '?overlay=' + Number(!!overlay))
       await page.waitForFunction(() => window.review?.().ready)
-      await page.tap('#menuHandle')
+      if (overlay === 2) {
+        await page.waitForFunction(() => window.windowBounds?.rects.length && !window.windowBounds.full)
+        assert.equal(await page.locator('#menuHandle').isVisible(), false)
+        await page.evaluate(() => window.__xiaofanOpenTab('interact'))
+        assert.equal(await page.evaluate(() => window.windowBounds.full), true)
+      } else await page.tap('#menuHandle')
       await page.tap('[data-category="settings"]')
       const slider = page.locator('#petTransparency')
       const state = () => page.evaluate(() => {
@@ -71,8 +76,15 @@ try {
       await page.tap('#fadeReset')
       assert.equal(await slider.inputValue(), '0')
       assert.equal(await page.evaluate(() => window.prefs.petTransparency), 0)
+      if (overlay === 2) {
+        await page.tap('#menuClose')
+        await page.waitForFunction(() => !window.windowBounds.full && window.windowBounds.rects.length)
+        const r = await page.evaluate(() => window.windowBounds.rects[0])
+        assert(r.w > 0 && r.w < width && r.h > 0 && r.h < height, 'Window must contract on close')
+        assert.equal((await state())[0], 1, 'Reset must leave the player fully opaque')
+      }
       assert.deepEqual(errors, [])
-      console.log('PASS transparency', width, height, overlay ? 'overlay' : 'app')
+      console.log('PASS transparency', width, height, overlay === 2 ? 'bounded' : overlay ? 'overlay' : 'app')
       await page.close()
     }
   }

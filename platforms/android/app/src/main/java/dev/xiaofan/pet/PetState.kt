@@ -1,7 +1,6 @@
 package dev.xiaofan.pet
 
 import android.content.Context
-import android.hardware.input.InputManager
 import android.os.Build
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -15,10 +14,11 @@ data class PetSafeArea(
 )
 
 object PetState {
-    fun stateJson(context: Context, prefs: PetPrefs, isOverlay: Boolean): String {
+    fun stateJson(context: Context, prefs: PetPrefs, isOverlay: Boolean, boundedOverlay: Boolean = false): String {
         return JSONObject()
             .put("mode", PetMode.resolve(context, prefs))
             .put("isOverlay", isOverlay)
+            .put("boundedOverlay", boundedOverlay)
             .put("compactOverlay", isOverlay && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
             .put("scale", prefs.scale.toDouble())
             .put("petTransparency", prefs.petTransparency)
@@ -89,17 +89,5 @@ object WindowInsetsUtils {
         val manager = context.getSystemService(WindowManager::class.java) ?: return PetSafeArea()
         val metrics = if (maximum) manager.maximumWindowMetrics else manager.currentWindowMetrics
         return fromInsets(context, metrics.windowInsets)
-    }
-
-    fun overlayAlphaForTouch(context: Context): Float {
-        var limit = 0.8f
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val input = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
-            if (input != null) {
-                limit = input.maximumObscuringOpacityForTouch
-            }
-        }
-        limit = limit.coerceIn(0.1f, 1f)
-        return if (limit >= 1f) 1f else (limit - 0.01f).coerceAtLeast(0.1f)
     }
 }

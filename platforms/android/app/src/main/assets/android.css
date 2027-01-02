@@ -116,6 +116,7 @@ body.overlay {
   line-height: 1;
   opacity: 0.58;
 }
+body.bounded-overlay #menuHandle,
 body.menu-open #menuHandle {
   visibility: hidden;
   pointer-events: none;
@@ -149,7 +150,7 @@ body.menu-open #menuHandle {
   overflow: hidden;
   border: 1px solid #ff8fb166;
   border-radius: 20px;
-  background: linear-gradient(180deg, #22162cf7 0%, #150e1df7 100%);
+  background: linear-gradient(180deg, #22162c 0%, #150e1d 100%);
   box-shadow: 0 14px 44px #030108cc, inset 0 1px 0 #ffffff16;
 }
 #menuHeader {

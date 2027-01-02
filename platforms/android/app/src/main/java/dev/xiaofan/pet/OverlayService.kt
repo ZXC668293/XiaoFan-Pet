@@ -38,7 +38,6 @@ class OverlayService : Service() {
             val next = PetOverlayController(
                 service = this,
                 windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                windowAlpha = WindowInsetsUtils.overlayAlphaForTouch(this),
             )
             controller = next
             next
