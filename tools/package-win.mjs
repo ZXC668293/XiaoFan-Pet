@@ -7,7 +7,7 @@ import { Resource, Data } from 'resedit'
 import { NtExecutable, NtExecutableResource } from 'pe-library'
 import yazl from 'yazl'
 import { output, files, release, appName, product } from './build.mjs'
-import { hash } from './verify.mjs'
+import { hash, voiced } from './verify.mjs'
 import runtimeFiles from './windows-runtime.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 import { writeFileSync } from 'node:fs'
@@ -72,16 +72,22 @@ zip.addBuffer(
     release
       ? '小梵桌宠 v' +
           pkg.version +
-          ' · 小梵剧场（Windows x64，未签名）\r\n' +
-          '请先退出旧版。完整解压到新文件夹，双击小梵桌宠.exe。右键小梵，选择「小梵剧场」体验 13 个动作。\r\n' +
-          '托盘左键找回，右键退出。离线运行，无语音。请保留同目录的文件。\r\n' +
-          '《酒鬼女神的酒诡》非官方同人作品。部分动画由 Gemini 和可灵 AI 生成。\r\n' +
+          ' · 三形态换装、原创曲点歌台与全端升级（Windows x64，未签名）\r\n' +
+          '请先退出旧版。完整解压到新文件夹，双击「小梵桌宠.exe」。请保留同目录的全部文件。\r\n' +
+          '右键小梵可打开双黑兔菜单（支持切回经典菜单）：切换三种形态（Q版 / 原版 40 动作 / 纯白羽翼丰饶女神 41 动作，均支持全屏 8 向自由行走）、体验原作 8 款真酒「万魔殿幸运杯」、打开内置 3 首自训原创日语曲点歌台（支持拖入本地音频）、启用可选离线 AI 伴聊或按 Ctrl+Shift+H 一键隐身（托盘左键找回，右键退出）。\r\n' +
+          (voiced
+            ? '日语配音（237 句）默认关闭，右键选择「日语配音 → 65%」开启。Breeze Blue 合成配音与点歌台自训原创曲仅供个人非商业体验。'
+            : '本包不含动作语音。') +
+          '右键可开启每日自动检查更新。\r\n' +
+          '《酒鬼女神的酒诡》非官方同人作品。饮酒与碰杯仅为角色设定，未成年人请勿饮酒。部分动画由 Gemini、Nano Banana 与可灵 AI 制作。\r\n' +
           '程序使用 GPLv3，详见 COPYING 和 COPYRIGHT.md。对应源码见 https://github.com/ZXC668293/XiaoFan-Pet/tree/v' +
           pkg.version +
           '\r\n'
       : '开发测试版，无签名。请全部解压后启动 ' +
           label +
-          '.exe，右键托盘退出。与正式版使用独立设置。程序源码与许可见 COPYRIGHT.md 和 COPYING。\r\n《酒鬼女神的酒诡》非官方同人作品。部分动画由 Gemini 和可灵 AI 生成。\r\n',
+          '.exe，右键托盘退出。与正式版使用独立设置。右键选择桌面把戏、奇遇时刻或检查更新。' +
+          (voiced ? '日语配音默认关闭，右键选择「日语配音 → 65%」开启。Breeze Blue 合成配音仅供个人非商业体验。' : '本包不含语音。') +
+          '程序源码与许可见 COPYRIGHT.md 和 COPYING。\r\n《酒鬼女神的酒诡》非官方同人作品。部分动画由 Gemini 和可灵 AI 生成。\r\n',
   ),
   pathFor('使用说明.txt'),
 )

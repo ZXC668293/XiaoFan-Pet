@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'"
+  />
+  <title>小梵菜单</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: transparent;
+      color: #f8ecf2;
+      font: 12.5px/1.38 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    .stage {
+      position: relative; width: 100%; height: 100%;
+      padding: 0 70px;
+    }
+    .panel {
+      position: relative; z-index: 2;
+      width: 100%; height: 100%;
+      background: linear-gradient(170deg, rgba(25, 18, 30, 0.97), rgba(18, 13, 22, 0.98));
+      border: 1.5px solid #ff8fb166;
+      border-radius: 16px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+    }
+    .flank-rabbit {
+      position: absolute; top: 18px; width: 70px; height: 70px; z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 0 8px rgba(255, 143, 177, 0.42)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
+      animation: rabbitFloat 3.4s ease-in-out infinite;
+    }
+    .flank-rabbit.left { left: 2px; transform-origin: right center; }
+    .flank-rabbit.right { right: 2px; transform-origin: left center; animation-delay: -1.7s; }
+    .flank-rabbit img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .flank-rabbit.right img { transform: scaleX(-1); }
+    @keyframes rabbitFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(-2deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flank-rabbit { animation: none; }
+    }
+    .head {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 11px 14px 10px;
+      background: linear-gradient(100deg, #2a1a32, #1d1424);
+      border-bottom: 1px solid #ff8fb133;
+      flex: none;
+    }
+    .meta { width: 100%; min-width: 0; }
+    .meta h1 { margin: 0; font-size: 14.5px; color: #ffe1ec; letter-spacing: 0.6px; }
+    .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+    .badge {
+      font-size: 10.5px; padding: 1.5px 7px; border-radius: 99px;
+      background: #352140; color: #ffbad0; border: 1px solid #ff8fb133;
+    }
+    .scroll {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 11px 12px;
+      display: block;
+    }
+    .scroll > * + * { margin-top: 8px; }
+    .scroll::-webkit-scrollbar { width: 5px; }
+    .scroll::-webkit-scrollbar-thumb { background: #ff8fb144; border-radius: 4px; }
+
+    .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button {
+      cursor: pointer; font: inherit; color: #fbeaf3;
+      background: #271b30; border: 1px solid #ff8fb12d;
+      border-radius: 10px; padding: 6px 8px;
+      text-align: center; transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover:not(:disabled) { background: #3b2648; border-color: #ff8fb188; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.accent {
+      background: linear-gradient(135deg, #ff96b7, #e55e8c);
+      color: #190c16; font-weight: 700; border-color: transparent;
+    }
+    button.accent:hover { filter: brightness(1.08); }
+    button.active {
+      background: #48274c; border-color: #ff8fb1; color: #ffdbe8; font-weight: 600;
+    }
+    button.danger {
+      background: #321626; border-color: #ff5c8a55; color: #ffb3c7;
+    }
+    button.danger:hover { background: #5a1d39; border-color: #ff7fa6; }
+
+    details {
+      background: #1f1626; border: 1px solid #ff8fb122; border-radius: 11px; overflow: hidden;
+      flex: none;
+    }
+    summary {
+      cursor: pointer; padding: 8px 10px; font-weight: 600; font-size: 12.5px; line-height: 1.4;
+      color: #ffb0cb; list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "▸"; color: #c78fa8; font-size: 11px; transition: transform 0.15s; }
+    details[open] summary::after { transform: rotate(90deg); }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      padding: 0 8px 8px;
+    }
+    .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    .grid.four { grid-template-columns: repeat(4, 1fr); }
+    button.album-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 7px 4px 4px; text-align: left;
+    }
+    .act-thumb {
+      flex: none; width: 28px; height: 28px; border-radius: 6px;
+      background-image: var(--action-gallery, url('./clips/frames/ActionGallery.webp'));
+      background-size: 800% 600%; background-repeat: no-repeat;
+      background-color: rgba(255, 143, 177, 0.08);
+    }
+    .pet-fade {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+      gap: 2px 9px; padding: 7px 9px 5px; border-radius: 10px;
+      color: #f8e7f3; font-size: 12.5px; background: #ffffff08;
+      border: 1px solid #ffffff15;
+    }
+    .pet-fade output { color: #ffbcd2; font-variant-numeric: tabular-nums; }
+    .pet-fade button { padding: 3px 9px; min-height: 25px; font-size: 11.5px; }
+    .pet-fade input { grid-column: 1 / -1; width: 100%; margin: 0; height: 24px; accent-color: #ff9aba; cursor: pointer; }
+    .pet-fade input:focus-visible { outline: 2px solid #ffc1de; outline-offset: 1px; }
+    .stack { display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; }
+    .row-btn {
+      display: flex; justify-content: space-between; align-items: center;
+      text-align: left; padding: 6px 9px; font-size: 12px;
+    }
+    .row-btn .pill {
+      font-size: 10.5px; padding: 1px 6px; border-radius: 99px;
+      background: #17101d; color: #aa8ca3;
+    }
+    .row-btn.active .pill { background: #ff8fb1; color: #190d16; font-weight: 700; }
+    .foot {
+      padding: 8px 10px; border-top: 1px solid #ff8fb126;
+      background: #18111e; display: flex; gap: 6px; flex: none;
+    }
+    .foot button { flex: 1; }
+  </style>
+  <div class="stage">
+    <div class="flank-rabbit left" aria-hidden="true"><img class="rabbit-img" src="./ui/rabbit.png" alt="" /></div>
+    <div class="flank-rabbit right" aria-hidden="true"><img class="rabbit-img" src="./ui/rabbit.png" alt="" /></div>
+    <div class="panel">
+      <div class="head">
+        <div class="meta">
+          <h1>小梵桌宠 · 0.3.1</h1>
+          <div class="badges">
+            <span class="badge" id="drinkBadge">今日共饮 0 杯</span>
+            <span class="badge" id="skinBadge">Q版·小梵</span>
+          </div>
+        </div>
+      </div>
+      <div class="scroll" id="body"></div>
+      <div class="foot">
+        <button id="classicBtn" title="下次右键恢复使用系统原生菜单">经典菜单</button>
+        <button class="danger" id="quitBtn">退出小梵</button>
+      </div>
+    </div>
+  </div>
+  <script src="menu.js"></script>
+</html>

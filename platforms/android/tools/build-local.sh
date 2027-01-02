@@ -57,6 +57,10 @@ cp "$APP_DIR/src/main/assets/android.css" "$STAGE_DIR/"
 cp "$APP_DIR/src/main/assets/android-app.js" "$STAGE_DIR/"
 cp "$WEB_DIR/player.js" "$STAGE_DIR/"
 cp "$WEB_DIR/icon.png" "$STAGE_DIR/"
+if [ -d "$WEB_DIR/voices" ]; then cp -R "$WEB_DIR/voices" "$STAGE_DIR/"; fi
+if [ -d "$WEB_DIR/ui" ]; then cp -R "$WEB_DIR/ui" "$STAGE_DIR/"; fi
+if [ -d "$WEB_DIR/skins" ]; then cp -R "$WEB_DIR/skins" "$STAGE_DIR/"; fi
+if [ -d "$WEB_DIR/songs" ]; then cp -R "$WEB_DIR/songs" "$STAGE_DIR/"; fi
 cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
 
 "$AAPT" package -f \
@@ -66,11 +70,11 @@ cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
   -I "$ANDROID_JAR" \
   -F "$BUILD_DIR/resources.apk" \
   -J "$BUILD_DIR/gen" \
-  --min-sdk-version 33 \
+  --min-sdk-version 26 \
   --target-sdk-version 35 \
-  --version-code 4 \
-  --version-name "0.2.8-android.4" \
-  -0 webm -0 webp -0 png
+  --version-code 16 \
+  --version-name "0.3.1-android.16" \
+  -0 wav -0 webm -0 webp -0 png -0 mp3 -0 ogg
 
 mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)
 "$KOTLINC" "${SOURCES[@]}" \
@@ -80,7 +84,7 @@ mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)
   -include-runtime \
   -d "$BUILD_DIR/app.jar"
 
-"$D8" --lib "$ANDROID_JAR" --min-api 33 --output "$BUILD_DIR/dex" "$BUILD_DIR/app.jar"
+"$D8" --lib "$ANDROID_JAR" --min-api 26 --output "$BUILD_DIR/dex" "$BUILD_DIR/app.jar"
 
 (
   cd "$BUILD_DIR/dex"

@@ -1,22 +1,39 @@
+import captions from './captions.json' with { type: 'json' }
 import { cues, makePicker } from './perform.mjs'
-export function voicePlayer(base, available, report) {
+export function voicePlayer(base, banks, report, durations = {}, onActive = null) {
+  const tags = Object.keys(banks)
+  const available = tags.length > 0
+  let bank = tags[0]
   const choose = makePicker()
   let volume = 0.65,
-    enabled = available,
+    enabled = false,
     current = null,
     fired = false,
     last = '',
     key = '',
     suspended = false,
-    plays = 0
+    plays = 0,
+    activeFlag = false
+  function notifyActive(v) {
+    if (activeFlag === v) return
+    activeFlag = v
+    if (onActive) onActive(v)
+  }
   function clear() {
     if (current) {
       current.pause()
       current = null
     }
+    notifyActive(false)
   }
   function start(action) {
-    if (action !== 'idle') clear()
+    // A short action may return to idle before the voice has finished.
+    if (action === 'idle' && !suspended) {
+      fired = true
+      return
+    }
+    clear()
+    last = ''
     key = action
     fired = false
     suspended = false
@@ -27,24 +44,44 @@ export function voicePlayer(base, available, report) {
     if (!enabled) return
     clear()
     last = choose(key)
-    const sound = new Audio(base + last + '.wav')
+    if (!banks[bank].includes(last)) {
+      last = ''
+      return
+    }
+    const sound = new Audio(base + bank + '_' + last + '.wav')
     current = sound
     sound.volume = volume
     sound.onended = () => {
-      if (current === sound) current = null
+      if (current === sound) {
+        current = null
+        notifyActive(false)
+      }
     }
     sound.play().then(
       () => {
         plays++
+        if (current === sound) notifyActive(true)
       },
       (e) => {
-        if (current === sound && e.name !== 'AbortError') report('配音播放失败 · ' + last)
+        if (current !== sound) return
+        current = null
+        notifyActive(false)
+        if (e.name !== 'AbortError') report('配音播放失败 · ' + last)
       },
     )
   }
   return {
     start,
     show,
+    durationMs: () => (enabled && fired && last && durations[bank]?.[last]) || 0,
+    caption: () => (enabled && fired && last && captions[last]) || '',
+    select(v) {
+      if (tags.includes(v) && v !== bank) {
+        clear()
+        last = ''
+        bank = v
+      }
+    },
     level(value) {
       volume = Math.max(0, Math.min(value / 100, 1))
       enabled = available && volume > 0
@@ -58,10 +95,22 @@ export function voicePlayer(base, available, report) {
     pause(v) {
       suspended = v
       if (current) {
-        if (v) current.pause()
-        else current.play().catch(() => {})
+        if (v) {
+          current.pause()
+          notifyActive(false)
+        } else {
+          const sound = current
+          sound.play().then(
+            () => {
+              if (current === sound) notifyActive(true)
+            },
+            () => {
+              if (current === sound) clear()
+            },
+          )
+        }
       }
     },
-    info: () => ({ enabled, key, last, plays, playing: !!current && !suspended }),
+    info: () => ({ enabled, bank, key, last, plays, playing: !!current && !suspended }),
   }
 }

@@ -38,7 +38,6 @@ class OverlayService : Service() {
             val next = PetOverlayController(
                 service = this,
                 windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                windowAlpha = WindowInsetsUtils.overlayAlphaForTouch(this),
             )
             controller = next
             next
@@ -86,8 +85,10 @@ class OverlayService : Service() {
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
-        } else {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, 0)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
         }
     }
 

@@ -26,7 +26,6 @@ class PetAccessibilityService : AccessibilityService() {
             val next = PetOverlayController(
                 service = this,
                 windowType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                windowAlpha = 1f,
             )
             controller = next
             next
