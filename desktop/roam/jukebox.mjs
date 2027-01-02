@@ -42,19 +42,25 @@ const builtinList = document.getElementById('builtinList')
 const localList = document.getElementById('localList')
 const subStatus = document.getElementById('subStatus')
 
-const ALL_STYLES = ['singVocal', 'singKeys', 'singDrums', 'singGuitar']
+const ALL_STYLES = ['singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway']
 const SKIN_STYLE_CFG = {
   fan: {
-    avail: ['singVocal', 'singKeys', 'singDrums', 'singGuitar'],
-    labels: { singVocal: '🎤 主唱', singKeys: '🎹 键盘', singDrums: '🥁 架子鼓', singGuitar: '🎸 电吉他' },
+    avail: ['singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway'],
+    labels: {
+      singVocal: '🎤 活力主唱',
+      singKeys: '🎹 键盘手',
+      singDrums: '🥁 架子鼓',
+      singGuitar: '🎸 电吉他',
+      musicSway: '🌙 闭眼轻摇',
+    },
   },
   original: {
     avail: ['singVocal', 'musicSway'],
-    labels: { singVocal: '🎤 驻唱主唱', singKeys: '🎹 键盘（仅Q版）', singDrums: '🥁 架子鼓（仅Q版）', singGuitar: '🎸 电吉他（仅Q版）' },
+    labels: { singVocal: '🎤 驻唱主唱', musicSway: '🍷 微醺轻摇' },
   },
   goddess: {
-    avail: ['singVocal', 'singKeys'],
-    labels: { singVocal: '✨ 圣咏主唱', singKeys: '🎵 古希腊金竖琴', singDrums: '🥁 架子鼓（仅Q版）', singGuitar: '🎸 电吉他（仅Q版）' },
+    avail: ['singVocal', 'singKeys', 'musicSway'],
+    labels: { singVocal: '✨ 圣咏主唱', singKeys: '🎵 古希腊金竖琴', musicSway: '✨ 圣光轻摇' },
   },
 }
 let activeSkinId = 'fan'
@@ -117,12 +123,15 @@ function applySkinStyles(skinId) {
   for (const btn of styleBar.querySelectorAll('[data-style]')) {
     const st = btn.dataset.style
     if (st === 'random') {
-      btn.disabled = availStyles.length < 2
+      const canRand = availStyles.length >= 2
+      btn.hidden = !canRand
+      btn.disabled = !canRand
       continue
     }
     const ok = availStyles.includes(st)
+    btn.hidden = !ok
     btn.disabled = !ok
-    if (cfg.labels[st]) btn.textContent = cfg.labels[st]
+    if (ok && cfg.labels[st]) btn.textContent = cfg.labels[st]
   }
   if (styleMode !== 'random' && !availStyles.includes(styleMode)) {
     styleMode = availStyles[0]

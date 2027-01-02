@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "fps": 24,
   "files": {
     "assets/clips/05-Sip-v3.webm": "65e03dcd0e5a2ed6cdd95d1b1ef0b243f91a96614d804d7be6f7e84a3e70d9a3",
@@ -251,6 +251,7 @@
     "assets/skins/goddess/clips/wave.webm": "4b2850367d0a350406cd8b308f038feb198f03f3f12c355c4f95b424110e3b12",
     "assets/skins/goddess/clips/wink.webm": "0d453ede250a2bfbe59dcd8e1355ebf921dd16e34f74222945edd90503512065",
     "assets/skins/goddess/clips/yawn.webm": "aacb678018b110242b72bc51681e402bb152eed53e3496e1685996c52650c3a8",
+    "assets/skins/goddess/gallery.webp": "faf6b112c69a1d6bee30d9f0dde3a1c139afc06ab50d4e0c75c9c2aa0696104d",
     "assets/skins/goddess/hit-masks.json": "3e9c838f3beb545ce69171f7ffa9b46a3f5ca60ba80bc2b8e18b9f3ccacca068",
     "assets/skins/goddess/skin.json": "54c150bf72978e6f687890b97195f50a4defd2b37513a900253929bb661c116e",
     "assets/skins/original/clips/cheerJump.webm": "e4f983ba92ae0668bbf122e3ef8f0dc559cc7f43bd39c6d493470c719dc497fa",
@@ -293,6 +294,7 @@
     "assets/skins/original/clips/wave.webm": "b8a84926fa8b78c6acf8b95aafa94aae13073d2e160a8cf2562a601572c3d0d2",
     "assets/skins/original/clips/wink.webm": "2d624040b48e176e6ceb8102bee3fdd26c400e91cd9754a02e30f790f6f1045c",
     "assets/skins/original/clips/yawn.webm": "6d904d5a130fa96cdf4a71563a66a7877b1bd8d306acae0d2f4d749e1419b2d9",
+    "assets/skins/original/gallery.webp": "68b4bedbe6c59e631f9a4ba2c99f0cedcc1c4b98450104e2c04b8c5ae1ff6953",
     "assets/skins/original/hit-masks.json": "c6dee5f207211a284209cbbc0bafe56714df3ca031c85c6236dd125fe3de2e7e",
     "assets/skins/original/skin.json": "9f5379a6b4f839cb018cb8e127fe25a338605df2fb1380e9542431adb66ed86d",
     "assets/songs/01_Hoshizora_Kanpai.mp3": "ff4867a5e6404ab43026f6fa2baaa5e6b701f5128acf0b928c8ad3fc95698c7c",

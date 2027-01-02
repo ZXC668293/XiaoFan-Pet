@@ -1,8 +1,15 @@
 import { updateMenu } from './update.mjs'
-import { createFocusHideController } from './fullscreen-watch.mjs'
+import { createFocusHideController, createWindowGroupHideHelper } from './fullscreen-watch.mjs'
 import { discoverSkins } from './skins.mjs'
 import { buildSystemPrompt, loadExtraLore, parseActionReply } from './persona-lore.mjs'
-import { normalizeBaseUrl, resolveKeyOnSave, readLimitedResponseText } from './chat-security.mjs'
+import {
+  normalizeBaseUrl,
+  describeTargetHost,
+  canSendExtraLore,
+  resolveConfigOnSave,
+  shouldAcceptChatResponse,
+  readLimitedResponseText,
+} from './chat-security.mjs'
 import {
   app,
   dialog,
@@ -379,7 +386,7 @@ function resetChatSession() {
 }
 
 function readChatConfig() {
-  const empty = { baseUrl: '', model: '', apiKey: '', hasKey: false, sendExtraLore: false }
+  const empty = { baseUrl: '', model: '', apiKey: '', hasKey: false, sendExtraLore: false, loreAuthorizedUrl: '' }
   if (selftest || !existsSync(chatConfigFile)) return empty
   try {
     const raw = JSON.parse(readFileSync(chatConfigFile, 'utf8')) || {}
@@ -394,21 +401,36 @@ function readChatConfig() {
       apiKey = sessionVolatileKey
     }
     const norm = normalizeBaseUrl(raw.baseUrl || '')
+    const baseUrl = norm.ok ? norm.url : ''
+    const loreNorm = normalizeBaseUrl(raw.loreAuthorizedUrl || '')
+    const rawLoreAuth = loreNorm.ok ? loreNorm.url : ''
+    const allowLore = canSendExtraLore({
+      baseUrl,
+      sendExtraLore: raw.sendExtraLore === true,
+      loreAuthorizedUrl: rawLoreAuth,
+    })
     return {
-      baseUrl: norm.ok ? norm.url : '',
+      baseUrl,
       model: typeof raw.model === 'string' ? raw.model : '',
       apiKey,
       hasKey: !!apiKey,
-      sendExtraLore: raw.sendExtraLore === true,
+      sendExtraLore: allowLore,
+      loreAuthorizedUrl: allowLore ? rawLoreAuth : '',
     }
   } catch {
     return empty
   }
 }
 
-function writeChatConfig({ baseUrl, model, apiKey, sendExtraLore = false }) {
+function writeChatConfig({ baseUrl, model, apiKey, sendExtraLore = false, loreAuthorizedUrl = '' }) {
   mkdirSync(app.getPath('userData'), { recursive: true })
-  const payload = { baseUrl, model, sendExtraLore: !!sendExtraLore }
+  const allowLore = canSendExtraLore({ baseUrl, sendExtraLore: !!sendExtraLore, loreAuthorizedUrl })
+  const payload = {
+    baseUrl,
+    model,
+    sendExtraLore: allowLore,
+    loreAuthorizedUrl: allowLore ? baseUrl : '',
+  }
   let keyVolatile = false
   if (apiKey) {
     if (safeStorage.isEncryptionAvailable()) {
@@ -743,16 +765,19 @@ function menu() {
   const canWalk = !!(sk.hasStride || sk.hasWalk)
   return Menu.buildFromTemplate([
     {
-      label: napping() ? '轻声叫醒' : '叫小梵 · 歪头回应',
+      label: napping() ? '轻声叫醒' : (activeSkinId === 'fan' ? '叫小梵 · 歪头回应' : '叫小梵 · ' + skinLabelFor('look', '歪头回应')),
       click: () => send('act', 'look'),
     },
     { label: '💬 和小梵聊天（AI）', click: () => ensureChatWindow(true) },
     { label: '🎵 打开点歌台', click: () => ensureJukeboxWindow(true) },
-    {
-      label: activeSkinId === 'goddess' ? '✨ 丰饶赐福' : '和小梵碰杯',
-      enabled: activeSkinId === 'goddess' ? actionAvailable('offer') : actionAvailable('toast'),
-      click: () => send('act', activeSkinId === 'goddess' ? 'offer' : 'toast'),
-    },
+    ...(actionAvailable(activeSkinId === 'goddess' ? 'offer' : 'toast')
+      ? [
+          {
+            label: activeSkinId === 'goddess' ? '✨ 丰饶赐福' : activeSkinId === 'original' ? '🥂 举杯敬酒' : '和小梵碰杯',
+            click: () => send('act', activeSkinId === 'goddess' ? 'offer' : 'toast'),
+          },
+        ]
+      : []),
     { label: '🎲 万魔殿幸运杯', click: () => send('act', 'luckyCup') },
     { label: '🧊 递杯冰水醒酒', click: () => send('act', 'soberIce') },
     { label: `今天陪她喝了 ${drinkCount} 杯`, enabled: false },
@@ -813,15 +838,15 @@ function menu() {
       submenu: [
         ['entry', '再来一次登场'],
         ['lift', '提起演示 · 也可按住拖动'],
-        ['tipsy', '我才没醉'],
-        ['heart', '送你一颗心'],
+        ['tipsy', skinLabelFor('tipsy', '我才没醉')],
+        ['heart', skinLabelFor('heart', '送你一颗心')],
         ['call', '撒娇招呼'],
-        ['smile', '夸夸她'],
-        ['poke', '戳戳脸颊'],
-        ['shush', '嘘，替我保密'],
-        ['jealous', '吃醋了'],
+        ['smile', skinLabelFor('smile', '夸夸她')],
+        ['poke', skinLabelFor('poke', '戳戳脸颊')],
+        ['shush', skinLabelFor('shush', '嘘，替我保密')],
+        ['jealous', skinLabelFor('jealous', '吃醋了')],
         ['point', '看那边 · 点指尖选落脚点'],
-        ['bye', '明天见 · 挥手鞠躬'],
+        ['bye', skinLabelFor('wave', '明天见 · 挥手鞠躬')],
         null,
         ['tour', '斜向连续改道'],
         ['demo', '左右往返 · 连续步行'],
@@ -920,8 +945,8 @@ function menu() {
     },
     { type: 'separator' },
     { label: '现在回头', enabled: canTurn(), click: () => send('turnNow') },
-    { label: '喝一口', enabled: actionAvailable('sip'), click: () => send('act', 'sip') },
-    { label: '摸摸头', enabled: actionAvailable('pat'), click: () => send('act', 'pat') },
+    ...(actionAvailable('sip') ? [{ label: skinLabelFor('sip', '喝一口'), click: () => send('act', 'sip') }] : []),
+    ...(actionAvailable('pat') ? [{ label: skinLabelFor('pat', '摸摸头'), click: () => send('act', 'pat') }] : []),
     { type: 'separator' },
     {
       label: '启动时播放爱心邀请',
@@ -981,7 +1006,7 @@ function menu() {
   ])
 }
 
-let invitation, idlePoll, fsWatcher
+let invitation, idlePoll, fsWatcher, windowHideGroup
 function invite() {
   if (panel || invitation || !display) return
   closeHtmlMenu()
@@ -1199,21 +1224,24 @@ app.whenReady().then(async () => {
 
   const icon = nativeImage.createFromPath(join(base, 'icon.png'))
   tray = new Tray(icon.resize({ width: 32, height: 32 }))
-  tray.setToolTip('小梵桌宠 0.3.0 · 右键菜单')
+  tray.setToolTip('小梵桌宠 0.3.1 · 右键菜单')
   if (linux) tray.setContextMenu(menu())
   else tray.on('right-click', () => tray.popUpContextMenu(menu()))
   tray.on('click', recall)
 
+  windowHideGroup = createWindowGroupHideHelper(
+    () => ({
+      pet: win,
+      transients: [menuWin, panel, invitation],
+      companions: [chatWin, jukeboxWin],
+    }),
+    { onPause: (p) => send('pause', p) },
+  )
+
   fsWatcher = createFocusHideController(globalShortcut, (isHidden) => {
-    if (!win || win.isDestroyed() || selftest || quitting) return
-    if (isHidden) {
-      closeHtmlMenu()
-      send('pause', true)
-      win.hide()
-    } else {
-      win.showInactive()
-      send('pause', false)
-    }
+    if (!win || win.isDestroyed() || quitting) return
+    if (selftest && !globalThis.__FAN_TEST_ALLOW_HIDE__) return
+    windowHideGroup.apply(isHidden)
     syncTray()
   })
 
@@ -1354,6 +1382,8 @@ app.whenReady().then(async () => {
       model: cfg.model,
       hasKey: cfg.hasKey,
       sendExtraLore: cfg.sendExtraLore,
+      loreAuthorizedUrl: cfg.loreAuthorizedUrl,
+      targetHost: describeTargetHost(cfg.baseUrl).host,
       loreCount: countExtraLoreFiles(),
       history: chatHistory.slice(-24),
     }
@@ -1363,26 +1393,40 @@ app.whenReady().then(async () => {
     const norm = normalizeBaseUrl(next.baseUrl || '')
     if (!norm.ok) return { ok: false, error: norm.error }
     const model = String(next.model || '').trim()
-    const sendExtraLore = next.sendExtraLore === true
     const prev = readChatConfig()
-    const { apiKey, urlChanged } = resolveKeyOnSave({
+    const loreAuthNorm = normalizeBaseUrl(next.loreAuthorizedForUrl || '')
+    const loreAuthorizedForUrl = loreAuthNorm.ok ? loreAuthNorm.url : ''
+    const resolved = resolveConfigOnSave({
       prevUrl: prev.baseUrl,
       nextUrl: norm.url,
       prevKey: prev.apiKey,
       inputKey: next.apiKey,
       keepKey: !!next.keepKey,
       clearKey: !!next.clearKey,
+      prevSendExtraLore: prev.sendExtraLore,
+      prevLoreAuthorizedUrl: prev.loreAuthorizedUrl,
+      nextSendExtraLore: next.sendExtraLore === true,
+      loreAuthorizedForUrl,
     })
-    if (urlChanged || next.clearKey) resetChatSession()
-    const { keyVolatile } = writeChatConfig({ baseUrl: norm.url, model, apiKey, sendExtraLore })
+    if (resolved.urlChanged || next.clearKey) resetChatSession()
+    const { keyVolatile } = writeChatConfig({
+      baseUrl: norm.url,
+      model,
+      apiKey: resolved.apiKey,
+      sendExtraLore: resolved.sendExtraLore,
+      loreAuthorizedUrl: resolved.loreAuthorizedUrl,
+    })
     return {
       ok: true,
       baseUrl: norm.url,
       model,
-      hasKey: !!apiKey,
-      sendExtraLore,
-      urlChanged,
+      hasKey: !!resolved.apiKey,
+      sendExtraLore: resolved.sendExtraLore,
+      loreAuthorizedUrl: resolved.loreAuthorizedUrl,
+      urlChanged: resolved.urlChanged,
+      loreRevoked: resolved.loreRevoked,
       keyVolatile,
+      targetHost: describeTargetHost(norm.url).host,
       loreCount: countExtraLoreFiles(),
     }
   })
@@ -1422,12 +1466,13 @@ app.whenReady().then(async () => {
     }
     const availList = ['smile', 'toast', 'cheersPose', 'heart', 'shush', 'wave', 'offer', 'tipsy', 'pat', 'sip', 'singVocal', 'singKeys']
       .filter((k) => actionAvailable(k))
+    const allowLore = canSendExtraLore(cfg)
     const systemPrompt = buildSystemPrompt({
       skinId: activeSkinId,
       drinkCount,
       jukeboxPlaying,
       availableActions: availList,
-      extraLore: cfg.sendExtraLore ? loadExtraLore(extraLoreDirs) : '',
+      extraLore: allowLore ? loadExtraLore(extraLoreDirs) : '',
     })
     const reqMessages = [
       { role: 'system', content: systemPrompt },
@@ -1436,6 +1481,7 @@ app.whenReady().then(async () => {
     ]
     const endpoint = norm.url.endsWith('/chat/completions') ? norm.url : norm.url + '/chat/completions'
     const myGen = chatSessionGen
+    const myUrl = norm.url
     const ac = new AbortController()
     activeChatAbort = ac
     const killer = setTimeout(() => ac.abort(), 30000)
@@ -1455,8 +1501,8 @@ app.whenReady().then(async () => {
         signal: ac.signal,
       })
       const rawBody = await readLimitedResponseText(res, 131072)
-      if (myGen !== chatSessionGen) {
-        return { ok: false, error: '对话已清空或配置已切换，已丢弃过期回复。' }
+      if (!shouldAcceptChatResponse({ reqGen: myGen, currentGen: chatSessionGen, reqUrl: myUrl, currentUrl: readChatConfig().baseUrl })) {
+        return { ok: false, stale: true, error: '对话已清空或配置已切换，已丢弃过期回复。' }
       }
       if (!res.ok) {
         const snippet = rawBody.slice(0, 140)
@@ -1507,7 +1553,7 @@ app.whenReady().then(async () => {
   ipcMain.on('jukebox-state', (e, st) => {
     if (!jukeboxWin || e.sender !== jukeboxWin.webContents || !st || typeof st !== 'object') return
     jukeboxPlaying = !!st.playing
-    const style = ['singVocal', 'singKeys', 'singDrums', 'singGuitar'].includes(st.style) ? st.style : 'singVocal'
+    const style = ['singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway'].includes(st.style) ? st.style : 'singVocal'
     const reason = st.reason === 'pause' ? 'pause' : st.reason === 'stop' ? 'stop' : 'update'
     send('jukebox', { playing: jukeboxPlaying, style, reason })
   })
@@ -1584,6 +1630,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   quitting = true
+  windowHideGroup?.reset()
   fsWatcher?.stop()
   if (waylandFallback || label !== '落地问候') remember()
   clearInterval(interval)
@@ -1858,6 +1905,8 @@ async function test() {
     const beforeG = (await snap()).at
     send('go', { x: beforeG.x + 90, y: Math.max(wa.y + 120, beforeG.y - 150) })
     await until(() => label.startsWith('步行 ·') && (label.includes('右上') || label.includes('往远处')), 1800)
+    const walkCapG = await caption()
+    if (!walkCapG || walkCapG.action !== 'go') throw Error('Goddess walking bubble missing: ' + JSON.stringify(walkCapG))
     await sleep(520)
     const afterG = (await snap()).at
     if (Math.abs(afterG.y - beforeG.y) < 12) throw Error(`Goddess 2D walk did not move vertically: ${beforeG.y} -> ${afterG.y}`)
@@ -1865,8 +1914,19 @@ async function test() {
     await until(() => label === '待机', 1500)
     send('jukebox', { playing: true, style: 'singKeys' })
     await until(() => label.includes('古希腊金竖琴'), 1500)
-    send('jukebox', { playing: false, style: 'singKeys' })
+    send('jukebox', { playing: false, style: 'singKeys', reason: 'pause' })
     await until(() => label === '待机', 1500)
+    openHtmlMenu({ x: 300, y: 300 })
+    await sleep(350)
+    const gMenuCheck = await menuWin.webContents.executeJavaScript(`({
+      gallery: getComputedStyle(document.documentElement).getPropertyValue('--action-gallery').trim(),
+      hasLyre: document.body.textContent.includes('古希腊金竖琴'),
+      hasDrums: document.body.textContent.includes('架子鼓独奏'),
+    })`)
+    if (!gMenuCheck.gallery.includes('skins/goddess/gallery.webp') || !gMenuCheck.hasLyre || gMenuCheck.hasDrums) {
+      throw Error('Goddess menu mismatch: ' + JSON.stringify(gMenuCheck))
+    }
+    closeHtmlMenu()
   }
   if (skinCatalog.some((s) => s.id === 'original' && s.status === 'ready')) {
     setSkin('original', false)
@@ -1877,6 +1937,8 @@ async function test() {
     const beforeO = (await snap()).at
     send('go', { x: beforeO.x - 90, y: Math.min(wa.y + wa.height, beforeO.y + 120) })
     await until(() => label.startsWith('步行 ·') && (label.includes('左下') || label.includes('向前')), 1800)
+    const walkCapO = await caption()
+    if (!walkCapO || walkCapO.action !== 'go') throw Error('Original walking bubble missing: ' + JSON.stringify(walkCapO))
     await sleep(450)
     const afterO = (await snap()).at
     if (Math.abs(afterO.y - beforeO.y) < 12) throw Error(`Original 2D walk did not move vertically: ${beforeO.y} -> ${afterO.y}`)
@@ -1922,11 +1984,42 @@ async function test() {
   chatWin.hide()
   console.log('AI CHAT WINDOW PASS')
 
-  // 8. Custom HTML menu render & parity check
+  // 8. Custom HTML menu render & parity check (Q-Fan restored)
   openHtmlMenu({ x: 300, y: 300 })
   await sleep(500)
-  const btnCount = await menuWin.webContents.executeJavaScript('document.querySelectorAll("button").length')
-  if (btnCount < 32) throw Error('HTML menu missing controls: ' + btnCount)
+  const fanMenuInfo = await menuWin.webContents.executeJavaScript(`({
+    count: document.querySelectorAll('button').length,
+    gallery: getComputedStyle(document.documentElement).getPropertyValue('--action-gallery').trim(),
+    hasDrums: document.body.textContent.includes('架子鼓独奏'),
+  })`)
+  if (fanMenuInfo.count < 32 || !fanMenuInfo.gallery.includes('ActionGallery.webp') || !fanMenuInfo.hasDrums) {
+    throw Error('HTML menu Q-Fan parity failed: ' + JSON.stringify(fanMenuInfo))
+  }
   closeHtmlMenu()
-  console.log('HTML MENU PASS:', btnCount, 'controls')
+  console.log('HTML MENU PASS:', fanMenuInfo.count, 'controls')
+
+  // 9. Window-group boss-key hide/restore check (pet + chat + jukebox, without opening hidden windows)
+  ensureJukeboxWindow(false)
+  await new Promise((resolve) => jukeboxWin.webContents.once('did-finish-load', resolve))
+  if (isWin) {
+    chatWin.setOpacity(0)
+    jukeboxWin.setOpacity(0)
+  }
+  chatWin.showInactive()
+  jukeboxWin.hide()
+  globalThis.__FAN_TEST_ALLOW_HIDE__ = true
+  fsWatcher.setHidden(true)
+  await sleep(120)
+  if (win.isVisible() || chatWin.isVisible() || jukeboxWin.isVisible()) {
+    throw Error('Window-group hide left visible window')
+  }
+  fsWatcher.setHidden(false)
+  await sleep(120)
+  if (!win.isVisible() || !chatWin.isVisible() || jukeboxWin.isVisible()) {
+    throw Error('Window-group restore mismatch: ' + JSON.stringify({ pet: win.isVisible(), chat: chatWin.isVisible(), jb: jukeboxWin.isVisible() }))
+  }
+  globalThis.__FAN_TEST_ALLOW_HIDE__ = false
+  chatWin.hide()
+  jukeboxWin.hide()
+  console.log('WINDOW GROUP HIDE PASS')
 }

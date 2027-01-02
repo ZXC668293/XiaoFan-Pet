@@ -55,3 +55,64 @@ export function createFocusHideController(globalShortcut, onChange) {
     stop,
   }
 }
+
+// Coordinated window-group hide/restore helper for boss-key (Ctrl+Shift+H).
+// Hides pet, transient menus/overlays, and visible companion windows (chat/jukebox) together.
+// On restore, restores ONLY previously visible & still-alive windows via showInactive(),
+// never opening previously hidden windows, never stealing focus, and never recreating windows.
+export function createWindowGroupHideHelper(getTargets, { onPause } = {}) {
+  let restoreList = []
+
+  function isAlive(w) {
+    return !!(w && typeof w.isDestroyed === 'function' && !w.isDestroyed())
+  }
+
+  function apply(isHidden) {
+    const t = (typeof getTargets === 'function' ? getTargets() : getTargets) || {}
+    const pet = t.pet || null
+    const transients = Array.isArray(t.transients) ? t.transients : []
+    const companions = Array.isArray(t.companions) ? t.companions : []
+
+    if (isHidden) {
+      restoreList = []
+      for (const w of transients) {
+        if (isAlive(w) && typeof w.isVisible === 'function' && w.isVisible()) {
+          w.hide()
+        }
+      }
+      for (const w of companions) {
+        if (isAlive(w) && typeof w.isVisible === 'function' && w.isVisible()) {
+          restoreList.push(w)
+          w.hide()
+        }
+      }
+      if (typeof onPause === 'function') onPause(true)
+      if (isAlive(pet)) {
+        if (typeof pet.isVisible !== 'function' || pet.isVisible()) {
+          restoreList.unshift(pet)
+          pet.hide()
+        }
+      }
+      return
+    }
+
+    const toRestore = restoreList
+    restoreList = []
+    for (const w of toRestore) {
+      if (!isAlive(w)) continue
+      if (typeof w.showInactive === 'function') w.showInactive()
+      else if (typeof w.show === 'function') w.show()
+    }
+    if (typeof onPause === 'function') onPause(false)
+  }
+
+  function reset() {
+    restoreList = []
+  }
+
+  return {
+    apply,
+    reset,
+    snapshotCount: () => restoreList.length,
+  }
+}

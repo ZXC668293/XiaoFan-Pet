@@ -404,8 +404,31 @@ class PetOverlayController(
         mainHandler.post { PermissionUtils.openOverlaySettings(service) }
     }
 
+    override fun pickLocalAudio() {
+        mainHandler.post {
+            val view = webView ?: return@post
+            view.evaluateJavascript(
+                """window.__xiaofanImportResult && window.__xiaofanImportResult({"ok":false,"overlayNeedsApp":true})""",
+                null,
+            )
+        }
+    }
+
+    override fun openAppForImport() {
+        mainHandler.post {
+            val intent = Intent(service, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_OPEN_TAB, "jukebox")
+            }
+            runCatching { service.startActivity(intent) }
+        }
+    }
+
     override fun stopPet() {
-        mainHandler.post { prefs.petEnabled = false }
+        mainHandler.post {
+            ImportedAudioStore.clearAll(service)
+            prefs.petEnabled = false
+        }
     }
 
     override fun onPetTouch(maskFrame: String, originX: Float, originY: Float, size: Float) {

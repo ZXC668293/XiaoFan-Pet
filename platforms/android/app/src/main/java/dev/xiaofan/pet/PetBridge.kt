@@ -17,6 +17,8 @@ interface PetHost {
     fun requestAccessibility()
     fun useOverlayMode()
     fun openOverlaySettings()
+    fun pickLocalAudio()
+    fun openAppForImport()
     fun stopPet()
     fun onPetTouch(maskFrame: String, originX: Float, originY: Float, size: Float)
     fun onUiTouch(rectsJson: String, fullScreen: Boolean)
@@ -88,6 +90,12 @@ class PetBridge(private val host: PetHost) {
 
     @JavascriptInterface
     fun openOverlaySettings() = host.openOverlaySettings()
+
+    @JavascriptInterface
+    fun pickLocalAudio() = host.pickLocalAudio()
+
+    @JavascriptInterface
+    fun openAppForImport() = host.openAppForImport()
 
     @JavascriptInterface
     fun stopPet() = host.stopPet()

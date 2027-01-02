@@ -2225,8 +2225,9 @@ if (native) {
       if (jukeboxState.playing) {
         if (!wasPlaying || prevStyle !== jukeboxState.style) startJukeboxPerformance(!wasPlaying)
       } else if (wasPlaying) {
-        play('idle', 'jukeboxStop')
-        bubble.say('jukeboxStop')
+        const isPause = st?.reason === 'pause'
+        play('idle', isPause ? 'quiet' : 'jukeboxStop')
+        if (!isPause) bubble.say('jukeboxStop')
       }
     },
     pulseBeat: () => {

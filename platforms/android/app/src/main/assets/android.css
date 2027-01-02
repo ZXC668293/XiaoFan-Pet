@@ -458,7 +458,8 @@ body.menu-open #menuHandle {
 }
 
 #actionGroups[hidden],
-.menu-row[hidden] {
+.menu-row[hidden],
+.jb-style[hidden] {
   display: none !important;
 }
 #actionGroups {
@@ -514,7 +515,7 @@ body.menu-open #menuHandle {
   flex: none;
   width: clamp(44px, 15vw, 62px);
   aspect-ratio: 1;
-  background-image: url('./clips/frames/ActionGallery.webp');
+  background-image: var(--action-gallery, url('./clips/frames/ActionGallery.webp'));
   background-size: 800% 600%;
   background-repeat: no-repeat;
   margin-right: 3px;
@@ -583,9 +584,30 @@ body.menu-open #menuHandle {
 }
 .jb-controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
   margin-top: 8px;
+}
+.jb-note-err {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ff5a8820;
+  border: 1px solid #ff7aa066;
+  color: #ffd6e3;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.jb-retry-btn {
+  margin-top: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #ff8fb1;
+  border-radius: 10px;
+  background: #ff8fb12c;
+  color: #fff2f8;
+  font: 12px/1.2 inherit;
 }
 .jb-btn {
   min-height: 36px;

@@ -52,8 +52,43 @@ function makeDetails(title, open, contentEl) {
   return d
 }
 
+const ALBUM_SLOTS = [
+  'peek', 'pointerHug', 'stretch', 'powerHug', 'pawPrint', 'magicKey', 'glassTrick', 'joystick',
+  'hopGreet', 'nuzzleDash', 'catEars', 'rabbit', 'popcorn', 'diary', 'popUp', 'starPick',
+  'cheerJump', 'snowWish', 'teaseStep', 'offer', 'savor', 'startle', 'balance', 'sober',
+  'piano', 'greet', 'paint', 'glare', 'wink', 'snuggle', 'dash', 'catch',
+  'singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway', 'cheersPose', 'singAlong', 'openArms',
+  'toastCheer',
+]
+const ALBUM_SLOT_MAP = Object.fromEntries(ALBUM_SLOTS.map((k, i) => [k, i]))
+
+function makeAlbumButton(key, label, onClick) {
+  const b = document.createElement('button')
+  b.className = 'album-btn'
+  const idx = ALBUM_SLOT_MAP[key]
+  if (idx !== undefined) {
+    const icon = document.createElement('span')
+    icon.className = 'act-thumb'
+    icon.setAttribute('aria-hidden', 'true')
+    const col = idx % 8
+    const row = Math.floor(idx / 8)
+    icon.style.backgroundPosition = `${((col / 7) * 100).toFixed(5)}% ${((row / 5) * 100).toFixed(5)}%`
+    b.append(icon)
+  }
+  const text = document.createElement('span')
+  text.textContent = label
+  b.append(text)
+  b.onclick = onClick
+  return b
+}
+
 function render(st) {
   body.innerHTML = ''
+  const galleryUrl =
+    st.skin === 'original' || st.skin === 'goddess'
+      ? `url('./skins/${st.skin}/gallery.webp')`
+      : "url('./clips/frames/ActionGallery.webp')"
+  document.documentElement.style.setProperty('--action-gallery', galleryUrl)
   drinkBadge.textContent = `今天陪她喝了 ${st.drinkCount || 0} 杯`
   const curSkin = (st.skins || []).find((s) => s.id === st.skin)
   skinBadge.textContent = curSkin ? curSkin.name.replace(/（默认）/, '') : 'Q版·小梵'
@@ -63,21 +98,33 @@ function render(st) {
   quitBtn.onclick = () => send('quit')
   classicBtn.onclick = () => send('toggle', 'classicMenu')
 
-  // Quick interactive bar
+  const labelFor = (k, def) => st.skinLabels?.[k] || def
+
+  // Quick interactive bar (skin-aware labels; hide unavailable actions)
   const quick = document.createElement('div')
   quick.className = 'quick'
   quick.append(
-    makeButton(st.napping ? '轻声叫醒' : '叫小梵 · 歪头', () => send('act', 'look'), { cls: 'accent' }),
+    makeButton(st.napping ? '轻声叫醒' : (st.skin === 'fan' ? '叫小梵 · 歪头' : '叫小梵 · ' + labelFor('look', '歪头')), () => send('act', 'look'), { cls: 'accent' }),
     makeButton('💬 和小梵聊天（AI）', () => send('chat')),
     makeButton('🎵 打开点歌台', () => send('jukebox'), { cls: st.jukeboxPlaying ? 'active' : '' }),
-    makeButton(st.skin === 'goddess' ? '✨ 丰饶赐福' : '🥂 和小梵碰杯', () => send('act', st.skin === 'goddess' ? 'offer' : 'toast'), {
-      disabled: st.skin === 'goddess' ? !st.available?.offer : !st.available?.toast,
-    }),
+  )
+  const primaryDrinkKey = st.skin === 'goddess' ? 'offer' : 'toast'
+  if (st.available?.[primaryDrinkKey]) {
+    quick.append(
+      makeButton(
+        st.skin === 'goddess' ? '✨ 丰饶赐福' : st.skin === 'original' ? '🥂 举杯敬酒' : '🥂 和小梵碰杯',
+        () => send('act', primaryDrinkKey),
+      ),
+    )
+  }
+  quick.append(
     makeButton('🎲 万魔殿幸运杯', () => send('act', 'luckyCup')),
     makeButton('🧊 递杯冰水醒酒', () => send('act', 'soberIce'), { cls: (st.drinkCount || 0) >= 2 ? 'active' : '' }),
     makeButton('💌 爱心邀请', () => send('invite')),
-    makeButton('摸摸头', () => send('act', 'pat'), { disabled: !st.available?.pat }),
   )
+  if (st.available?.pat) {
+    quick.append(makeButton(labelFor('pat', '摸摸头'), () => send('act', 'pat')))
+  }
   body.append(quick)
 
   // Skins section
@@ -111,7 +158,7 @@ function render(st) {
     const g = document.createElement('div')
     g.className = 'grid'
     for (const it of items) {
-      g.append(makeButton(it.label, () => send('act', it.key)))
+      g.append(makeAlbumButton(it.key, it.label, () => send('act', it.key)))
     }
     body.append(makeDetails(`${title} (${items.length})`, sec === 'stage', g))
   }
@@ -167,18 +214,17 @@ function render(st) {
   body.append(makeDetails('🐾 漫步与位置', false, walkStack))
 
   // More actions (filtered by skin availability, using skin-specific labels)
-  const labelFor = (k, def) => st.skinLabels?.[k] || def
   const moreList = [
     ['entry', '再来一次登场'],
-    ['sip', '喝一口'],
+    ['sip', labelFor('sip', '喝一口')],
     ['lift', '提起演示'],
-    ['tipsy', '我才没醉'],
+    ['tipsy', labelFor('tipsy', '我才没醉')],
     ['heart', labelFor('heart', '送你一颗心')],
     ['call', '撒娇招呼'],
     ['smile', labelFor('smile', '夸夸她')],
-    ['poke', '戳戳脸颊'],
+    ['poke', labelFor('poke', '戳戳脸颊')],
     ['shush', labelFor('shush', '嘘，替我保密')],
-    ['jealous', '吃醋了'],
+    ['jealous', labelFor('jealous', '吃醋了')],
     ['point', '看那边 · 指路'],
     ['bye', labelFor('wave', '明天见 · 挥手')],
     ['tour', '斜向连续改道'],

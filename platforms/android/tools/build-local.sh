@@ -72,9 +72,9 @@ cp -R "$WEB_DIR/clips/." "$STAGE_DIR/clips/"
   -J "$BUILD_DIR/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 35 \
-  --version-code 9 \
-  --version-name "0.3.0-android.9" \
-  -0 wav -0 webm -0 webp -0 png -0 mp3
+  --version-code 10 \
+  --version-name "0.3.1-android.10" \
+  -0 wav -0 webm -0 webp -0 png -0 mp3 -0 ogg
 
 mapfile -t SOURCES < <(find "$SRC_DIR" -name '*.kt' -print | sort)
 "$KOTLINC" "${SOURCES[@]}" \

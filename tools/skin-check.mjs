@@ -4,7 +4,15 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { discoverSkins } from '../desktop/roam/skins.mjs'
 import { buildSystemPrompt, parseActionReply } from '../desktop/roam/persona-lore.mjs'
-import { normalizeBaseUrl, resolveKeyOnSave } from '../desktop/roam/chat-security.mjs'
+import {
+  normalizeBaseUrl,
+  describeTargetHost,
+  canSendExtraLore,
+  resolveKeyOnSave,
+  resolveConfigOnSave,
+  shouldAcceptChatResponse,
+} from '../desktop/roam/chat-security.mjs'
+import { createFocusHideController, createWindowGroupHideHelper } from '../desktop/roam/fullscreen-watch.mjs'
 
 // 1. Verify built-in skins under assets/skins/
 const builtin = discoverSkins('assets')
@@ -53,6 +61,128 @@ assert.equal(switched.apiKey, '')
 assert.equal(switched.urlChanged, true)
 const forgotten = resolveKeyOnSave({ prevUrl: 'https://a.test/v1', nextUrl: 'https://a.test/v1', prevKey: 'k1', clearKey: true })
 assert.equal(forgotten.apiKey, '')
+
+// 1d. Verify 0.3.1 AI service switch privacy (extra-lore authorization binding + stale response rejection)
+assert.equal(describeTargetHost('http://127.0.0.1:11434/v1').host, '127.0.0.1:11434')
+assert.equal(describeTargetHost('https://api.deepseek.com/v1').host, 'api.deepseek.com')
+assert.equal(describeTargetHost('').empty, true)
+assert.equal(canSendExtraLore({ baseUrl: 'https://a.test/v1', sendExtraLore: true, loreAuthorizedUrl: 'https://a.test/v1' }), true)
+assert.equal(canSendExtraLore({ baseUrl: 'https://b.test/v1', sendExtraLore: true, loreAuthorizedUrl: 'https://a.test/v1' }), false)
+assert.equal(canSendExtraLore({ baseUrl: 'https://a.test/v1', sendExtraLore: true, loreAuthorizedUrl: '' }), false)
+// Switching URL WITHOUT explicit re-auth for B must revoke sendExtraLore even if caller passes nextSendExtraLore: true
+const switchNoReauth = resolveConfigOnSave({
+  prevUrl: 'https://a.test/v1',
+  nextUrl: 'https://b.test/v1',
+  prevKey: 'secretA',
+  inputKey: '',
+  keepKey: true,
+  prevSendExtraLore: true,
+  prevLoreAuthorizedUrl: 'https://a.test/v1',
+  nextSendExtraLore: true,
+  loreAuthorizedForUrl: 'https://a.test/v1',
+})
+assert.equal(switchNoReauth.urlChanged, true)
+assert.equal(switchNoReauth.apiKey, '')
+assert.equal(switchNoReauth.sendExtraLore, false)
+assert.equal(switchNoReauth.loreAuthorizedUrl, '')
+assert.equal(switchNoReauth.loreRevoked, true)
+// Switching URL WITH explicit re-auth for B + new key succeeds for B
+const switchWithReauth = resolveConfigOnSave({
+  prevUrl: 'https://a.test/v1',
+  nextUrl: 'https://b.test/v1',
+  prevKey: 'secretA',
+  inputKey: 'secretB',
+  keepKey: false,
+  prevSendExtraLore: true,
+  prevLoreAuthorizedUrl: 'https://a.test/v1',
+  nextSendExtraLore: true,
+  loreAuthorizedForUrl: 'https://b.test/v1',
+})
+assert.equal(switchWithReauth.apiKey, 'secretB')
+assert.equal(switchWithReauth.sendExtraLore, true)
+assert.equal(switchWithReauth.loreAuthorizedUrl, 'https://b.test/v1')
+// Same-URL save keeps key AND previously authorized extra lore
+const sameUrlSave = resolveConfigOnSave({
+  prevUrl: 'https://a.test/v1',
+  nextUrl: 'https://a.test/v1',
+  prevKey: 'secretA',
+  inputKey: '',
+  keepKey: true,
+  prevSendExtraLore: true,
+  prevLoreAuthorizedUrl: 'https://a.test/v1',
+  nextSendExtraLore: true,
+  loreAuthorizedForUrl: 'https://a.test/v1',
+})
+assert.equal(sameUrlSave.urlChanged, false)
+assert.equal(sameUrlSave.apiKey, 'secretA')
+assert.equal(sameUrlSave.sendExtraLore, true)
+assert.equal(shouldAcceptChatResponse({ reqGen: 2, currentGen: 2, reqUrl: 'https://a.test/v1', currentUrl: 'https://a.test/v1' }), true)
+assert.equal(shouldAcceptChatResponse({ reqGen: 2, currentGen: 3, reqUrl: 'https://a.test/v1', currentUrl: 'https://a.test/v1' }), false)
+assert.equal(shouldAcceptChatResponse({ reqGen: 2, currentGen: 2, reqUrl: 'https://a.test/v1', currentUrl: 'https://b.test/v1' }), false)
+
+// 1e. Verify 0.3.1 Window-Group Hide/Restore & Hotkey Conflict Handling
+function makeMockWin(name, visible = true) {
+  return {
+    name,
+    visible,
+    destroyed: false,
+    focusCount: 0,
+    showInactiveCount: 0,
+    isDestroyed() { return this.destroyed },
+    isVisible() { return !this.destroyed && this.visible },
+    hide() { if (!this.destroyed) this.visible = false },
+    showInactive() { if (!this.destroyed) { this.visible = true; this.showInactiveCount++ } },
+    focus() { this.focusCount++ },
+  }
+}
+{
+  const pet = makeMockWin('pet', true)
+  const menu = makeMockWin('menu', true)
+  const chat = makeMockWin('chat', true)
+  const jukebox = makeMockWin('jukebox', false) // already hidden before boss-key
+  let paused = false
+  const group = createWindowGroupHideHelper(
+    () => ({ pet, transients: [menu], companions: [chat, jukebox] }),
+    { onPause: (p) => { paused = p } },
+  )
+  // Hide all visible windows together
+  group.apply(true)
+  assert.equal(pet.visible, false)
+  assert.equal(menu.visible, false)
+  assert.equal(chat.visible, false)
+  assert.equal(jukebox.visible, false)
+  assert.equal(paused, true)
+  // Restore: pet + chat restore via showInactive; hidden jukebox & transient menu stay hidden; zero focus steals
+  group.apply(false)
+  assert.equal(pet.visible, true)
+  assert.equal(chat.visible, true)
+  assert.equal(jukebox.visible, false)
+  assert.equal(menu.visible, false)
+  assert.equal(pet.focusCount + chat.focusCount + jukebox.focusCount, 0)
+  assert.equal(paused, false)
+  // Consecutive toggle + companion destroyed while hidden
+  jukebox.visible = true
+  group.apply(true)
+  assert.equal(pet.visible, false)
+  assert.equal(chat.visible, false)
+  assert.equal(jukebox.visible, false)
+  chat.destroyed = true
+  group.apply(false)
+  assert.equal(pet.visible, true)
+  assert.equal(jukebox.visible, true)
+  assert.equal(chat.showInactiveCount, 1) // not called on destroyed window
+  // Hotkey conflict detection (globalShortcut.register returns false)
+  const occupiedShortcut = { register: () => false, isRegistered: () => false, unregister: () => {} }
+  const states = []
+  const ctl = createFocusHideController(occupiedShortcut, (h) => states.push(h))
+  assert.equal(ctl.setEnabled(true), false)
+  assert.equal(ctl.isRegistered(), false)
+  // Manual tray toggle still works even when shortcut is occupied
+  ctl.toggleHidden()
+  ctl.toggleHidden()
+  assert.deepEqual(states, [true, false])
+  ctl.stop()
+}
 
 // 2. Verify external hot-loaded skin discovery & pending/incomplete skin fallback
 const tmp = mkdtempSync(join(tmpdir(), 'xiaofan-skin-test-'))

@@ -43,6 +43,7 @@
 /assets/skins/*/*
 !/assets/skins/*/skin.json
 !/assets/skins/*/hit-masks.json
+!/assets/skins/*/gallery.webp
 !/assets/skins/*/clips/
 /assets/skins/*/clips/*
 !/assets/skins/*/clips/*.webm
@@ -167,5 +168,6 @@ local.defaults.properties
 *.webp
 !assets/clips/*.webm
 !assets/clips/frames/*.webp
+!assets/skins/*/gallery.webp
 !assets/skins/*/clips/*.webm
 !assets/songs/*.mp3

@@ -107,6 +107,16 @@
     }
     .grid.three { grid-template-columns: 1fr 1fr 1fr; }
     .grid.four { grid-template-columns: repeat(4, 1fr); }
+    button.album-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 7px 4px 4px; text-align: left;
+    }
+    .act-thumb {
+      flex: none; width: 28px; height: 28px; border-radius: 6px;
+      background-image: var(--action-gallery, url('./clips/frames/ActionGallery.webp'));
+      background-size: 800% 600%; background-repeat: no-repeat;
+      background-color: rgba(255, 143, 177, 0.08);
+    }
     .stack { display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; }
     .row-btn {
       display: flex; justify-content: space-between; align-items: center;
@@ -129,7 +139,7 @@
     <div class="panel">
       <div class="head">
         <div class="meta">
-          <h1>小梵桌宠 · 0.3.0</h1>
+          <h1>小梵桌宠 · 0.3.1</h1>
           <div class="badges">
             <span class="badge" id="drinkBadge">今日共饮 0 杯</span>
             <span class="badge" id="skinBadge">Q版·小梵</span>

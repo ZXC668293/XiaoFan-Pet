@@ -231,11 +231,114 @@
     if (next === 'settings') refreshSettingsUi()
   }
 
+  const SKIN_LABELS_ANDROID = {
+    goddess: {
+      singVocal: '圣咏主唱',
+      singKeys: '古希腊金竖琴',
+      musicSway: '圣光轻摇',
+      cheersPose: '圣光共饮',
+      openArms: '羽翼怀抱',
+      offer: '✨ 丰饶赐福',
+      heart: '静谧祈愿',
+      smile: '温柔垂眸',
+      bye: '圣光挥手',
+      pat: '垂首受抚',
+      sip: '轻抿甘露',
+      look: '圣洁凝视',
+      savor: '甘露回味',
+      sober: '清泉醒神',
+      starPick: '捧星赐愿',
+      snowWish: '圣夜星愿',
+      teaseStep: '轻羽靠近',
+      cheerJump: '圣光欢欣',
+      magicKey: '圣域金钥',
+      pointerHug: '轻护光标',
+      peek: '羽翼轻掩',
+      paint: '描绘星轨',
+      greet: '圣光迎候',
+      glare: '轻嗔别过头',
+      wink: '圣光微眨',
+      snuggle: '羽翼轻拥',
+      jealous: '微嗔吃醋',
+      poke: '轻触脸颊',
+    },
+    original: {
+      singVocal: '驻唱主唱',
+      musicSway: '微醺轻摇',
+      toast: '举杯敬酒',
+      cheersPose: '魅惑碰杯',
+      toastCheer: '举杯比耶',
+      openArms: '微醺邀舞',
+      smile: '托腮坏笑',
+      shush: '嘘·心火保密',
+      heart: '魔焰送心',
+      pat: '享受摸头',
+      sip: '仰头小酌',
+      look: '歪头眨眼',
+      tipsy: '微醺摇晃',
+      savor: '闭眼品酒',
+      sober: '微醺回神',
+      glassTrick: '酒诡倒扣杯',
+      magicKey: '万魔殿金钥',
+      starPick: '恶魔摘星',
+      teaseStep: '吧台贴近',
+      cheerJump: '微醺欢呼',
+      peek: '指缝偷看',
+      glare: '叉腰赌气',
+      wink: '眨眼暗号',
+      snuggle: '撒娇贴贴',
+      jealous: '叉腰吃醋',
+      poke: '戳脸吃惊',
+    },
+  }
+
+  function setButtonLabel(btn, nextLabel) {
+    const icon = btn.querySelector('.action-icon')
+    if (icon) {
+      let textNode = null
+      for (const n of btn.childNodes) {
+        if (n.nodeType === 3) {
+          textNode = n
+          break
+        }
+      }
+      if (textNode) textNode.nodeValue = nextLabel
+      else btn.appendChild(document.createTextNode(nextLabel))
+    } else {
+      btn.textContent = nextLabel
+    }
+  }
+
+  for (const btn of document.querySelectorAll('[data-act]')) {
+    const icon = btn.querySelector('.action-icon')
+    btn.dataset.defaultLabel = icon ? btn.textContent.trim() : btn.textContent
+  }
+
   function syncSkinActionButtons(skinDesc) {
-    const clips = skinDesc && skinDesc.id !== 'fan' ? skinDesc.clips || {} : null
-    const alwaysOk = new Set(['idle', 'entry', 'yawn', 'nap', 'sleep', 'wake', 'bye', 'wave', 'look', 'lift', 'demo', 'tour', 'luckyCup', 'soberIce', 'invite'])
+    const id = skinDesc?.id || 'fan'
+    const clips = skinDesc && id !== 'fan' ? skinDesc.clips || {} : null
+    const labelMap = SKIN_LABELS_ANDROID[id] || {}
+    const galleryUrl =
+      id === 'original' || id === 'goddess'
+        ? `url('./skins/${id}/gallery.webp')`
+        : "url('./clips/frames/ActionGallery.webp')"
+    document.documentElement.style.setProperty('--action-gallery', galleryUrl)
+
+    const alwaysOk = new Set([
+      'idle', 'entry', 'yawn', 'nap', 'sleep', 'wake', 'bye', 'wave',
+      'look', 'lift', 'demo', 'tour', 'luckyCup', 'soberIce', 'invite',
+    ])
     for (const btn of document.querySelectorAll('[data-act]')) {
       const k = btn.dataset.act
+      const onlySkin = btn.dataset.skinOnly
+      if (onlySkin) {
+        const showOnly = onlySkin === id
+        btn.hidden = !showOnly
+        btn.disabled = !showOnly
+        btn.style.display = showOnly ? '' : 'none'
+        continue
+      }
+      setButtonLabel(btn, labelMap[k] || btn.dataset.defaultLabel || k)
       if (!clips) {
         btn.disabled = false
         btn.style.display = ''
@@ -245,6 +348,7 @@
       btn.disabled = !ok
       btn.style.display = ok ? '' : 'none'
     }
+    if (typeof syncJbStylesForSkin === 'function') syncJbStylesForSkin(id)
   }
 
   async function applySkinChoice(id, announce = false) {
@@ -627,24 +731,49 @@
     petCanvas.addEventListener('pointercancel', endCompactDrag, true)
   }
 
-  // Built-in Android Jukebox (session-only local import via ObjectURL + WebAudio beat pulse + voice ducking)
+  // Built-in Android Jukebox (built-in original songs + bounded SAF/local import + WebAudio beat pulse + voice ducking)
   const jbFile = document.getElementById('jbFile')
   const jbImport = document.getElementById('jbImport')
+  const jbImportHint = document.getElementById('jbImportHint')
   const jbList = document.getElementById('jbList')
   const jbTitle = document.getElementById('jbTitle')
   const jbStatus = document.getElementById('jbStatus')
+  const jbPrev = document.getElementById('jbPrev')
   const jbPlay = document.getElementById('jbPlay')
   const jbNext = document.getElementById('jbNext')
   const jbStop = document.getElementById('jbStop')
   const jbVolume = document.getElementById('jbVolume')
-  const jbStyles = ['singVocal', 'singKeys', 'singDrums', 'singGuitar']
+  const JB_SKIN_STYLES = {
+    fan: {
+      avail: ['singVocal', 'singKeys', 'singDrums', 'singGuitar', 'musicSway'],
+      labels: {
+        singVocal: '活力主唱',
+        singKeys: '键盘手',
+        singDrums: '敲鼓打拍',
+        singGuitar: '吉他弹唱',
+        musicSway: '闭眼轻摇',
+      },
+    },
+    original: {
+      avail: ['singVocal', 'musicSway'],
+      labels: { singVocal: '驻唱主唱', musicSway: '微醺轻摇' },
+    },
+    goddess: {
+      avail: ['singVocal', 'singKeys', 'musicSway'],
+      labels: { singVocal: '圣咏主唱', singKeys: '古希腊金竖琴', musicSway: '圣光轻摇' },
+    },
+  }
   const jbAudio = new Audio()
   jbAudio.preload = 'metadata'
   let jbTracks = []
   let jbIndex = -1
+  let jbAvailStyles = [...JB_SKIN_STYLES.fan.avail]
   let jbStyleMode = 'random'
+  let jbActiveStyle = 'singVocal'
   let jbBaseVol = 0.7
   let jbVoiceActive = false
+  let jbBuiltinError = ''
+  let jbBuiltinLoading = false
   let jbCtx = null
   let jbAnalyser = null
   let jbBins = null
@@ -660,8 +789,67 @@
     syncJbVol()
   }
   function pickJbStyle() {
-    if (jbStyleMode !== 'random') return jbStyleMode
-    return jbStyles[Math.floor(Math.random() * jbStyles.length)]
+    if (jbStyleMode !== 'random' && jbAvailStyles.includes(jbStyleMode)) {
+      jbActiveStyle = jbStyleMode
+      return jbActiveStyle
+    }
+    const others = jbAvailStyles.filter((s) => s !== jbActiveStyle)
+    const pool = others.length ? others : jbAvailStyles
+    jbActiveStyle = pool[Math.floor(Math.random() * pool.length)] || 'singVocal'
+    return jbActiveStyle
+  }
+  function syncJbStylesForSkin(skinId) {
+    const cfg = JB_SKIN_STYLES[skinId] || JB_SKIN_STYLES.fan
+    jbAvailStyles = [...cfg.avail]
+    for (const btn of document.querySelectorAll('[data-jb-style]')) {
+      const st = btn.dataset.jbStyle
+      if (st === 'random') {
+        const showRand = jbAvailStyles.length >= 2
+        btn.hidden = !showRand
+        btn.disabled = !showRand
+        btn.style.display = showRand ? '' : 'none'
+        continue
+      }
+      const ok = jbAvailStyles.includes(st)
+      btn.hidden = !ok
+      btn.disabled = !ok
+      btn.style.display = ok ? '' : 'none'
+      if (ok && cfg.labels[st]) btn.textContent = cfg.labels[st]
+    }
+    if (jbStyleMode !== 'random' && !jbAvailStyles.includes(jbStyleMode)) {
+      jbStyleMode = jbAvailStyles.length >= 2 ? 'random' : jbAvailStyles[0]
+    }
+    if (jbStyleMode === 'random' && jbAvailStyles.length < 2) {
+      jbStyleMode = jbAvailStyles[0]
+    }
+    for (const btn of document.querySelectorAll('[data-jb-style]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.jbStyle === jbStyleMode))
+    }
+    if (!jbAudio.paused && jbIndex >= 0 && fanApp?.setJukebox) {
+      fanApp.setJukebox({ playing: true, style: pickJbStyle() })
+    }
+  }
+  function showJbHint(message, showReturnApp = false) {
+    if (!jbImportHint) return
+    jbImportHint.innerHTML = ''
+    if (!message) {
+      jbImportHint.hidden = true
+      return
+    }
+    jbImportHint.hidden = false
+    const box = document.createElement('div')
+    box.className = 'jb-note-err'
+    box.textContent = message
+    jbImportHint.appendChild(box)
+    if (showReturnApp) {
+      const goBtn = document.createElement('button')
+      goBtn.type = 'button'
+      goBtn.id = 'jbGoAppBtn'
+      goBtn.className = 'jb-retry-btn'
+      goBtn.textContent = '回到应用内导入本机歌曲'
+      goBtn.onclick = () => call('openAppForImport')
+      jbImportHint.appendChild(goBtn)
+    }
   }
   function ensureJbAnalyser() {
     if (jbAnalyser) return
@@ -699,11 +887,26 @@
   function renderJbList() {
     if (!jbList) return
     jbList.innerHTML = ''
+    if (jbBuiltinError) {
+      const errBox = document.createElement('div')
+      errBox.className = 'jb-note-err'
+      errBox.textContent = jbBuiltinError
+      jbList.appendChild(errBox)
+      const retry = document.createElement('button')
+      retry.type = 'button'
+      retry.className = 'jb-retry-btn'
+      retry.id = 'jbRetryBuiltin'
+      retry.textContent = '重试加载内置歌单'
+      retry.onclick = () => loadBuiltinSongs()
+      jbList.appendChild(retry)
+    }
     if (!jbTracks.length) {
-      const tip = document.createElement('div')
-      tip.className = 'setting-note'
-      tip.textContent = '点上方按钮导入本机歌曲，小梵就会跟着节拍演唱！'
-      jbList.appendChild(tip)
+      if (!jbBuiltinError) {
+        const tip = document.createElement('div')
+        tip.className = 'setting-note'
+        tip.textContent = jbBuiltinLoading ? '正在加载内置歌单…' : '点上方按钮导入本机歌曲，小梵就会跟着节拍演唱！'
+        jbList.appendChild(tip)
+      }
       return
     }
     for (let i = 0; i < jbTracks.length; i++) {
@@ -722,28 +925,48 @@
     }
   }
   async function loadBuiltinSongs() {
+    if (jbBuiltinLoading) return
+    jbBuiltinLoading = true
+    jbBuiltinError = ''
+    renderJbList()
     try {
       const res = await fetch('./songs/songs.json')
-      if (!res.ok) return
+      if (!res.ok) throw Error('HTTP ' + res.status)
       const list = await res.json()
-      if (!Array.isArray(list)) return
+      if (!Array.isArray(list)) throw Error('歌单格式无效')
+      const added = []
       for (const s of list) {
-        if (!s?.file) continue
-        jbTracks.push({
-          name: s.title || s.file.replace(/\.[^.]+$/, ''),
-          url: './songs/' + encodeURIComponent(s.file),
+        if (!s?.file || !/^[A-Za-z0-9_.-]+\.(?:mp3|ogg)$/i.test(String(s.file))) continue
+        const url = './songs/' + encodeURIComponent(String(s.file))
+        if (jbTracks.some((t) => t.url === url)) continue
+        added.push({
+          name: s.title || String(s.file).replace(/\.[^.]+$/, ''),
+          url,
           tag: s.tag || '原创自训',
           builtin: true,
         })
       }
-      if (jbTracks.length && jbStatus) jbStatus.textContent = `已内置 ${jbTracks.length} 首小梵原创曲，点一下即唱`
+      if (added.length) {
+        const localTracks = jbTracks.filter((t) => !t.builtin)
+        const existingBuiltin = jbTracks.filter((t) => t.builtin)
+        jbTracks = [...existingBuiltin, ...added, ...localTracks]
+      }
+      const builtinCount = jbTracks.filter((t) => t.builtin).length
+      if (!builtinCount) throw Error('歌单中未找到有效曲目')
+      jbBuiltinError = ''
+      if (jbStatus && jbIndex < 0) jbStatus.textContent = `已内置 ${builtinCount} 首小梵原创曲，点一下即唱`
+    } catch (err) {
+      jbBuiltinError = '内置歌单加载失败（' + (err?.message || '资源不可用') + '），可点击下方重试或导入本机歌曲。'
+      if (jbStatus && !jbTracks.length) jbStatus.textContent = '内置歌单加载失败，请重试'
+    } finally {
+      jbBuiltinLoading = false
       renderJbList()
-    } catch {}
+    }
   }
   loadBuiltinSongs()
   function playJbTrack(index) {
     if (!jbTracks.length) {
-      if (jbStatus) jbStatus.textContent = '请先点下方按钮导入本机音频文件'
+      if (jbStatus) jbStatus.textContent = jbBuiltinError ? '内置歌单暂不可用，请重试或导入本机歌曲' : '请先导入本机音频文件'
       return
     }
     jbIndex = ((index % jbTracks.length) + jbTracks.length) % jbTracks.length
@@ -760,7 +983,9 @@
       renderJbList()
       if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
     }).catch(() => {
-      if (jbStatus) jbStatus.textContent = '音频解码失败，请换一首 MP3/WAV/OGG'
+      if (jbStatus) jbStatus.textContent = `音频读取或解码失败（${track.name}），请重试或更换 MP3/WAV/OGG`
+      if (jbPlay) jbPlay.textContent = '播放'
+      renderJbList()
     })
   }
   function stopJb() {
@@ -770,32 +995,103 @@
     jbBeatRaf = 0
     if (jbPlay) jbPlay.textContent = '播放'
     if (jbStatus) jbStatus.textContent = jbTracks.length ? '已停止播放' : '导入本机音频即可跟随节拍开唱'
-    if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: 'singVocal' })
+    if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: jbActiveStyle, reason: 'stop' })
     renderJbList()
   }
   jbAudio.addEventListener('ended', () => {
     if (jbTracks.length > 1) playJbTrack(jbIndex + 1)
     else stopJb()
   })
-  if (jbImport && jbFile) {
-    jbImport.onclick = () => jbFile.click()
+  jbAudio.addEventListener('error', () => {
+    if (!jbAudio.src) return
+    const cur = jbIndex >= 0 ? jbTracks[jbIndex] : null
+    if (jbStatus) jbStatus.textContent = `音频加载失败（${cur?.name || '当前曲目'}），请重试或换一首`
+    if (jbPlay) jbPlay.textContent = '播放'
+    if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: jbActiveStyle, reason: 'stop' })
+    renderJbList()
+  })
+
+  function triggerAudioImport() {
+    showJbHint('')
+    if (overlayPage || nativeState.isOverlay) {
+      showJbHint('悬浮窗暂不支持直接调起系统文件选择器，请回到应用内导入本机歌曲。', true)
+      return
+    }
+    if (bridge && typeof bridge.pickLocalAudio === 'function') {
+      if (jbStatus) jbStatus.textContent = '正在打开系统音频选择器…'
+      call('pickLocalAudio')
+      return
+    }
+    jbFile?.click()
+  }
+
+  window.__xiaofanImportResult = (res) => {
+    if (!res || typeof res !== 'object') return
+    if (res.overlayNeedsApp) {
+      showJbHint('悬浮窗暂不支持直接调起系统文件选择器，请回到应用内导入本机歌曲。', true)
+      return
+    }
+    if (res.cancelled) {
+      showJbHint('')
+      if (jbStatus && jbAudio.paused) jbStatus.textContent = '已取消选择，可随时再次点击导入'
+      return
+    }
+    const items = Array.isArray(res.tracks) ? res.tracks : []
+    if (res.error) showJbHint(res.error, false)
+    else showJbHint('')
+    if (!items.length) {
+      if (!res.error) showJbHint('未导入有效音频，请选择 MP3/WAV/OGG/M4A/AAC/FLAC 格式。', false)
+      return
+    }
+    const startAt = jbTracks.length
+    for (const t of items) {
+      if (!t?.url) continue
+      jbTracks.push({ name: t.name || '本地歌曲', url: t.url, tag: t.tag || '本地', builtin: false })
+    }
+    renderJbList()
+    playJbTrack(startAt)
+  }
+
+  window.__xiaofanOpenTab = (tab) => {
+    openMenu(tab || 'jukebox')
+  }
+
+  if (jbImport) {
+    jbImport.onclick = triggerAudioImport
+  }
+  if (jbFile) {
     jbFile.onchange = () => {
       const files = [...(jbFile.files || [])]
+      jbFile.value = ''
       if (!files.length) return
+      const allowed = /\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i
+      const maxBytes = 50 * 1024 * 1024
       const startAt = jbTracks.length
-      for (const f of files) {
+      let errMsg = ''
+      for (const f of files.slice(0, 12)) {
+        if (!allowed.test(f.name) && !(f.type && f.type.startsWith('audio/'))) {
+          errMsg = `不支持的格式：${f.name}（仅支持常见音频格式）`
+          continue
+        }
+        if (!f.size || f.size > maxBytes) {
+          errMsg = `文件大小异常：${f.name}（须大于 0 且不超过 50 MB）`
+          continue
+        }
         jbTracks.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), tag: '本地', builtin: false })
       }
-      jbFile.value = ''
-      renderJbList()
-      playJbTrack(startAt)
+      showJbHint(errMsg, false)
+      if (jbTracks.length > startAt) {
+        renderJbList()
+        playJbTrack(startAt)
+      }
     }
   }
+  if (jbPrev) jbPrev.onclick = () => playJbTrack(jbIndex < 0 ? 0 : jbIndex - 1)
   if (jbPlay) {
     jbPlay.onclick = () => {
-      if (!jbTracks.length) return jbFile?.click()
+      if (!jbTracks.length) return triggerAudioImport()
       if (jbAudio.paused) {
-        if (jbIndex < 0) playJbTrack(0)
+        if (jbIndex < 0 || !jbAudio.src) playJbTrack(0)
         else {
           if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
           jbAudio.play().then(() => {
@@ -804,13 +1100,15 @@
             if (fanApp?.setJukebox) fanApp.setJukebox({ playing: true, style: pickJbStyle() })
             if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
             renderJbList()
-          }).catch(() => {})
+          }).catch(() => {
+            if (jbStatus) jbStatus.textContent = '恢复播放失败，请重试'
+          })
         }
       } else {
         jbAudio.pause()
         jbPlay.textContent = '播放'
         if (jbStatus) jbStatus.textContent = '已暂停'
-        if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: 'singVocal' })
+        if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: jbActiveStyle, reason: 'pause' })
         renderJbList()
       }
     }
@@ -825,16 +1123,20 @@
   }
   for (const btn of document.querySelectorAll('[data-jb-style]')) {
     btn.addEventListener('click', () => {
-      jbStyleMode = btn.dataset.jbStyle || 'random'
+      const nextSt = btn.dataset.jbStyle || 'random'
+      if (nextSt !== 'random' && !jbAvailStyles.includes(nextSt)) return
+      jbStyleMode = nextSt
       for (const b of document.querySelectorAll('[data-jb-style]')) {
         b.setAttribute('aria-pressed', String(b === btn))
       }
-      if (!jbAudio.paused && fanApp?.setJukebox) {
+      if (!jbAudio.paused && jbIndex >= 0 && fanApp?.setJukebox) {
         fanApp.setJukebox({ playing: true, style: pickJbStyle() })
       }
     })
   }
+  syncJbStylesForSkin(activeSkinId)
   window.addEventListener('pagehide', () => {
+    stopJb()
     for (const t of jbTracks) if (!t.builtin && t.url.startsWith('blob:')) URL.revokeObjectURL(t.url)
   })
   if (requestAccessibility) {
@@ -849,6 +1151,7 @@
   }
   if (exitPet) {
     exitPet.addEventListener('click', () => {
+      stopJb()
       call('stopPet')
     })
   }

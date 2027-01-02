@@ -38,7 +38,7 @@
         <header id="menuHeader">
           <div class="title">
             <img src="./ui/rabbit-64.png" class="header-rabbit left" alt="" aria-hidden="true" onerror="this.hidden=true" />
-            <span class="title-center"><span>小梵桌宠</span><small>0.3.0</small></span>
+            <span class="title-center"><span>小梵桌宠</span><small>0.3.1</small></span>
             <img src="./ui/rabbit-64.png" class="header-rabbit right" alt="" aria-hidden="true" onerror="this.hidden=true" />
           </div>
           <button id="menuClose" type="button" aria-label="关闭菜单">×</button>
@@ -78,6 +78,7 @@
         <div id="menuContent">
           <div class="menu-page" data-page="interact">
             <button type="button" class="menu-row primary" data-act="toast">和我碰杯</button>
+            <button type="button" class="menu-row primary" data-act="offer" data-skin-only="goddess" hidden>✨ 丰饶赐福</button>
             <button type="button" class="menu-row" data-act="luckyCup">🎲 万魔殿幸运杯</button>
             <button type="button" class="menu-row" data-act="soberIce">🧊 递杯冰水醒酒</button>
             <button type="button" class="menu-row" data-act="point">看那边</button>
@@ -159,6 +160,7 @@
             </div>
             <div class="setting-card">
               <div class="jb-controls">
+                <button id="jbPrev" type="button" class="jb-btn">上一首</button>
                 <button id="jbPlay" type="button" class="jb-btn primary">播放</button>
                 <button id="jbNext" type="button" class="jb-btn">下一首</button>
                 <button id="jbStop" type="button" class="jb-btn">停止</button>
@@ -166,19 +168,20 @@
               <input id="jbVolume" class="jb-vol" type="range" min="0" max="100" value="70" aria-label="点歌台音量" />
               <div class="jb-styles" role="group" aria-label="演唱动作">
                 <button type="button" class="jb-style" data-jb-style="random" aria-pressed="true">随机轮换</button>
-                <button type="button" class="jb-style" data-jb-style="singVocal" aria-pressed="false">主唱 / 圣咏</button>
-                <button type="button" class="jb-style" data-jb-style="singKeys" aria-pressed="false">键盘 / 金竖琴</button>
+                <button type="button" class="jb-style" data-jb-style="singVocal" aria-pressed="false">活力主唱</button>
+                <button type="button" class="jb-style" data-jb-style="singKeys" aria-pressed="false">键盘手</button>
                 <button type="button" class="jb-style" data-jb-style="singDrums" aria-pressed="false">敲鼓打拍</button>
                 <button type="button" class="jb-style" data-jb-style="singGuitar" aria-pressed="false">吉他弹唱</button>
-                <button type="button" class="jb-style" data-jb-style="musicSway" aria-pressed="false">节拍晃动</button>
+                <button type="button" class="jb-style" data-jb-style="musicSway" aria-pressed="false">闭眼轻摇</button>
               </div>
             </div>
             <input id="jbFile" type="file" accept="audio/*" multiple hidden />
             <button id="jbImport" type="button" class="menu-row primary">＋ 导入本机歌曲（仅本次播放）</button>
+            <div id="jbImportHint" hidden></div>
             <div class="setting-card">
-              <div class="setting-label">内置原唱与本地歌单（三形态均已适配）</div>
+              <div class="setting-label">内置原唱与本地歌单（按形态自动适配动作）</div>
               <div id="jbList" class="jb-list"></div>
-              <div class="setting-note">内置原创曲由本地自训无版权限制声模演唱；导入的本机歌曲仅在本次播放，不上传不留存。</div>
+              <div class="setting-note">内置原创曲由本机离线开源模型制作，仅供个人非商业体验；导入的本机歌曲仅在本次播放，不上传不留存。</div>
             </div>
           </div>
 
