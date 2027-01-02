@@ -10,6 +10,7 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextWatcher
+import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
@@ -116,6 +117,8 @@ internal class PetChatDialog(
                 (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else if (multi)
                     InputType.TYPE_TEXT_FLAG_MULTI_LINE else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
             setSingleLine(!multi)
+            // setSingleLine replaces the transformation installed by inputType.
+            if (password) transformationMethod = PasswordTransformationMethod.getInstance()
             if (multi) maxLines = 3
             filters = arrayOf(InputFilter.LengthFilter(limit))
             isSaveEnabled = false
