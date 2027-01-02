@@ -648,6 +648,11 @@
   menuPanel.addEventListener('click', (event) => {
     const button = event.target.closest('button')
     if (!button) return
+    if (button.dataset.special === 'chat' || button.dataset.special === 'chatSettings') {
+      closeMenu()
+      call('openChat', button.dataset.special === 'chatSettings')
+      return
+    }
     if (button.dataset.special === 'home') {
       if (hiddenHome) hiddenHome.click()
       closeMenu()
@@ -1198,6 +1203,12 @@
       return
     }
     playJbTrack(startAt, !!res.error)
+  }
+
+  window.__xiaofanChatLine = (line) => {
+    if (nativeState.isOverlay || typeof line !== 'string' || !line.trim()) return
+    closeMenu()
+    fanApp?.sayCustom?.(line.trim().slice(0, 100), 'normal')
   }
 
   window.__xiaofanOpenTab = (tab) => {

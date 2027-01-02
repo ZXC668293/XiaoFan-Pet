@@ -1,6 +1,6 @@
 # Android 版（小梵桌宠·剧场）
 
-**[下载最新剧场版 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest)**　0.3.1 的安卓版本号为 `0.3.1-android.13`，构建号为 13。包名保持 `dev.xiaofan.pet.theatre`，旧剧场版可以保留数据直接安装。
+**[下载最新剧场版 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest)**　0.3.1 的安卓版本号为 `0.3.1-android.14`，构建号为 14。包名保持 `dev.xiaofan.pet.theatre`，旧剧场版可以保留数据直接安装。
 
 ## 0.3.1 主要变更
 
@@ -23,6 +23,16 @@
 
 - [v0.2.9（android.8）](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.9) 需要 Android 13 及以上，含 60 个情境、165 句日语配音。
 - **[v0.2.8（android.4）](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.8)**：剧场版首发，使用独立应用 ID `dev.xiaofan.pet.theatre`，可与 [v0.2.7（android.2）](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7) 共存，设置与权限独立。Kotlin 命名空间仍为 `dev.xiaofan.pet`。
+
+## 安卓 AI 伴聊
+
+1. 打开侧边菜单的「互动 → 和小梵聊天（AI）」。首次打开会进入配置页，也可用「设置 → AI 接口设置」。从悬浮窗点入会回到应用，密钥仅在安卓原生界面填写。
+2. 按服务商的说明填写 **HTTPS 接口地址**、**模型名称** 和 **API 密钥**。地址可填基础路径或完整的 '/chat/completions' 地址。例如服务商给出的基础地址为 https://example.org/v1，应用会向 https://example.org/v1/chat/completions 发送请求。示例域名仅用于说明。只支持兼容 OpenAI Chat Completions 的非流式文字回复。请勿在地址里填写密钥或查询参数。
+3. 默认只在本次聊天使用密钥。若勾选「在本机加密记住密钥」，会用 Android Keystore 保护密钥，绑定到这一完整接口地址。切换地址需要单独配置。可在「API 设置」清除本机接口和密钥。
+4. 点「保存并进入聊天」，确认上方接收方，输入消息再点「发送」。程序不提供账号或免费额度，网络请求可能由服务商收费。保存设置不会发送请求，取消等待也无法撤回服务已收到的消息。
+5. 发送内容包含小梵的固定角色说明、本条消息和最近六轮对话。记录只留在本次聊天内，关掉聊天即清空。「用气泡显示上一句」可主动把最近一条回复放到小梵的应用内气泡，需启用气泡。普通预录配音与聊天独立。
+
+网络请求只由原生代码在手动发送时执行，不跟随重定向。WebView 不读取密钥，不获得通用网络权限。安卓不支持 Windows 版的明文 HTTP 本机接口和资料目录分享。聊天与密钥界面启用系统防截屏。
 
 ## 窗口与菜单
 

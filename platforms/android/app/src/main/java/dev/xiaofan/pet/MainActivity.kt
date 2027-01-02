@@ -29,6 +29,7 @@ class MainActivity : Activity(), PetHost {
     private var pickingAudio = false
     private var earlyDuplicateFinish = false
     private var pendingTab: String? = null
+    private var chat: PetChatDialog? = null
     @Volatile
     private var safe = PetSafeArea()
 
@@ -80,6 +81,11 @@ class MainActivity : Activity(), PetHost {
 
     private fun flushPendingTab() {
         val tab = pendingTab ?: return
+        if (tab == "chat" || tab == "chatSettings") {
+            pendingTab = null
+            openChat(tab == "chatSettings")
+            return
+        }
         if (tab != "jukebox") {
             pendingTab = null
             return
@@ -227,7 +233,21 @@ class MainActivity : Activity(), PetHost {
         super.onPause()
     }
 
+    override fun openChat(settings: Boolean) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || chat?.isShowing == true) return@runOnUiThread
+            chat = PetChatDialog(this) { reply ->
+                if (!isDestroyed && !isFinishing) {
+                    val text = org.json.JSONObject.quote(reply)
+                    webView.evaluateJavascript("window.__xiaofanChatLine?.($text)", null)
+                }
+            }.also { it.open(settings) }
+        }
+    }
+
     override fun onDestroy() {
+        chat?.dismiss()
+        chat = null
         val clearSession = launchGuard.shouldClearSessionOnDestroy(
             instanceId = instanceId,
             isFinishing = isFinishing,

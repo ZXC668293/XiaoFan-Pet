@@ -441,13 +441,18 @@ class PetOverlayController(
         }
     }
 
-    override fun openAppForImport() {
+    override fun openAppForImport() = openMainTab("jukebox")
+
+    override fun openChat(settings: Boolean) = openMainTab(if (settings) "chatSettings" else "chat")
+
+    private fun openMainTab(tab: String) {
         mainHandler.post {
+            if (!visible) return@post
             val intent = Intent(service, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_TAB, "jukebox")
+                putExtra(MainActivity.EXTRA_OPEN_TAB, tab)
             }
             runCatching { service.startActivity(intent) }
         }
