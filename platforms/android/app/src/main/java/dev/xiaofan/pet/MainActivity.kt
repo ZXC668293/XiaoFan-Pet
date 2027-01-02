@@ -25,12 +25,21 @@ class MainActivity : Activity(), PetHost {
     fun showVersionOptions() = updates.options()
     private var firstResume = true
     private var pickingAudio = false
+    private var earlyDuplicateFinish = false
     private var pendingTab: String? = null
     @Volatile
     private var safe = PetSafeArea()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!isTaskRoot &&
+            intent?.action == Intent.ACTION_MAIN &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+        ) {
+            earlyDuplicateFinish = true
+            finish()
+            return
+        }
         ImportedAudioStore.clearAll(this)
         prefs = PetPrefs(this)
         setupWindow()
@@ -50,6 +59,7 @@ class MainActivity : Activity(), PetHost {
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        if (intent != null) setIntent(intent)
         val tab = intent?.getStringExtra(EXTRA_OPEN_TAB)
         if (!tab.isNullOrEmpty()) {
             pendingTab = tab
@@ -189,6 +199,11 @@ class MainActivity : Activity(), PetHost {
             prefs.petEnabled = true
         }
         webView.onResume()
+        if (pickingAudio) {
+            // Android always invokes onActivityResult before onResume; if still true, recover gracefully.
+            pickingAudio = false
+            deliverImportJson("""{"ok":false,"cancelled":true}""")
+        }
         if (prefs.firstRunDone) updates.check(true)
         handleReturningFromSettings()
         syncMode()
@@ -202,9 +217,9 @@ class MainActivity : Activity(), PetHost {
     }
 
     override fun onDestroy() {
-        if (isFinishing) ImportedAudioStore.clearAll(this)
+        if (isFinishing && !earlyDuplicateFinish) ImportedAudioStore.clearAll(this)
         super.onDestroy()
-        webView.destroy()
+        if (::webView.isInitialized) webView.destroy()
     }
 
     private fun deliverImportJson(json: String) {
@@ -371,7 +386,7 @@ class MainActivity : Activity(), PetHost {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
             OverlayService.stop(this)
-            finish()
+            finishAndRemoveTask()
         }
     }
 

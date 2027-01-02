@@ -392,7 +392,9 @@ class PetOverlayController(
                     prefs.useAccessibility = oldUseAccessibility
                     prefs.alwaysOnTop = oldAlwaysOnTop
                     val intent = Intent(service, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
                     }
                     runCatching { service.startActivity(intent) }
                 }
@@ -417,7 +419,9 @@ class PetOverlayController(
     override fun openAppForImport() {
         mainHandler.post {
             val intent = Intent(service, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_TAB, "jukebox")
             }
             runCatching { service.startActivity(intent) }

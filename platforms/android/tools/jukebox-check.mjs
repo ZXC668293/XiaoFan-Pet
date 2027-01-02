@@ -236,17 +236,45 @@ try {
   await page.tap('#jbStop')
   await page.waitForFunction(() => document.getElementById('jbPlay')?.textContent?.includes('播放'))
 
-  // 1d. SAF Local Import: cancel recovery -> bad format error -> valid synthetic WAV import -> plays & preserves 3 built-in songs!
+  // 1d. SAF Local Import: cancel while playing, cancel while paused, cancel while stopped,
+  //     bad format error while stopped/playing, stale hint clear on play, and valid synthetic WAV import!
+  // 1d-i: Cancel while actively playing -> status MUST restore to playing (never stuck on "正在打开系统音频选择器…")
+  await page.tap('#jbPlay')
+  await page.waitForFunction(() => document.getElementById('jbPlay')?.textContent?.includes('暂停'))
   await page.tap('#jbImport')
   assert.equal(await page.evaluate(() => window.__BRIDGE__.pickCalls), 1)
+  assert((await page.textContent('#jbStatus')).includes('正在打开系统音频选择器'))
   await page.evaluate(() => window.__xiaofanImportResult({ ok: false, cancelled: true, tracks: [], error: '' }))
-  assert((await page.textContent('#jbStatus')).includes('已取消'))
-  // Re-select after cancel works
+  assert.equal((await page.textContent('#jbStatus')).trim(), '正在演唱 · 节拍联动已开启', 'Cancel during play must restore playing status')
+  assert((await page.textContent('#jbPlay')).includes('暂停'), 'Song must keep playing after cancel')
+
+  // 1d-ii: Cancel while paused mid-song -> status restores with paused state
+  await page.waitForTimeout(350)
+  await page.tap('#jbPlay') // pause
   await page.tap('#jbImport')
   assert.equal(await page.evaluate(() => window.__BRIDGE__.pickCalls), 2)
-  // Bad format error reported clearly in #jbImportHint
+  await page.evaluate(() => window.__xiaofanImportResult({ ok: false, cancelled: true, tracks: [], error: '' }))
+  assert((await page.textContent('#jbStatus')).includes('已暂停'), 'Cancel while paused must restore paused status')
+
+  // 1d-iii: Stop -> error while stopped -> status must NOT stay stuck on "正在打开系统音频选择器…"
+  await page.tap('#jbStop')
+  await page.tap('#jbImport')
+  assert.equal(await page.evaluate(() => window.__BRIDGE__.pickCalls), 3)
   await page.evaluate(() => window.__xiaofanImportResult({ ok: false, tracks: [], error: '不支持的格式：bad.txt' }))
   assert((await page.textContent('#jbImportHint')).includes('不支持的格式'))
+  assert(!(await page.textContent('#jbStatus')).includes('正在打开系统音频选择器'), 'Error while stopped must replace opening status')
+
+  // 1d-iv: Playing after an import error must clear the stale #jbImportHint banner
+  await page.tap('#jbPlay')
+  await page.waitForFunction(() => document.getElementById('jbPlay')?.textContent?.includes('暂停'))
+  assert.equal(await page.isVisible('#jbImportHint'), false, 'Starting playback after error must clear stale import hint')
+  await page.tap('#jbStop')
+
+  // 1d-v: Cancel while stopped -> shows cancel message and allows immediate re-select
+  await page.tap('#jbImport')
+  assert.equal(await page.evaluate(() => window.__BRIDGE__.pickCalls), 4)
+  await page.evaluate(() => window.__xiaofanImportResult({ ok: false, cancelled: true, tracks: [], error: '' }))
+  assert((await page.textContent('#jbStatus')).includes('已取消'))
   // Valid synthetic WAV imported & plays while keeping all 3 built-in songs
   await page.evaluate((tok) => {
     window.__xiaofanImportResult({

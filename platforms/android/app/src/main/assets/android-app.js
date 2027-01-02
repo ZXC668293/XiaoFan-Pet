@@ -964,7 +964,29 @@
     }
   }
   loadBuiltinSongs()
-  function playJbTrack(index) {
+  function restoreJbStatus(idleMsg = '') {
+    if (!jbStatus) return
+    if (!jbAudio.paused && jbIndex >= 0 && jbAudio.src) {
+      jbStatus.textContent = '正在演唱 · 节拍联动已开启'
+      return
+    }
+    if (jbAudio.paused && jbIndex >= 0 && jbAudio.src && jbAudio.currentTime > 0 && !jbAudio.ended) {
+      jbStatus.textContent = idleMsg ? `已暂停 · ${idleMsg}` : '已暂停'
+      return
+    }
+    if (idleMsg) {
+      jbStatus.textContent = idleMsg
+      return
+    }
+    const builtinCount = jbTracks.filter((t) => t.builtin).length
+    jbStatus.textContent = builtinCount
+      ? `已内置 ${builtinCount} 首小梵原创曲，点一下即唱`
+      : jbTracks.length
+        ? '已停止播放'
+        : '导入本机音频即可跟随节拍开唱'
+  }
+  function playJbTrack(index, keepHint = false) {
+    if (!keepHint) showJbHint('')
     if (!jbTracks.length) {
       if (jbStatus) jbStatus.textContent = jbBuiltinError ? '内置歌单暂不可用，请重试或导入本机歌曲' : '请先导入本机音频文件'
       return
@@ -989,6 +1011,7 @@
     })
   }
   function stopJb() {
+    showJbHint('')
     jbAudio.pause()
     jbAudio.currentTime = 0
     if (jbBeatRaf) cancelAnimationFrame(jbBeatRaf)
@@ -1029,11 +1052,12 @@
     if (!res || typeof res !== 'object') return
     if (res.overlayNeedsApp) {
       showJbHint('悬浮窗暂不支持直接调起系统文件选择器，请回到应用内导入本机歌曲。', true)
+      restoreJbStatus()
       return
     }
     if (res.cancelled) {
       showJbHint('')
-      if (jbStatus && jbAudio.paused) jbStatus.textContent = '已取消选择，可随时再次点击导入'
+      restoreJbStatus('已取消选择，可随时再次点击导入')
       return
     }
     const items = Array.isArray(res.tracks) ? res.tracks : []
@@ -1041,6 +1065,7 @@
     else showJbHint('')
     if (!items.length) {
       if (!res.error) showJbHint('未导入有效音频，请选择 MP3/WAV/OGG/M4A/AAC/FLAC 格式。', false)
+      restoreJbStatus('导入未完成，请检查上方提示')
       return
     }
     const startAt = jbTracks.length
@@ -1049,7 +1074,7 @@
       jbTracks.push({ name: t.name || '本地歌曲', url: t.url, tag: t.tag || '本地', builtin: false })
     }
     renderJbList()
-    playJbTrack(startAt)
+    playJbTrack(startAt, !!res.error)
   }
 
   window.__xiaofanOpenTab = (tab) => {
@@ -1093,6 +1118,7 @@
       if (jbAudio.paused) {
         if (jbIndex < 0 || !jbAudio.src) playJbTrack(0)
         else {
+          showJbHint('')
           if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
           jbAudio.play().then(() => {
             jbPlay.textContent = '暂停'
