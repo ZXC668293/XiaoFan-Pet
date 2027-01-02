@@ -958,7 +958,7 @@
       tagSpan.className = 'jb-tag'
       tagSpan.textContent = jbTracks[i].tag || '本地'
       btn.append(nameSpan, tagSpan)
-      btn.onclick = () => playJbTrack(i)
+      btn.onclick = () => playJbTrack(i, false, i === jbIndex && (jbLoadFailed || !!jbAudio.error))
       jbList.appendChild(btn)
     }
   }
@@ -1002,13 +1002,24 @@
     }
   }
   loadBuiltinSongs()
+  let jbLoadFailed = false
+  let jbPlayToken = 0
+  let jbRetrySeq = 0
+  function withReloadNonce(url) {
+    jbRetrySeq++
+    return url + (url.includes('?') ? '&' : '?') + 'r=' + jbRetrySeq
+  }
   function restoreJbStatus(idleMsg = '') {
     if (!jbStatus) return
-    if (!jbAudio.paused && jbIndex >= 0 && jbAudio.src) {
+    if ((jbLoadFailed || jbAudio.error) && jbIndex >= 0 && jbTracks[jbIndex]) {
+      jbStatus.textContent = `音频加载失败（${jbTracks[jbIndex].name}），请点「播放」重试或换一首`
+      return
+    }
+    if (!jbAudio.paused && jbIndex >= 0 && jbAudio.getAttribute('src')) {
       jbStatus.textContent = '正在演唱 · 节拍联动已开启'
       return
     }
-    if (jbAudio.paused && jbIndex >= 0 && jbAudio.src && jbAudio.currentTime > 0 && !jbAudio.ended) {
+    if (jbAudio.paused && jbIndex >= 0 && jbAudio.getAttribute('src') && jbAudio.currentTime > 0 && !jbAudio.ended) {
       jbStatus.textContent = idleMsg ? `已暂停 · ${idleMsg}` : '已暂停'
       return
     }
@@ -1023,35 +1034,52 @@
         ? '已停止播放'
         : '导入本机音频即可跟随节拍开唱'
   }
-  function playJbTrack(index, keepHint = false) {
+  function playJbTrack(index, keepHint = false, forceReload = false) {
     if (!keepHint) showJbHint('')
     if (!jbTracks.length) {
       if (jbStatus) jbStatus.textContent = jbBuiltinError ? '内置歌单暂不可用，请重试或导入本机歌曲' : '请先导入本机音频文件'
       return
     }
+    const token = ++jbPlayToken
+    jbLoadFailed = false
     jbIndex = ((index % jbTracks.length) + jbTracks.length) % jbTracks.length
     const track = jbTracks[jbIndex]
-    jbAudio.src = track.url
+    const targetUrl = forceReload ? withReloadNonce(track.url) : track.url
+    jbAudio.pause()
+    jbAudio.removeAttribute('src')
+    jbAudio.load()
+    jbAudio.src = targetUrl
     syncJbVol()
     ensureJbAnalyser()
     if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
     jbAudio.play().then(() => {
+      if (token !== jbPlayToken) return
+      jbLoadFailed = false
       if (jbTitle) jbTitle.textContent = track.name
       if (jbStatus) jbStatus.textContent = '正在演唱 · 节拍联动已开启'
       if (jbPlay) jbPlay.textContent = '暂停'
       if (fanApp?.setJukebox) fanApp.setJukebox({ playing: true, style: pickJbStyle() })
       renderJbList()
       if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
-    }).catch(() => {
-      if (jbStatus) jbStatus.textContent = `音频读取或解码失败（${track.name}），请重试或更换 MP3/WAV/OGG`
+    }).catch((err) => {
+      if (token !== jbPlayToken || err?.name === 'AbortError') return
+      jbLoadFailed = true
+      jbAudio.pause()
+      if (jbTitle) jbTitle.textContent = track.name
+      if (jbStatus) jbStatus.textContent = `音频加载失败（${track.name}），请点「播放」重试或换一首`
       if (jbPlay) jbPlay.textContent = '播放'
+      if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: jbActiveStyle, reason: 'stop' })
       renderJbList()
     })
   }
   function stopJb() {
+    jbPlayToken++
+    jbLoadFailed = false
     showJbHint('')
     jbAudio.pause()
-    jbAudio.currentTime = 0
+    if (jbAudio.readyState > 0 && !jbAudio.error) {
+      try { jbAudio.currentTime = 0 } catch {}
+    }
     if (jbBeatRaf) cancelAnimationFrame(jbBeatRaf)
     jbBeatRaf = 0
     if (jbPlay) jbPlay.textContent = '播放'
@@ -1060,13 +1088,17 @@
     renderJbList()
   }
   jbAudio.addEventListener('ended', () => {
+    if (jbLoadFailed || jbAudio.error) return
     if (jbTracks.length > 1) playJbTrack(jbIndex + 1)
     else stopJb()
   })
   jbAudio.addEventListener('error', () => {
-    if (!jbAudio.src) return
+    if (!jbAudio.getAttribute('src')) return
+    jbLoadFailed = true
+    jbAudio.pause()
     const cur = jbIndex >= 0 ? jbTracks[jbIndex] : null
-    if (jbStatus) jbStatus.textContent = `音频加载失败（${cur?.name || '当前曲目'}），请重试或换一首`
+    if (jbTitle && cur?.name) jbTitle.textContent = cur.name
+    if (jbStatus) jbStatus.textContent = `音频加载失败（${cur?.name || '当前曲目'}），请点「播放」重试或换一首`
     if (jbPlay) jbPlay.textContent = '播放'
     if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: jbActiveStyle, reason: 'stop' })
     renderJbList()
@@ -1153,19 +1185,32 @@
   if (jbPlay) {
     jbPlay.onclick = () => {
       if (!jbTracks.length) return triggerAudioImport()
+      if (jbLoadFailed || jbAudio.error) {
+        playJbTrack(jbIndex < 0 ? 0 : jbIndex, false, true)
+        return
+      }
       if (jbAudio.paused) {
-        if (jbIndex < 0 || !jbAudio.src) playJbTrack(0)
+        if (jbIndex < 0 || !jbAudio.getAttribute('src')) playJbTrack(0)
+        else if (jbAudio.readyState === 0) playJbTrack(jbIndex, false, true)
         else {
+          const token = ++jbPlayToken
           showJbHint('')
           if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
           jbAudio.play().then(() => {
+            if (token !== jbPlayToken) return
+            jbLoadFailed = false
             jbPlay.textContent = '暂停'
             if (jbStatus) jbStatus.textContent = '正在演唱 · 节拍联动已开启'
             if (fanApp?.setJukebox) fanApp.setJukebox({ playing: true, style: pickJbStyle() })
             if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
             renderJbList()
-          }).catch(() => {
-            if (jbStatus) jbStatus.textContent = '恢复播放失败，请重试'
+          }).catch((err) => {
+            if (token !== jbPlayToken || err?.name === 'AbortError') return
+            jbLoadFailed = true
+            const cur = jbIndex >= 0 ? jbTracks[jbIndex] : null
+            if (jbStatus) jbStatus.textContent = `恢复播放失败（${cur?.name || '当前曲目'}），请再点「播放」重新载入`
+            if (jbPlay) jbPlay.textContent = '播放'
+            renderJbList()
           })
         }
       } else {

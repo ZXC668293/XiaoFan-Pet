@@ -60,7 +60,11 @@ fun main(args: Array<String>) {
     check(AssetPolicy.mimeForPath("imported/x.flac") == "audio/flac")
     check(AssetPolicy.mimeForPath("skins/goddess/gallery.webp") == "image/webp")
 
-    // HTTP Range parsing (206 Partial Content)
+    // HTTP Range parsing (206 Partial Content & 416 detection)
+    check(AssetPolicy.hasByteRangeHeader("bytes=0-1023"))
+    check(AssetPolicy.hasByteRangeHeader("BYTES=5000-"))
+    check(!AssetPolicy.hasByteRangeHeader(null))
+    check(!AssetPolicy.hasByteRangeHeader(""))
     check(AssetPolicy.parseRange("bytes=0-1023", 4096) == (0L to 1023L))
     check(AssetPolicy.parseRange("bytes=1024-", 4096) == (1024L to 4095L))
     check(AssetPolicy.parseRange("bytes=-512", 4096) == (3584L to 4095L))

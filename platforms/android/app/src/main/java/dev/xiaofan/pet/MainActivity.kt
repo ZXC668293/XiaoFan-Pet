@@ -17,12 +17,14 @@ class MainActivity : Activity(), PetHost {
     companion object {
         const val EXTRA_OPEN_TAB = "open_tab"
         private const val REQ_PICK_AUDIO = 4103
+        internal val launchGuard = MainActivityLaunchGuard()
     }
 
     private lateinit var prefs: PetPrefs
     private lateinit var webView: WebView
     private val updates by lazy { PetUpdates(this) }
     fun showVersionOptions() = updates.options()
+    private val instanceId = launchGuard.allocateInstanceId()
     private var firstResume = true
     private var pickingAudio = false
     private var earlyDuplicateFinish = false
@@ -32,15 +34,24 @@ class MainActivity : Activity(), PetHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!isTaskRoot &&
+        val isLauncherIntent =
             intent?.action == Intent.ACTION_MAIN &&
-            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+                intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+        if (launchGuard.shouldFinishAsDuplicate(
+                instanceId = instanceId,
+                hasSavedState = savedInstanceState != null,
+                isTaskRoot = isTaskRoot,
+                isLauncherIntent = isLauncherIntent,
+            )
         ) {
             earlyDuplicateFinish = true
             finish()
             return
         }
-        ImportedAudioStore.clearAll(this)
+        if (launchGuard.shouldClearSessionOnCreate(hasSavedState = savedInstanceState != null)) {
+            ImportedAudioStore.clearAll(this)
+        }
+        launchGuard.onAccepted(instanceId)
         prefs = PetPrefs(this)
         setupWindow()
         pendingTab = intent?.getStringExtra(EXTRA_OPEN_TAB)
@@ -217,7 +228,13 @@ class MainActivity : Activity(), PetHost {
     }
 
     override fun onDestroy() {
-        if (isFinishing && !earlyDuplicateFinish) ImportedAudioStore.clearAll(this)
+        val clearSession = launchGuard.shouldClearSessionOnDestroy(
+            instanceId = instanceId,
+            isFinishing = isFinishing,
+            earlyDuplicateFinish = earlyDuplicateFinish,
+        )
+        launchGuard.onDestroyed(instanceId)
+        if (clearSession) ImportedAudioStore.clearAll(this)
         super.onDestroy()
         if (::webView.isInitialized) webView.destroy()
     }
@@ -390,7 +407,8 @@ class MainActivity : Activity(), PetHost {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
             OverlayService.stop(this)
-            finishAndRemoveTask()
+            if (launchGuard.shouldRemoveTaskOnStop(isTaskRoot)) finishAndRemoveTask()
+            else finish()
         }
     }
 
