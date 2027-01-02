@@ -31,7 +31,7 @@ npm start
 
 ## 可选配音
 
-从仓库直接构建得到静音版，中文气泡可正常使用。获授权的本地有声构建另备 `assets/voices/manifest.json` 和 165 个 `v3_*.wav` 文件。切换构建类型时使用干净目录，无需把配音提交到仓库。运行 `npm test` 检查 60 种情境的配音与气泡对应关系，另在实包测试第一次启动静音、打开配音、改道中断、行走和回原位。详见[本地验收](0.2.9.md)。
+从仓库直接构建得到静音版，中文气泡可正常使用。获授权的本地有声构建另备 `assets/voices/manifest.json` 和 237 个 `v3_*.wav` 文件。切换构建类型时使用干净目录，无需把配音提交到仓库。运行 `npm test` 检查 101 种情境的配音与气泡对应关系，另在实包测试第一次启动静音、打开配音、改道中断、行走和回原位。早期版本见 [0.2.9 验收记录](0.2.9.md)。
 
 ## 常用命令
 
@@ -43,7 +43,7 @@ npm start
 | `npm run build:web` | 生成 `.build/web/index.html`，可在本地查看互动预览。网页中的夜景仅作演示 |
 | `npm run build` | 生成 `.build/app/`，本版静音构建含 206 项文件，完整配音构建含 371 项文件。这里只编译桌面应用，不开窗 |
 | `npm run test:desktop` | 在本机运行隐藏的 Electron 测试窗口，最后应出现 `ROAM PASS`。需要可用的桌面环境 |
-| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.2.9-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
+| `npm run pack:win` | 在 Windows x64 生成 `dist/XiaoFan-Dev-0.3.1-Win64-时间戳.zip` 和 SHA-256 文件。包含本项目许可和第三方声明，使用独立配置 |
 | `npm run start:linux` | 在 Linux X11/XWayland 启动 Electron 开发版（附加 `--ozone-platform=x11`） |
 | `npm run test:desktop:linux` | 在 Linux X11/XWayland 运行隐藏的 Electron 桌面测试，成功输出 `ROAM PASS` |
 | `npm run pack:linux` | 在 Linux x64 生成开发版 AppImage 和 deb，输出到 `dist/` |
@@ -66,7 +66,7 @@ npm start
 
 测试正式合入前的候选提交，记录测试提交哈希。覆盖 100%、125%、150% 缩放以及三种角色大小。至少检查落地、透明区穿透、提起与松手、八向移动和连续转向、碰杯成功和错过、点击指尖和取消、爱心邀请退出、关气泡后重启、睡眠唤醒、托盘找回和退出。自动化通过仅覆盖其中部分场景，未做的手工测试请明确写出。
 
-## 从 0.2.9 发行包恢复配音
+## 从同版本的发行包恢复配音
 
 源码不含合成音频。没有配音时所有桌面与移动构建均可使用，气泡照常显示。要在个人非商业用途下复验有声构建，先核对发行页的 SHA256SUMS.txt，将同版本的 Windows ZIP 解压到独立目录。使用与当前标签对应的干净源码和锁定的依赖。
 
@@ -79,7 +79,7 @@ npm run build:web
 npm run build:ios
 ~~~
 
-导入工具只读取 165 条指定的 WAV，逐个对照版本库内的 SHA-256，匹配后才写入 assets/voices 并还原 manifest.json。已有目标目录时会停止。无需账号、语音服务或签名密钥。Windows x64 在全新的输出目录运行 npm run pack:win -- --release 可生成标准文件名的 ZIP。安卓请按[平台构建说明](../platforms/android/README.md)生成未签名包。不要将签名文件或个人配置加入源码。
+导入工具只读取 237 条指定的 WAV，逐个对照版本库内的 SHA-256，匹配后才写入 assets/voices 并还原 manifest.json。已有目标目录时会停止。无需账号、语音服务或签名密钥。Windows x64 在全新的输出目录运行 npm run pack:win -- --release 可生成标准文件名的 ZIP。安卓请按[平台构建说明](../platforms/android/README.md)生成未签名包。不要将签名文件或个人配置加入源码。
 
 ### 小梵透明度回归
 
