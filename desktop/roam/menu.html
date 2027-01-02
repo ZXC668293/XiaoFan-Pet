@@ -117,6 +117,16 @@
       background-size: 800% 600%; background-repeat: no-repeat;
       background-color: rgba(255, 143, 177, 0.08);
     }
+    .pet-fade {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+      gap: 2px 9px; padding: 7px 9px 5px; border-radius: 10px;
+      color: #f8e7f3; font-size: 12.5px; background: #ffffff08;
+      border: 1px solid #ffffff15;
+    }
+    .pet-fade output { color: #ffbcd2; font-variant-numeric: tabular-nums; }
+    .pet-fade button { padding: 3px 9px; min-height: 25px; font-size: 11.5px; }
+    .pet-fade input { grid-column: 1 / -1; width: 100%; margin: 0; height: 24px; accent-color: #ff9aba; cursor: pointer; }
+    .pet-fade input:focus-visible { outline: 2px solid #ffc1de; outline-offset: 1px; }
     .stack { display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; }
     .row-btn {
       display: flex; justify-content: space-between; align-items: center;

@@ -21,6 +21,7 @@ object PetState {
             .put("isOverlay", isOverlay)
             .put("compactOverlay", isOverlay && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
             .put("scale", prefs.scale.toDouble())
+            .put("petTransparency", prefs.petTransparency)
             .put("alwaysOnTop", prefs.alwaysOnTop)
             .put("dialogues", prefs.dialogues)
             .put("voiceEnabled", prefs.voiceEnabled)

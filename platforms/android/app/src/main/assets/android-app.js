@@ -26,6 +26,9 @@
   const categoryTabs = document.getElementById('categoryTabs')
   const menuContent = document.getElementById('menuContent')
   const pickHint = document.getElementById('pickHint')
+  const fadeRange = document.getElementById('petTransparency')
+  const fadeValue = document.getElementById('fadeValue')
+  const fadePreview = document.getElementById('fadePreview')
   const sizeRange = document.getElementById('sizeRange')
   const sizeValue = document.getElementById('sizeValue')
   const sizeDown = document.getElementById('sizeDown')
@@ -56,6 +59,7 @@
     isOverlay: overlayPage,
     compactOverlay: false,
     scale: 1,
+    petTransparency: 0,
     alwaysOnTop: true,
     dialogues: true,
     voiceEnabled: false,
@@ -151,7 +155,29 @@
     button.textContent = value ? labels[0] : labels[1]
   }
 
+  function applyPetTransparency() {
+    const raw = nativeState.petTransparency
+    const percent = Number.isInteger(raw) && raw >= 0 && raw <= 80 ? raw : 0
+    fanApp?.setPetTransparency?.(percent)
+    if (!fadeRange) return
+    if (fadeRange.valueAsNumber !== percent) fadeRange.value = String(percent)
+    fadeRange.setAttribute('aria-valuetext', percent + '%')
+    fadeValue.textContent = percent + '%'
+    fadePreview.style.opacity = String((100 - percent) / 100)
+  }
+
+  function refreshFadeSample() {
+    if (!fadePreview || currentCategory !== 'settings') return
+    const canvas = document.getElementById('fan')
+    const ctx = fadePreview.getContext('2d')
+    if (!ctx || !canvas?.width || !canvas.height) return
+    ctx.clearRect(0, 0, fadePreview.width, fadePreview.height)
+    ctx.drawImage(canvas, 0, 0, fadePreview.width, fadePreview.height)
+  }
+
   function refreshSettingsUi() {
+    applyPetTransparency()
+    refreshFadeSample()
     const percent = Math.round(nativeState.scale * 100)
     if (sizeRange && document.activeElement !== sizeRange) sizeRange.value = String(percent)
     if (sizeValue) sizeValue.textContent = percent + '%'
@@ -467,7 +493,10 @@
     updateToggle(voiceToggle, enabled, ['已开启', '已关闭'])
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) nativeState = readState()
+    if (!document.hidden) {
+      nativeState = readState()
+      applyPetTransparency()
+    }
     applyVoice()
   })
 
@@ -624,6 +653,15 @@
     }
     if (button.dataset.act || button.dataset.mode) closeMenu()
   })
+
+  function changePetTransparency(value) {
+    if (!Number.isInteger(value) || value < 0 || value > 80) return
+    nativeState.petTransparency = value
+    applyPetTransparency()
+    call('setPetTransparency', value)
+  }
+  fadeRange?.addEventListener('input', () => changePetTransparency(fadeRange.valueAsNumber))
+  document.getElementById('fadeReset')?.addEventListener('click', () => changePetTransparency(0))
 
   if (sizeRange) {
     sizeRange.addEventListener('input', () => {

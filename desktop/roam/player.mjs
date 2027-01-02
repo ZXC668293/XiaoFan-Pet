@@ -24,6 +24,15 @@ const native = window.roam
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const stage = document.querySelector('#stage')
 const pet = document.getElementById('fan')
+
+// Apply to the character canvas only. Bubbles, menu controls and hit masks
+// live outside it. Keep the action transition from overriding a faded pet.
+function setPetTransparency(percent) {
+  if (!Number.isFinite(percent)) return
+  const fade = Math.max(0, Math.min(80, Math.round(percent)))
+  if (fade) pet.style.setProperty('opacity', String((100 - fade) / 100), 'important')
+  else pet.style.removeProperty('opacity')
+}
 // Performance: never request willReadFrequently — hit-testing uses precomputed
 // bitmasks, never getImageData, so keeping the canvas GPU/compositor-friendly avoids stalls.
 const host = pet.getContext('2d')
@@ -1567,6 +1576,7 @@ function configure(d) {
     react = d.settings.react
     speech.select(d.settings.bank)
     speech.level(d.settings.volume)
+    setPetTransparency(d.settings.petTransparency)
     bubble.enable(d.settings.dialogues)
     if (d.settings.shortIdle !== undefined) shortIdleEnabled = !!d.settings.shortIdle
     if (d.settings.neglectSleep !== undefined) neglectSleepEnabled = !!d.settings.neglectSleep
@@ -2000,6 +2010,7 @@ if (native) {
     if (key === 'answer') answer(p)
     if (key === 'bank') speech.select(p)
     if (key === 'level') speech.level(p)
+    if (key === 'petTransparency') setPetTransparency(p)
     if (key === 'react') {
       react = !!p
       clearTimeout(hoverTimer)
@@ -2202,6 +2213,7 @@ if (native) {
     hasVoice: __VOICED__,
     banks: Object.keys(__VOICE_SET__),
     setBank: (v) => speech.select(v),
+    setPetTransparency,
     setVoice: (v) => speech.level(v ? 65 : 0),
     setDialogues: (v) => bubble.enable(!!v),
     setShortIdle: (v) => {

@@ -404,6 +404,41 @@ body.menu-open #menuHandle {
   align-items: center;
   gap: 14px;
 }
+/* Leave the menu, bubble and overlay window alpha unchanged. */
+.pet-fade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fade-controls { flex: 1; min-width: 0; }
+.fade-controls .setting-row { gap: 4px; flex-wrap: wrap; }
+.fade-sample {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #ffffff1c;
+  background: linear-gradient(135deg, #593f63, #2c223d);
+}
+#fadePreview { width: 100%; height: 100%; display: block; }
+#fadeValue { display: inline-block; min-width: 3ch; font-variant-numeric: tabular-nums; }
+#fadeReset {
+  border-radius: 15px;
+  border: 1px solid #ffbcd26b;
+  background: #ffbcd219;
+  color: #ffe8f2;
+  font: 12px/1.3 system-ui, sans-serif;
+  padding: 7px 10px;
+  min-height: 32px;
+}
+#petTransparency { width: 100%; touch-action: pan-y; }
+@media (max-width: 340px) {
+  .pet-fade { gap: 6px; }
+  .fade-sample { width: 44px; height: 44px; }
+  #fadeReset { font-size: 11px; padding: 6px; }
+}
+#petTransparency,
 #sizeRange {
   flex: 1;
   min-width: 0;

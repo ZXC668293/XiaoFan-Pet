@@ -266,6 +266,10 @@ class MainActivity : Activity(), PetHost {
 
     override fun safeAreaJson(): String = PetState.safeAreaJson(safe)
 
+    override fun setPetTransparency(percent: Int) {
+        prefs.petTransparency = percent
+    }
+
     override fun setScale(scale: Float) {
         prefs.scale = scale
     }

@@ -89,6 +89,8 @@ const updates = { auto: false, last: 0 }
 let updateItems = () => []
 const banks = Object.keys(__VOICE_SET__)
 let bank = banks[0]
+let petTransparency = 0
+let transparencySave
 let volume = 0,
   dialogues = true,
   react = true,
@@ -107,6 +109,8 @@ let volume = 0,
 
 if (!selftest) {
   if ([192, 254, 344].includes(savedPrefs.w)) w = savedPrefs.w
+  if (Number.isInteger(savedPrefs.petTransparency) && savedPrefs.petTransparency >= 0 && savedPrefs.petTransparency <= 80)
+    petTransparency = savedPrefs.petTransparency
   if (['off', 'free', 'rail'].includes(savedPrefs.mode)) mode = savedPrefs.mode
   if ([0, 35, 65, 100].includes(savedPrefs.voiceVolume)) volume = savedPrefs.voiceVolume
   if (banks.includes(savedPrefs.bank)) bank = savedPrefs.bank
@@ -169,6 +173,7 @@ function remember() {
         w,
         bank,
         voiceVolume: volume,
+        petTransparency,
         autoCheck: updates.auto,
         lastCheck: updates.last,
         dialogues,
@@ -558,6 +563,15 @@ function ensureJukeboxWindow(showWindow = true) {
 // ---- Custom Obsidian-Sakura HTML Context Menu ----
 let menuWin = null
 
+function changePetTransparency(value) {
+  if (!Number.isInteger(value) || value < 0 || value > 80 || value === petTransparency) return
+  petTransparency = value
+  send('petTransparency', value)
+  // Continuous preview via IPC, one preferences write after the drag.
+  clearTimeout(transparencySave)
+  transparencySave = setTimeout(remember, 180)
+}
+
 function buildMenuState() {
   syncDrinkDate()
   const sk = currentSkin()
@@ -587,6 +601,7 @@ function buildMenuState() {
     jukeboxPlaying,
     w,
     voiced: __VOICED__,
+    petTransparency,
     volume,
     mode,
     dialogues,
@@ -1000,6 +1015,15 @@ function menu() {
         },
       })),
     },
+    {
+      label: '小梵透明度 · ' + petTransparency + '%',
+      submenu: [0, 20, 40, 60, 80].map((value) => ({
+        label: value === 0 ? '0% · 默认' : value + '%',
+        type: 'radio',
+        checked: petTransparency === value,
+        click: () => changePetTransparency(value),
+      })),
+    },
     { label: '回到主屏中央', click: recall },
     ...updateItems(),
     { label: drinkCount >= 3 ? '再陪我一分钟嘛 ♥（退出）' : '退出小梵', click: requestQuit },
@@ -1121,6 +1145,7 @@ function configure(arrive = false) {
       react: react && !selftest,
       bank,
       volume,
+      petTransparency,
       dialogues,
       shortIdle: shortIdle && !selftest,
       neglectSleep: neglectSleep && !selftest,
@@ -1305,6 +1330,8 @@ app.whenReady().then(async () => {
   ipcMain.on('menu-cmd', (e, payload) => {
     if (!menuWin || e.sender !== menuWin.webContents || !payload || typeof payload !== 'object') return
     const { cmd, arg } = payload
+    // Do not rebuild or hide the menu under an active slider.
+    if (cmd === 'petTransparency') return changePetTransparency(arg)
     const keepOpen = cmd === 'toggle' && arg !== 'classicMenu'
     if (!keepOpen) closeHtmlMenu()
     if (cmd === 'act' && typeof arg === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(arg)) {
@@ -1630,6 +1657,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   quitting = true
+  clearTimeout(transparencySave)
   windowHideGroup?.reset()
   fsWatcher?.stop()
   if (waylandFallback || label !== '落地问候') remember()

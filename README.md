@@ -1,10 +1,10 @@
 # 小梵桌宠 · 小梵剧场
 
-> **当前发布状态说明**：GitHub 公开最新正式版仍为 **[v0.2.9](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.9)**（[下载 Windows x64](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.9/XiaoFan-0.2.9-Win64.zip) · [下载 Android 0.2.9](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.9/XiaoFan-0.2.9-android.8.apk) · [0.2.9 校验文件](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.9/SHA256SUMS.txt) · [历史发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases)）。下文 `0.3.1`（安卓构建号 `10`）为**本地开发修订候选版**，暂未在 GitHub Releases 发布安装包，请勿把尚未发布的版本直链当作可下载入口。
+**[下载 Windows 和 Android 版](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest)　·　[iPhone 口袋剧场在线体验](https://zxc668293.github.io/XiaoFan-Pet/)　·　[历史版本](https://github.com/ZXC668293/XiaoFan-Pet/releases)　·　[更新记录](CHANGELOG.md)**
 
-## 0.3.1 候选版（本地修订中，待复测验收）
+## 小梵桌宠 0.3.1
 
-**[公开正式版 v0.2.9](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.9)　·　[iPhone 口袋剧场在线体验](https://zxc668293.github.io/XiaoFan-Pet/)　·　[历史版本列表](https://github.com/ZXC668293/XiaoFan-Pet/releases)　·　[本地修订说明](CHANGELOG.md)**
+**自己调小梵的透明度。** Windows 右键打开「设置与偏好」，安卓点侧边菜单的「设置」。在桌宠大小下方拖动滑块，越往右小梵越淡。0% 保持原有外观，最高 80%，点「恢复默认」就能还原。菜单、气泡和点歌台照常清晰。换装和重启后保留设置。
 
 - **待机与开屏退场**：新增短待机随机玩耍（三形态独立动作池）、15 分钟无互动自动入睡、睡梦中头顶三只发光粉色小酒杯 3D 环绕旋转（三形态校准头顶锚点）、开屏从天而降说「你好」与分时段问候、以及平滑挥手退场动画。
 - **三形态深度换装、8 向自由行走与社区 MOD 扩展**：保留默认「Q版·小梵」，扩充「原版·原作服装」（40 段原作酒馆微醺动作，含 8 向自由行走、酒诡倒扣杯、万魔殿金钥、仰头小酌、微醺摇晃、叉腰吃醋、眨眼暗号、享受摸头、举杯比耶与驻唱主唱）与「丰饶女神」（纯白无骨羽翼、无恶魔龙尾、白玫瑰遮左眼，41 段圣洁动作，含 8 向圣洁浮游、古希腊金竖琴、圣咏主唱、丰饶赐福、捧星赐愿、描绘星轨、羽翼怀抱、轻抿甘露与垂首受抚）。Windows 与 Android 菜单按当前形态同步更新动作名、缩略图（`skins/*/gallery.webp`）与点歌台风格，隐藏无对应表演的选项并过滤随机轮换，切回 Q 版后完整恢复。支持热加载 `skins/` 目录自定义换装，详见 [社区换装与资料扩展指南](docs/skins-modding.md)。
@@ -13,12 +13,12 @@
 - **原作酒单幸运杯、237 句 3 号配音与防裁切气泡**：累计 41 个精选图鉴动作、101 种情境、237 句中文台词与日语 3 号配音（语音首次默认关闭，按需开启）；「🎲 万魔殿幸运杯」对接《酒鬼女神的酒诡》原作 8 款酒水（路西法苦艾酒、阿斯莫德杏仁酒、贝尔芬格蜂蜜酒、玛门君度、别西卜波本、撒旦伏特加、9 度地狱生命之水、-3 度醒酒水），并优化多行气泡防裁切。
 - **一键隐身与各平台真实范围**：
   - **Windows x64**：新增「🧊 递杯冰水醒酒」、高速抛掷回弹与头晕星星、定时讨酒小剧场、可选系统音乐跟拍摇摆；全屏防打扰快捷键 `Ctrl+Shift+H`（已移除启动时的全屏 PowerShell 轮询，并检测快捷键占用）可同时隐藏桌宠、菜单、聊天框与点歌台，恢复时仅按不抢焦点方式还原此前可见且仍存在的窗口。
-  - **Android 剧场版**：最低系统要求已降至 **Android 8.0（API 26）**，目标版本为 **Android 15（targetSdk 35）**。历史实机已测 **Android 15**（0.2.7–0.2.8 应用内与无障碍穿透）及 **Android 17**（0.2.9 构建 8 → 0.3.0 构建 9 同签升级与应用内复测）；**Android 8.0–14 真机与 0.3.1 新特性仍待真机实测**。详见 [Android 说明](platforms/android/README.md)。
+  - **Android 剧场版**　最低要求为 Android 8.0（API 26）。实际兼容情况与权限说明见 [Android 使用指南](platforms/android/README.md)。
   - **iPhone 口袋剧场（体验版）**：提供 [Safari 在线两步添主屏体验页](https://zxc668293.github.io/XiaoFan-Pet/) 与 [Scriptable 离线脚本](platforms/ios/README.md)（非系统桌面悬浮，含 40 动作、40 语音、3 只发光粉色小酒杯 SVG 与暂停续播），**尚待 iPhone 真机实测**。
   - **Linux 适配（仅源码）**：[Linux 适配](platforms/linux/README.md) 保留在源码中供开发者自行构建，**本轮不作为已发布安装包对外宣传**。
 - **健康提示**：桌宠中的饮酒与碰杯仅为角色设定，**未成年人请勿饮酒**。
 
-## 当前公开正式版 · v0.2.9
+## 历史下载 · v0.2.9
 
 **[下载 Windows x64 (0.2.9)](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.9/XiaoFan-0.2.9-Win64.zip)　·　[下载 Android (0.2.9 / API 33+)](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.9/XiaoFan-0.2.9-android.8.apk)　·　[0.2.9 校验文件](https://github.com/ZXC668293/XiaoFan-Pet/releases/download/v0.2.9/SHA256SUMS.txt)　·　[历史版本](https://github.com/ZXC668293/XiaoFan-Pet/releases)**
 
@@ -34,15 +34,15 @@
 
 ## 手机上怎么玩（Android）
 
-1. 当前公开正式安装包请前往 [GitHub 发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases) 获取最新已发布 APK（当前公开为 v0.2.9，需 Android 13 及以上；0.3.1 候选版已将最低要求降至 **Android 8.0 / API 26**，待复测验收后另行发布）。正式剧场版沿用 `dev.xiaofan.pet.theatre` 应用 ID 与同一发布签名，已安装 0.2.8 / 0.2.9 剧场版时可保留数据原地更新。
+1. 在 [GitHub 发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest) 的附件中下载后缀为 `.apk` 的剧场版。0.3.1 对应 `XiaoFan-0.3.1-android.11.apk`，最低 Android 8.0。已有剧场版可以保留数据直接安装更新。
 2. 打开「菜单 → 动作 / 点歌 / 设置」可体验三形态换装、内置歌单与本机单次导入歌曲、幸运杯与全动作；只在应用里玩可选「其他方式 → 仅在应用内」。
-3. 想让小梵陪你切换应用，打开侧边菜单里的「设置」：普通悬浮需要允许「显示在其他应用上层」（Android 12+ 略微透明以配合系统穿透要求）；无障碍悬浮需要主动开启「小梵桌宠·剧场悬浮服务」，角色保持不透明。任选一种即可；只想在应用里见到她可关闭「始终悬浮在最上层」。想结束使用，选择「退出桌宠」。
+3. 在「设置」选择普通悬浮或无障碍悬浮。普通悬浮需要允许「显示在其他应用上层」，可能比应用内稍淡。无障碍悬浮需要你主动开启「小梵桌宠·剧场悬浮服务」。只在应用里玩可关闭「始终悬浮在最上层」。要退出时点「退出桌宠」。
 
 剧场版与[旧版安卓桌宠（0.2.7）](https://github.com/ZXC668293/XiaoFan-Pet/releases/tag/v0.2.7)的设置和权限相互独立。更多系统要求、权限边界与实机测试记录见 [Android 版说明](platforms/android/README.md)。
 
 ## 在 Windows 上第一次见面
 
-1. 前往 [GitHub 发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases) 下载最新公开正式版 Windows 压缩包（当前公开为 `XiaoFan-0.2.9-Win64.zip`，跳过自动生成的 Source code 压缩包；0.3.1 候选版暂仅限本地构建验收）。
+1. 在 [GitHub 发行页](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest) 选择文件名以 `-Win64.zip` 结尾的附件。0.3.1 对应 `XiaoFan-0.3.1-Win64.zip`。页面里的 Source code 是开发用的源码。
 2. 升级时先退出旧版。**完整解压到新文件夹**，打开解压后的文件夹，双击 **`小梵桌宠.exe`**（开发包为 `小梵桌宠-Dev.exe`）。请把同目录的文件留在一起。
 3. 等小梵站稳，点杯子、摸头，或者右键打开双黑兔菜单。想把她挪开，按住拖动，松手就能放下。
 
@@ -65,7 +65,7 @@ Windows 程序未签名，下载正式版后请用同发行页附带的 `SHA256S
 | 万魔殿幸运杯 | 在菜单点「🎲 万魔殿幸运杯」，从原作 8 款经典饮品中随机抽取互动。 |
 | 明天见 | 在「更多动作」里选「明天见 / 圣光挥手」。 |
 
-0.3.1 候选版内置 **101 种情境、237 句中文短句**（有声包同步配套 237 句 3 号日语配音，默认关闭）。气泡会跟着她走，自动避让窗口边缘防裁切，几秒后消失、不挡鼠标。右键取消「显示对话气泡」就能安静陪伴，下次启动也会记住。
+0.3.1 内置 **101 种情境、237 句中文短句**（有声包同步配套 237 句 3 号日语配音，默认关闭）。气泡会跟着她走，自动避让窗口边缘防裁切，几秒后消失、不挡鼠标。右键取消「显示对话气泡」就能安静陪伴，下次启动也会记住。
 
 ## 还有这些小秘密
 

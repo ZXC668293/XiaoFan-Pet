@@ -50,7 +50,7 @@ npm start
 | `npm run pack:linux:plasmoid` | 在 Linux 生成开发版 `.plasmoid`，包含播放器资源与输入蒙版/Layer Shell 插件 |
 | `npm run roam:test` | 串行执行基础测试和桌面测试 |
 
-维护者发布 Windows 时，在已核对的提交上执行 `npm run pack:win -- --release`。正式产物使用独立的 `.build/release` 目录和固定文件名 `dist/XiaoFan-0.2.9-Win64.zip`，保留 v0.2.7 的 `xiaofan-nocturne` 设置。已有同名文件时打包会停止。解压后用 `小梵桌宠.exe --roam-check` 复核实包，再核对清单。构建本身不会上传文件或创建标签。
+维护者发布 Windows 时，在已核对的提交上执行 `npm run pack:win -- --release`。正式产物使用独立的 `.build/release` 目录和固定文件名 `dist/XiaoFan-0.3.1-Win64.zip`，保留 v0.2.7 的 `xiaofan-nocturne` 设置。已有同名文件时打包会停止。解压后用 `小梵桌宠.exe --roam-check` 复核实包，再核对清单。构建本身不会上传文件或创建标签。
 
 开发包由本地 Electron 运行时、重新编译的源码和经过校验的资源生成。应用图标、版本标识、输出时间戳和设置路径与公开发布包存在差异，请勿将自行编译的包标成项目维护者发布的正式版。参见[代码许可及素材说明](../COPYRIGHT.md)。
 
@@ -80,3 +80,7 @@ npm run build:ios
 ~~~
 
 导入工具只读取 165 条指定的 WAV，逐个对照版本库内的 SHA-256，匹配后才写入 assets/voices 并还原 manifest.json。已有目标目录时会停止。无需账号、语音服务或签名密钥。Windows x64 在全新的输出目录运行 npm run pack:win -- --release 可生成标准文件名的 ZIP。安卓请按[平台构建说明](../platforms/android/README.md)生成未签名包。不要将签名文件或个人配置加入源码。
+
+### 小梵透明度回归
+
+执行 `npm run build:web`，再执行 `node tools/transparency-check.mjs "<本机 Chrome 或 Edge 的可执行文件路径>"`。也可以在最后传入解压 APK 的 assets 目录。脚本检查应用内和悬浮两种布局、比例、恢复默认及非法值回退。发布前还应在 Windows 及安卓真机上检查换装、走动、前后台和重启。

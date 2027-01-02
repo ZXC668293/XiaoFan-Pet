@@ -322,6 +322,10 @@ class PetOverlayController(
 
     override fun safeAreaJson(): String = PetState.safeAreaJson(safe)
 
+    override fun setPetTransparency(percent: Int) {
+        prefs.petTransparency = percent
+    }
+
     override fun setScale(scale: Float) {
         prefs.scale = scale
         if (!supportsTouchRegion) mainHandler.post { applyCompactBounds(force = true) }

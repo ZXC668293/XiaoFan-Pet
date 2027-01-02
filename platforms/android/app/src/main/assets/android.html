@@ -224,6 +224,19 @@
               <div class="setting-note">默认使用较小尺寸，最大不超过屏幕安全区域的 80%。</div>
             </div>
 
+            <div class="setting-card pet-fade">
+              <div class="fade-sample" aria-hidden="true">
+                <canvas id="fadePreview" width="144" height="144"></canvas>
+              </div>
+              <div class="fade-controls">
+                <div class="setting-row">
+                  <label for="petTransparency" class="setting-label">小梵透明度<small id="fadeValue">0%</small></label>
+                  <button type="button" id="fadeReset" aria-label="恢复小梵默认透明度">恢复默认</button>
+                </div>
+                <input id="petTransparency" type="range" min="0" max="80" step="1" value="0" aria-label="小梵透明度" />
+              </div>
+            </div>
+
             <div class="setting-card">
               <div class="setting-row">
                 <div>

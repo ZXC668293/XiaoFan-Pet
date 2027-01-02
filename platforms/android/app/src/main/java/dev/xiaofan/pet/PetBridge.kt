@@ -6,6 +6,7 @@ interface PetHost {
     fun stateJson(): String
     fun safeAreaJson(): String
     fun setScale(scale: Float)
+    fun setPetTransparency(percent: Int)
     fun setAlwaysOnTop(enabled: Boolean)
     fun setDialogues(enabled: Boolean)
     fun setVoiceEnabled(enabled: Boolean)
@@ -36,6 +37,11 @@ class PetBridge(private val host: PetHost) {
 
     @JavascriptInterface
     fun safeArea(): String = host.safeAreaJson()
+
+    @JavascriptInterface
+    fun setPetTransparency(percent: Int) {
+        if (percent in 0..80) host.setPetTransparency(percent)
+    }
 
     @JavascriptInterface
     fun setScale(scale: Float) {

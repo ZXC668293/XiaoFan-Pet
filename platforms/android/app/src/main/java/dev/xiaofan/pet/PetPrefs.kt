@@ -10,6 +10,12 @@ class PetPrefs(context: Context) {
         get() = prefs.getFloat(KEY_SCALE, 1f).coerceIn(0.6f, 1.8f)
         set(value) = prefs.edit().putFloat(KEY_SCALE, value.coerceIn(0.6f, 1.8f)).apply()
 
+    var petTransparency: Int
+        get() = prefs.getInt(KEY_PET_TRANSPARENCY, 0).takeIf { it in 0..80 } ?: 0
+        set(value) {
+            if (value in 0..80) prefs.edit().putInt(KEY_PET_TRANSPARENCY, value).apply()
+        }
+
     var alwaysOnTop: Boolean
         get() = prefs.getBoolean(KEY_ALWAYS_ON_TOP, true)
         set(value) = prefs.edit().putBoolean(KEY_ALWAYS_ON_TOP, value).apply()
@@ -69,6 +75,7 @@ class PetPrefs(context: Context) {
     companion object {
         const val FILE_NAME = "xiaofan-pet"
         const val KEY_SCALE = "scale"
+        private const val KEY_PET_TRANSPARENCY = "pet_transparency"
         const val KEY_ALWAYS_ON_TOP = "always_on_top"
         const val KEY_PET_ENABLED = "pet_enabled"
         const val KEY_USE_ACCESSIBILITY = "use_accessibility"

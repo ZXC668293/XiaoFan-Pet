@@ -33,6 +33,37 @@ function makeButton(label, onClick, opts = {}) {
   return b
 }
 
+function makeTransparencyControl(initial) {
+  const box = document.createElement('div')
+  box.className = 'pet-fade'
+  const label = document.createElement('label')
+  label.htmlFor = 'petTransparency'
+  label.append('小梵透明度')
+  const percent = document.createElement('output')
+  percent.setAttribute('for', label.htmlFor)
+  const range = document.createElement('input')
+  range.type = 'range'
+  range.id = label.htmlFor
+  range.min = '0'
+  range.max = '80'
+  range.step = '1'
+  const preview = (save) => {
+    percent.textContent = range.value + '%'
+    range.setAttribute('aria-valuetext', percent.textContent)
+    if (save) send('petTransparency', range.valueAsNumber)
+  }
+  range.value = String(initial ?? 0)
+  range.oninput = () => preview(true)
+  const reset = makeButton('恢复默认', () => {
+    range.value = '0'
+    preview(true)
+  })
+  reset.setAttribute('aria-label', '恢复小梵默认透明度')
+  box.append(label, percent, reset, range)
+  preview(false)
+  return box
+}
+
 function makeToggle(label, checked, onClick) {
   const b = document.createElement('button')
   b.className = 'row-btn' + (checked ? ' active' : '')
@@ -251,7 +282,7 @@ function render(st) {
   ]) {
     sizeGrid.append(makeButton(label, () => send('size', n), { active: st.w === n }))
   }
-  setStack.append(sizeGrid)
+  setStack.append(sizeGrid, makeTransparencyControl(st.petTransparency))
 
   if (st.voiced) {
     const volGrid = document.createElement('div')
