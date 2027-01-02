@@ -26,10 +26,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.Locale
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 object ImportedAudioStore {
-    private const val DIR_NAME = "imported_audio"
+    private const val SESSION_DIR_NAME = "imported_audio_session"
+    private const val LEGACY_CACHE_DIR_NAME = "imported_audio"
     private const val MAX_FILE_BYTES = 50L * 1024L * 1024L // 50 MiB per file
     private const val MAX_TOTAL_BYTES = 150L * 1024L * 1024L // 150 MiB per session
     private const val MAX_FILES_PER_PICK = 12
@@ -51,29 +51,25 @@ object ImportedAudioStore {
         "audio/opus" to "opus",
         "audio/webm" to "webm",
     )
-    private val tokenPattern = Regex("^[a-f0-9-]+\\.(?:mp3|wav|ogg|m4a|aac|flac|opus|webm)$")
-    private val files = ConcurrentHashMap<String, File>()
+    private val store = SessionFileStore(MAX_FILE_BYTES, MAX_TOTAL_BYTES)
 
-    fun getFile(token: String): File? {
-        if (!tokenPattern.matches(token)) return null
-        val f = files[token] ?: return null
-        return if (f.isFile && f.canRead()) f else null
-    }
+    // Store active session temp files under app-private filesDir (immune to Android background
+    // cacheDir eviction while paused/in overlay), and still clean them up on exit/cold start.
+    private fun sessionDir(context: Context): File = File(context.applicationContext.filesDir, SESSION_DIR_NAME)
+    private fun legacyCacheDir(context: Context): File = File(context.applicationContext.cacheDir, LEGACY_CACHE_DIR_NAME)
+
+    fun getFile(token: String): File? = store.getFile(token)
 
     fun clearAll(context: Context) {
-        files.clear()
-        val dir = File(context.applicationContext.cacheDir, DIR_NAME)
-        runCatching {
-            if (dir.exists()) dir.deleteRecursively()
-        }
+        store.clearAll(sessionDir(context), legacyCacheDir(context))
     }
 
     fun importUris(context: Context, uris: List<Uri>): String {
         val appCtx = context.applicationContext
-        val dir = File(appCtx.cacheDir, DIR_NAME)
+        val dir = sessionDir(appCtx)
         if (!dir.exists()) dir.mkdirs()
 
-        var totalBytes = files.values.sumOf { if (it.isFile) it.length() else 0L }
+        var totalBytes = store.totalActiveBytes()
         val added = JSONArray()
         val errors = mutableListOf<String>()
 
@@ -117,12 +113,12 @@ object ImportedAudioStore {
             }
 
             val token = "${UUID.randomUUID()}.$ext"
-            val dst = File(dir, token)
+            val tmp = File(dir, "$token.tmp")
             var copied = 0L
             var tooLarge = false
             val ok = try {
                 appCtx.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(dst).use { output ->
+                    FileOutputStream(tmp).use { output ->
                         val buf = ByteArray(32768)
                         while (true) {
                             val n = input.read(buf)
@@ -134,14 +130,21 @@ object ImportedAudioStore {
                             }
                             output.write(buf, 0, n)
                         }
+                        output.flush()
                     }
                 } != null
             } catch (_: Exception) {
                 false
             }
 
-            if (!ok || tooLarge || copied <= 0L) {
-                runCatching { dst.delete() }
+            val registered = if (ok && !tooLarge && copied > 0L) {
+                store.registerAtomically(dir, token, tmp)
+            } else {
+                runCatching { tmp.delete() }
+                null
+            }
+
+            if (registered == null) {
                 errors.add(
                     if (tooLarge) "文件超过大小上限：${displayName.ifEmpty { "所选音频" }}"
                     else "无法读取音频：${displayName.ifEmpty { "所选音频" }}",
@@ -150,7 +153,6 @@ object ImportedAudioStore {
             }
 
             totalBytes += copied
-            files[token] = dst
             val cleanTitle = displayName
                 .ifEmpty { "本地歌曲" }
                 .replace(Regex("\\.[^.]+$"), "")
@@ -306,7 +308,18 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
     private fun serveFile(file: File, mime: String, rangeHeader: String?): WebResourceResponse {
         val total = file.length()
         if (total <= 0L) return notFound()
+        val wantsRange = AssetPolicy.hasByteRangeHeader(rangeHeader)
         val range = parseRange(rangeHeader, total)
+        if (wantsRange && range == null) {
+            return WebResourceResponse(
+                "text/plain",
+                "utf-8",
+                416,
+                "Range Not Satisfiable",
+                hashMapOf("Content-Range" to "bytes */$total", "Cache-Control" to "no-store"),
+                ByteArrayInputStream(ByteArray(0)),
+            )
+        }
         val start = range?.first ?: 0L
         val end = range?.second ?: (total - 1)
         if (end < start) {
@@ -315,17 +328,19 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
                 "utf-8",
                 416,
                 "Range Not Satisfiable",
-                hashMapOf("Content-Range" to "bytes */$total"),
+                hashMapOf("Content-Range" to "bytes */$total", "Cache-Control" to "no-store"),
                 ByteArrayInputStream(ByteArray(0)),
             )
         }
         val length = end - start + 1
         val input = try {
-            FileInputStream(file)
+            FileInputStream(file).also {
+                if (start > 0L) it.channel.position(start)
+            }
         } catch (_: IOException) {
             return notFound()
         }
-        val stream = BoundedAssetInputStream(input, start, length, null)
+        val stream = BoundedAssetInputStream(input, 0L, length, null)
         val headers = hashMapOf(
             "Cache-Control" to "no-store",
             "Accept-Ranges" to "bytes",
@@ -344,11 +359,23 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
         rangeHeader: String?,
     ): WebResourceResponse {
         val total = afd.length
+        val wantsRange = AssetPolicy.hasByteRangeHeader(rangeHeader)
         val range = parseRange(rangeHeader, total)
+        if (total <= 0 || (wantsRange && range == null)) {
+            afd.close()
+            return WebResourceResponse(
+                "text/plain",
+                "utf-8",
+                416,
+                "Range Not Satisfiable",
+                hashMapOf("Content-Range" to "bytes */$total", "Cache-Control" to "no-store"),
+                ByteArrayInputStream(ByteArray(0)),
+            )
+        }
         val input = afd.createInputStream()
         val start = range?.first ?: 0L
         val end = range?.second ?: (total - 1)
-        if (total <= 0 || end < start) {
+        if (end < start) {
             input.close()
             afd.close()
             return WebResourceResponse(
@@ -356,7 +383,7 @@ class LocalAssetWebViewClient(private val context: Context) : WebViewClient() {
                 "utf-8",
                 416,
                 "Range Not Satisfiable",
-                hashMapOf("Content-Range" to "bytes */$total"),
+                hashMapOf("Content-Range" to "bytes */$total", "Cache-Control" to "no-store"),
                 ByteArrayInputStream(ByteArray(0)),
             )
         }

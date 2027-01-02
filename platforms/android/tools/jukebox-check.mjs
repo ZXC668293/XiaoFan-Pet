@@ -72,6 +72,8 @@ const songsJsonRaw = readFileSync(join(WEB, 'songs/songs.json'), 'utf8')
 const allowedSongs = new Set(JSON.parse(songsJsonRaw).map((s) => s.file))
 
 let failManifestOnce = true
+let failImportedNext = 0
+let importedRequestCount = 0
 let range206Count = 0
 
 function serveBufferWithRange(req, res, buf, mime) {
@@ -88,13 +90,14 @@ function serveBufferWithRange(req, res, buf, mime) {
     range206Count++
     res.writeHead(206, {
       'Content-Type': mime,
+      'Cache-Control': 'no-store',
       'Accept-Ranges': 'bytes',
       'Content-Range': `bytes ${start}-${end}/${total}`,
       'Content-Length': String(end - start + 1),
     })
     return res.end(buf.subarray(start, end + 1))
   }
-  res.writeHead(200, { 'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Content-Length': String(total) })
+  res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Length': String(total) })
   res.end(buf)
 }
 
@@ -114,13 +117,14 @@ function serveFileWithRange(req, res, filePath) {
     range206Count++
     res.writeHead(206, {
       'Content-Type': mime,
+      'Cache-Control': 'no-store',
       'Accept-Ranges': 'bytes',
       'Content-Range': `bytes ${start}-${end}/${total}`,
       'Content-Length': String(end - start + 1),
     })
     return createReadStream(filePath, { start, end }).pipe(res)
   }
-  res.writeHead(200, { 'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Content-Length': String(total) })
+  res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Length': String(total) })
   createReadStream(filePath).pipe(res)
 }
 
@@ -148,7 +152,22 @@ const server = http.createServer((req, res) => {
     return serveFileWithRange(req, res, join(WEB, rel))
   }
   if (rel === 'imported/' + IMPORT_TOKEN) {
+    importedRequestCount++
+    if (failImportedNext > 0) {
+      failImportedNext--
+      res.writeHead(500, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' })
+      return res.end('Simulated transient imported audio error')
+    }
     return serveBufferWithRange(req, res, synthWav, 'audio/wav')
+  }
+  if (rel === '__test/fail-imported-once') {
+    failImportedNext = 1
+    res.writeHead(200, { 'Content-Type': 'text/plain' })
+    return res.end('ok')
+  }
+  if (rel === '__test/imported-count') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' })
+    return res.end(String(importedRequestCount))
   }
   const candA = join(AND, rel)
   if (existsSync(candA) && statSync(candA).isFile()) return serveFileWithRange(req, res, candA)
@@ -287,6 +306,28 @@ try {
   await page.waitForFunction(() => document.getElementById('jbTitle')?.textContent?.includes('测试正弦波'))
   await page.waitForFunction(() => document.getElementById('jbPlay')?.textContent?.includes('暂停'))
   await page.waitForTimeout(350)
+
+  // 1d-vi: Imported audio transient failure after stop+replay+cancel -> shows explicit error,
+  //        DOES NOT auto-retry in a loop, and manual click on #jbPlay cleanly reloads & plays!
+  await page.tap('#jbStop')
+  await page.evaluate(() => fetch('./__test/fail-imported-once'))
+  const countBeforeFail = Number(await page.evaluate(() => fetch('./__test/imported-count').then((r) => r.text())))
+  // Click the imported track row (index 3) to trigger the simulated transient failure
+  await page.locator('#jbList .jb-item').nth(3).tap()
+  await page.waitForFunction(() => document.getElementById('jbStatus')?.textContent?.includes('音频加载失败'))
+  assert((await page.textContent('#jbPlay')).includes('播放'), 'Play button must show 播放 after load failure')
+  const countRightAfterFail = Number(await page.evaluate(() => fetch('./__test/imported-count').then((r) => r.text())))
+  // Wait 650ms and assert ZERO automatic retry loop fired
+  await page.waitForTimeout(650)
+  const countAfterWait = Number(await page.evaluate(() => fetch('./__test/imported-count').then((r) => r.text())))
+  assert.equal(countAfterWait, countRightAfterFail, 'Must NOT auto-retry in a loop after audio load failure')
+  assert(countRightAfterFail > countBeforeFail, 'Expected initial failed fetch attempt')
+  // Now manually tap #jbPlay -> MUST reload the failed imported track and play cleanly!
+  await page.tap('#jbPlay')
+  await page.waitForFunction(() => document.getElementById('jbPlay')?.textContent?.includes('暂停'))
+  assert.equal((await page.textContent('#jbStatus')).trim(), '正在演唱 · 节拍联动已开启')
+  assert((await page.textContent('#jbTitle')).includes('测试正弦波'))
+  await page.waitForTimeout(250)
 
   // 1e. Three-Form Parity: Goddess -> Original -> Q-Fan!
   async function ensureMenuOpen() {

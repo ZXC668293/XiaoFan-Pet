@@ -90,6 +90,10 @@ object AssetPolicy {
         }
     }
 
+    fun hasByteRangeHeader(header: String?): Boolean {
+        return !header.isNullOrBlank() && header.trim().startsWith("bytes=", ignoreCase = true)
+    }
+
     fun parseRange(header: String?, length: Long): Pair<Long, Long>? {
         if (header == null || length <= 0) return null
         val value = header.trim()
