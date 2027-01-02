@@ -66,7 +66,7 @@ const MIME = {
   '.ogg': 'audio/ogg',
 }
 
-const synthWav = makeSyntheticWav(1.2, 523.25)
+const synthWav = makeSyntheticWav(2.8, 523.25)
 const IMPORT_TOKEN = '11111111-2222-3333-4444-555555555555.wav'
 const songsJsonRaw = readFileSync(join(WEB, 'songs/songs.json'), 'utf8')
 const allowedSongs = new Set(JSON.parse(songsJsonRaw).map((s) => s.file))
@@ -192,6 +192,13 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(() => {
+    const AudioClass = window.Audio
+    window.__players = []
+    window.Audio = function (...args) {
+      const player = new AudioClass(...args)
+      window.__players.push(player)
+      return player
+    }
     window.__BRIDGE__ = { pickCalls: 0, openAppCalls: 0, exitCalls: 0 }
     window.xiaofan = {
       getState: () => JSON.stringify({
@@ -306,6 +313,37 @@ try {
   await page.waitForFunction(() => document.getElementById('jbTitle')?.textContent?.includes('测试正弦波'))
   await page.waitForFunction(() => document.getElementById('jbPlay')?.textContent?.includes('暂停'))
   await page.waitForTimeout(350)
+
+  // Simulate a discarded background decoder. A resolved play() alone is not
+  // evidence of playback: check the real media clock, then wait for auto-next.
+  const localPosition = () => page.evaluate(() => window.__players.find((p) => p.src.startsWith('blob:') && !p.ended)?.currentTime)
+  await page.tap('#jbPlay')
+  const pausedAt = await localPosition()
+  assert(pausedAt > 0.2, 'Imported audio must advance before pause')
+  await page.evaluate(() => {
+    const saved = Object.getOwnPropertyDescriptor(document, 'hidden')
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    if (saved) Object.defineProperty(document, 'hidden', saved)
+    else delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.__xiaofanImportResult({ cancelled: true })
+  })
+  await page.tap('#jbPlay')
+  await page.waitForTimeout(245)
+  const continuedAt = await localPosition()
+  assert(continuedAt > pausedAt + 0.06, 'Resume must keep progress and advance: ' + pausedAt + ' -> ' + continuedAt)
+  assert.equal(importedRequestCount, 1, 'Resuming the active song must not fetch it a second time')
+  await page.waitForFunction(() => document.getElementById('jbTitle').textContent.includes('星空'), null, { timeout: 6000 })
+  assert.equal(await localPosition(), undefined, 'Auto-next must drop the local source')
+  await page.locator('#jbList .jb-item').nth(3).tap()
+  await page.waitForFunction(() => document.getElementById('jbTitle').textContent.includes('测试正弦波'))
+  await page.tap('#jbStop')
+  assert.equal(await localPosition(), undefined, 'Stop must release the local source')
+  await page.tap('#jbPlay')
+  await page.waitForFunction(() => window.__players.some((p) => p.src.startsWith('blob:') && p.currentTime > 0.12))
+  assert((await page.textContent('#jbTitle')).includes('测试正弦波'), 'Stop and replay must preserve selected track')
+  console.log('SAF playback PASS (background resume, auto-next, stop, replay)', pausedAt, continuedAt)
 
   // 1d-vi: Imported audio transient failure after stop+replay+cancel -> shows explicit error,
   //        DOES NOT auto-retry in a loop, and manual click on #jbPlay cleanly reloads & plays!

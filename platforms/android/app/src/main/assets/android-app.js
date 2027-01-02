@@ -1034,7 +1034,25 @@
         ? '已停止播放'
         : '导入本机音频即可跟随节拍开唱'
   }
-  function playJbTrack(index, keepHint = false, forceReload = false) {
+  // Keep just the selected SAF file alive as a local Blob. A WebView can discard
+  // its old intercepted range stream while a picker or another app is in front.
+  let jbImportUrl = ''
+  let jbImportRequest = null
+  let jbPausedInBackground = false
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && jbImportUrl && jbAudio.paused) jbPausedInBackground = true
+  })
+  function releaseJbSource() {
+    jbImportRequest?.abort()
+    jbImportRequest = null
+    jbPausedInBackground = false
+    jbAudio.pause()
+    jbAudio.removeAttribute('src')
+    jbAudio.load()
+    if (jbImportUrl) URL.revokeObjectURL(jbImportUrl)
+    jbImportUrl = ''
+  }
+  async function playJbTrack(index, keepHint = false, forceReload = false) {
     if (!keepHint) showJbHint('')
     if (!jbTracks.length) {
       if (jbStatus) jbStatus.textContent = jbBuiltinError ? '内置歌单暂不可用，请重试或导入本机歌曲' : '请先导入本机音频文件'
@@ -1044,15 +1062,28 @@
     jbLoadFailed = false
     jbIndex = ((index % jbTracks.length) + jbTracks.length) % jbTracks.length
     const track = jbTracks[jbIndex]
-    const targetUrl = forceReload ? withReloadNonce(track.url) : track.url
-    jbAudio.pause()
-    jbAudio.removeAttribute('src')
-    jbAudio.load()
-    jbAudio.src = targetUrl
-    syncJbVol()
-    ensureJbAnalyser()
-    if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
-    jbAudio.play().then(() => {
+    releaseJbSource()
+    const imported = !track.builtin && track.url.startsWith('./imported/')
+    const targetUrl = forceReload && !track.url.startsWith('blob:') ? withReloadNonce(track.url) : track.url
+    try {
+      if (imported) {
+        if (jbStatus) jbStatus.textContent = '正在读取本地音频…'
+        if (jbPlay) jbPlay.textContent = '播放'
+        const request = new AbortController()
+        jbImportRequest = request
+        const response = await fetch(targetUrl, { cache: 'no-store', signal: request.signal })
+        if (!response.ok) throw Error('Audio unavailable')
+        const data = await response.blob()
+        if (token !== jbPlayToken) return
+        if (!data.size || data.size > 50 * 1024 * 1024) throw Error('Invalid audio size')
+        jbImportUrl = URL.createObjectURL(data)
+        jbImportRequest = null
+      }
+      jbAudio.src = jbImportUrl || targetUrl
+      syncJbVol()
+      ensureJbAnalyser()
+      if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
+      await jbAudio.play()
       if (token !== jbPlayToken) return
       jbLoadFailed = false
       if (jbTitle) jbTitle.textContent = track.name
@@ -1061,8 +1092,9 @@
       if (fanApp?.setJukebox) fanApp.setJukebox({ playing: true, style: pickJbStyle() })
       renderJbList()
       if (!jbBeatRaf) jbBeatRaf = requestAnimationFrame(pumpJbBeat)
-    }).catch((err) => {
+    } catch (err) {
       if (token !== jbPlayToken || err?.name === 'AbortError') return
+      jbImportRequest = null
       jbLoadFailed = true
       jbAudio.pause()
       if (jbTitle) jbTitle.textContent = track.name
@@ -1070,14 +1102,15 @@
       if (jbPlay) jbPlay.textContent = '播放'
       if (fanApp?.setJukebox) fanApp.setJukebox({ playing: false, style: jbActiveStyle, reason: 'stop' })
       renderJbList()
-    })
+    }
   }
   function stopJb() {
     jbPlayToken++
     jbLoadFailed = false
     showJbHint('')
     jbAudio.pause()
-    if (jbAudio.readyState > 0 && !jbAudio.error) {
+    if (jbImportUrl || jbImportRequest) releaseJbSource()
+    else if (jbAudio.readyState > 0 && !jbAudio.error) {
       try { jbAudio.currentTime = 0 } catch {}
     }
     if (jbBeatRaf) cancelAnimationFrame(jbBeatRaf)
@@ -1140,10 +1173,14 @@
     }
     const startAt = jbTracks.length
     for (const t of items) {
-      if (!t?.url) continue
+      if (typeof t?.url !== 'string' || !/^\.\/imported\/[0-9a-f-]+\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/.test(t.url)) continue
       jbTracks.push({ name: t.name || '本地歌曲', url: t.url, tag: t.tag || '本地', builtin: false })
     }
     renderJbList()
+    if (startAt === jbTracks.length) {
+      restoreJbStatus('未导入有效音频')
+      return
+    }
     playJbTrack(startAt, !!res.error)
   }
 
@@ -1185,16 +1222,26 @@
   if (jbPlay) {
     jbPlay.onclick = () => {
       if (!jbTracks.length) return triggerAudioImport()
+      if (jbImportRequest) return
       if (jbLoadFailed || jbAudio.error) {
         playJbTrack(jbIndex < 0 ? 0 : jbIndex, false, true)
         return
       }
       if (jbAudio.paused) {
-        if (jbIndex < 0 || !jbAudio.getAttribute('src')) playJbTrack(0)
+        if (jbIndex < 0) playJbTrack(0)
+        else if (!jbAudio.getAttribute('src')) playJbTrack(jbIndex)
         else if (jbAudio.readyState === 0) playJbTrack(jbIndex, false, true)
         else {
           const token = ++jbPlayToken
           showJbHint('')
+          if (jbImportUrl && jbPausedInBackground) {
+            // Restart the suspended decoder from its saved position, without
+            // reopening the file picker, re-fetching bytes or retrying errors.
+            const position = jbAudio.currentTime
+            jbPausedInBackground = false
+            jbAudio.load()
+            if (position > 0) jbAudio.currentTime = position
+          }
           if (jbCtx && jbCtx.state === 'suspended') jbCtx.resume().catch(() => {})
           jbAudio.play().then(() => {
             if (token !== jbPlayToken) return

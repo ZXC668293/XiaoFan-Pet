@@ -1,6 +1,6 @@
 # Android 版（小梵桌宠·剧场）
 
-**[下载最新剧场版 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest)**　0.3.1 的安卓版本号为 `0.3.1-android.11`，构建号为 11。包名保持 `dev.xiaofan.pet.theatre`，旧剧场版可以保留数据直接安装。
+**[下载最新剧场版 APK](https://github.com/ZXC668293/XiaoFan-Pet/releases/latest)**　0.3.1 的安卓版本号为 `0.3.1-android.12`，构建号为 12。包名保持 `dev.xiaofan.pet.theatre`，旧剧场版可以保留数据直接安装。
 
 ## 0.3.1 主要变更
 
